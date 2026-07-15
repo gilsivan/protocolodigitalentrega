@@ -2,10 +2,13 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { StatusBadge } from "@/components/status-badge";
-import { ArrowLeft, Package, MapPin, Copy, PlayCircle, CheckCircle2, XCircle, Truck, Loader2 } from "lucide-react";
+import { ArrowLeft, MapPin, Copy, PlayCircle, CheckCircle2, XCircle, Truck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
+
+type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
 export const Route = createFileRoute("/app/entregas/$id")({
   component: EntregaDetalhe,
