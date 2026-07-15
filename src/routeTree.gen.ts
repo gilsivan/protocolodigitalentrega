@@ -9,11 +9,13 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SemAcessoRouteImport } from './routes/sem-acesso'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as ProtocoloTokenRouteImport } from './routes/protocolo.$token'
 import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
 import { Route as AppEntregasRouteImport } from './routes/app.entregas'
@@ -21,6 +23,11 @@ import { Route as AppEntregasIndexRouteImport } from './routes/app.entregas.inde
 import { Route as AppEntregasNovaRouteImport } from './routes/app.entregas.nova'
 import { Route as AppEntregasIdRouteImport } from './routes/app.entregas.$id'
 
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SemAcessoRoute = SemAcessoRouteImport.update({
   id: '/sem-acesso',
   path: '/sem-acesso',
@@ -45,6 +52,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppRoute,
+} as any)
+const ProtocoloTokenRoute = ProtocoloTokenRouteImport.update({
+  id: '/protocolo/$token',
+  path: '/protocolo/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppMotoristasRoute = AppMotoristasRouteImport.update({
   id: '/motoristas',
@@ -82,9 +94,11 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/lojas': typeof AppLojasRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/protocolo/$token': typeof ProtocoloTokenRoute
   '/app/': typeof AppIndexRoute
   '/app/entregas/$id': typeof AppEntregasIdRoute
   '/app/entregas/nova': typeof AppEntregasNovaRoute
@@ -94,8 +108,10 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/protocolo/$token': typeof ProtocoloTokenRoute
   '/app': typeof AppIndexRoute
   '/app/entregas/$id': typeof AppEntregasIdRoute
   '/app/entregas/nova': typeof AppEntregasNovaRoute
@@ -107,9 +123,11 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/lojas': typeof AppLojasRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/protocolo/$token': typeof ProtocoloTokenRoute
   '/app/': typeof AppIndexRoute
   '/app/entregas/$id': typeof AppEntregasIdRoute
   '/app/entregas/nova': typeof AppEntregasNovaRoute
@@ -122,9 +140,11 @@ export interface FileRouteTypes {
     | '/app'
     | '/auth'
     | '/sem-acesso'
+    | '/sitemap.xml'
     | '/app/entregas'
     | '/app/lojas'
     | '/app/motoristas'
+    | '/protocolo/$token'
     | '/app/'
     | '/app/entregas/$id'
     | '/app/entregas/nova'
@@ -134,8 +154,10 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/sem-acesso'
+    | '/sitemap.xml'
     | '/app/lojas'
     | '/app/motoristas'
+    | '/protocolo/$token'
     | '/app'
     | '/app/entregas/$id'
     | '/app/entregas/nova'
@@ -146,9 +168,11 @@ export interface FileRouteTypes {
     | '/app'
     | '/auth'
     | '/sem-acesso'
+    | '/sitemap.xml'
     | '/app/entregas'
     | '/app/lojas'
     | '/app/motoristas'
+    | '/protocolo/$token'
     | '/app/'
     | '/app/entregas/$id'
     | '/app/entregas/nova'
@@ -160,10 +184,19 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
   SemAcessoRoute: typeof SemAcessoRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ProtocoloTokenRoute: typeof ProtocoloTokenRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sem-acesso': {
       id: '/sem-acesso'
       path: '/sem-acesso'
@@ -198,6 +231,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/protocolo/$token': {
+      id: '/protocolo/$token'
+      path: '/protocolo/$token'
+      fullPath: '/protocolo/$token'
+      preLoaderRoute: typeof ProtocoloTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/app/motoristas': {
       id: '/app/motoristas'
@@ -281,6 +321,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
   SemAcessoRoute: SemAcessoRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ProtocoloTokenRoute: ProtocoloTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
