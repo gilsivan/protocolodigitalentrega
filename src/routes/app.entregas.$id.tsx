@@ -34,7 +34,7 @@ function EntregaDetalhe() {
   });
 
   const update = useMutation({
-    mutationFn: async (patch: Parameters<ReturnType<typeof supabase.from<"entregas">>["update"]>[0]) => {
+    mutationFn: async (patch: EntregaUpdate) => {
       const { error } = await supabase.from("entregas").update(patch).eq("id", id);
       if (error) throw error;
     },
