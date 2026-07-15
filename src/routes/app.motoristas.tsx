@@ -1,0 +1,153 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { StatusBadge } from "@/components/status-badge";
+import { Truck, Plus, X, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/app/motoristas")({
+  component: MotoristasPage,
+});
+
+interface MForm {
+  nome: string; cpf: string; rg: string; telefone: string; email: string;
+  cnh: string; cnh_categoria: string; cnh_validade: string;
+  veiculo: string; placa: string; tipo_veiculo: string; capacidade_carga: string;
+}
+const empty: MForm = { nome:"", cpf:"", rg:"", telefone:"", email:"", cnh:"", cnh_categoria:"", cnh_validade:"", veiculo:"", placa:"", tipo_veiculo:"", capacidade_carga:"" };
+
+function MotoristasPage() {
+  const { role } = useAuth();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<MForm>(empty);
+
+  const { data: list } = useQuery({
+    queryKey: ["motoristas"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("motoristas").select("*").order("nome");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const create = useMutation({
+    mutationFn: async (v: MForm) => {
+      const payload = { ...v, cnh_validade: v.cnh_validade || null };
+      const { error } = await supabase.from("motoristas").insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Motorista cadastrado"); qc.invalidateQueries({ queryKey: ["motoristas"] }); setOpen(false); setForm(empty); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "ativo"|"inativo"|"ferias"|"afastado" }) => {
+      const { error } = await supabase.from("motoristas").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Status atualizado"); qc.invalidateQueries({ queryKey: ["motoristas"] }); },
+  });
+
+  if (role !== "admin") return <div className="text-muted-foreground">Acesso restrito ao administrador.</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Truck className="w-6 h-6" /> Motoristas</h1>
+          <p className="text-sm text-muted-foreground">Cadastro e controle da frota</p>
+        </div>
+        <button onClick={() => setOpen(true)} className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
+          <Plus className="w-4 h-4" /> Novo Motorista
+        </button>
+      </div>
+
+      <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="text-left px-4 py-3">Nome</th>
+                <th className="text-left px-4 py-3 hidden md:table-cell">Veículo</th>
+                <th className="text-left px-4 py-3 hidden md:table-cell">Placa</th>
+                <th className="text-left px-4 py-3 hidden lg:table-cell">CNH</th>
+                <th className="text-left px-4 py-3">Status</th>
+                <th className="text-right px-4 py-3">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(list ?? []).map((m) => (
+                <tr key={m.id} className="border-t hover:bg-muted/30">
+                  <td className="px-4 py-3">
+                    <div className="font-medium">{m.nome}</div>
+                    <div className="text-xs text-muted-foreground">{m.telefone}</div>
+                  </td>
+                  <td className="px-4 py-3 hidden md:table-cell">{m.veiculo || "—"}</td>
+                  <td className="px-4 py-3 hidden md:table-cell font-mono text-xs">{m.placa || "—"}</td>
+                  <td className="px-4 py-3 hidden lg:table-cell">{m.cnh_categoria || "—"}</td>
+                  <td className="px-4 py-3"><StatusBadge status={m.status} /></td>
+                  <td className="px-4 py-3 text-right">
+                    <select
+                      value={m.status}
+                      onChange={(e) => updateStatus.mutate({ id: m.id, status: e.target.value as never })}
+                      className="text-xs border rounded px-2 py-1 bg-background"
+                    >
+                      <option value="ativo">Ativo</option>
+                      <option value="inativo">Inativo</option>
+                      <option value="ferias">Férias</option>
+                      <option value="afastado">Afastado</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+              {(list ?? []).length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Nenhum motorista cadastrado.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {open && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
+          <div className="bg-card rounded-xl w-full max-w-3xl shadow-xl border max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-card">
+              <h3 className="font-semibold">Novo Motorista</h3>
+              <button onClick={() => setOpen(false)} className="p-1 hover:bg-muted rounded"><X className="w-4 h-4" /></button>
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); create.mutate(form); }} className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {([
+                ["nome","Nome completo",true],
+                ["cpf","CPF"],["rg","RG"],
+                ["telefone","Telefone"],["email","E-mail"],
+                ["cnh","CNH"],["cnh_categoria","Categoria CNH"],["cnh_validade","Validade CNH"],
+                ["veiculo","Veículo"],["placa","Placa"],
+                ["tipo_veiculo","Tipo do veículo"],["capacidade_carga","Capacidade de carga"],
+              ] as Array<[keyof MForm, string, boolean?]>).map(([k,l,req]) => (
+                <div key={k}>
+                  <label className="text-xs font-medium text-muted-foreground">{l}{req && " *"}</label>
+                  <input
+                    required={req}
+                    type={k === "cnh_validade" ? "date" : "text"}
+                    value={form[k]}
+                    onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+                    className="mt-1 w-full h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
+              ))}
+              <div className="md:col-span-2 flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setOpen(false)} className="h-10 px-4 rounded-md border hover:bg-muted text-sm">Cancelar</button>
+                <button disabled={create.isPending} type="submit" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
+                  {create.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Cadastrar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
