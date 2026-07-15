@@ -14,6 +14,8 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
+import { Route as AppLojasRouteImport } from './routes/app.lojas'
 
 const SemAcessoRoute = SemAcessoRouteImport.update({
   id: '/sem-acesso',
@@ -40,18 +42,32 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMotoristasRoute = AppMotoristasRouteImport.update({
+  id: '/motoristas',
+  path: '/motoristas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLojasRoute = AppLojasRouteImport.update({
+  id: '/lojas',
+  path: '/lojas',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/app/lojas': typeof AppLojasRoute
+  '/app/motoristas': typeof AppMotoristasRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/app/lojas': typeof AppLojasRoute
+  '/app/motoristas': typeof AppMotoristasRoute
   '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -60,14 +76,31 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/app/lojas': typeof AppLojasRoute
+  '/app/motoristas': typeof AppMotoristasRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/app' | '/auth' | '/sem-acesso' | '/app/'
+  fullPaths:
+    | '/'
+    | '/app'
+    | '/auth'
+    | '/sem-acesso'
+    | '/app/lojas'
+    | '/app/motoristas'
+    | '/app/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/sem-acesso' | '/app'
-  id: '__root__' | '/' | '/app' | '/auth' | '/sem-acesso' | '/app/'
+  to: '/' | '/auth' | '/sem-acesso' | '/app/lojas' | '/app/motoristas' | '/app'
+  id:
+    | '__root__'
+    | '/'
+    | '/app'
+    | '/auth'
+    | '/sem-acesso'
+    | '/app/lojas'
+    | '/app/motoristas'
+    | '/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -114,14 +147,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/motoristas': {
+      id: '/app/motoristas'
+      path: '/motoristas'
+      fullPath: '/app/motoristas'
+      preLoaderRoute: typeof AppMotoristasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/lojas': {
+      id: '/app/lojas'
+      path: '/lojas'
+      fullPath: '/app/lojas'
+      preLoaderRoute: typeof AppLojasRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppLojasRoute: typeof AppLojasRoute
+  AppMotoristasRoute: typeof AppMotoristasRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppLojasRoute: AppLojasRoute,
+  AppMotoristasRoute: AppMotoristasRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
