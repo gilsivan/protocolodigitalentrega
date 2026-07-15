@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import { Package, Plus, Search } from "lucide-react";
 
-export const Route = createFileRoute("/app/entregas")({
+export const Route = createFileRoute("/app/entregas/")({
   component: EntregasPage,
 });
 

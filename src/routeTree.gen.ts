@@ -16,6 +16,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
+import { Route as AppEntregasRouteImport } from './routes/app.entregas'
+import { Route as AppEntregasIndexRouteImport } from './routes/app.entregas.index'
+import { Route as AppEntregasNovaRouteImport } from './routes/app.entregas.nova'
+import { Route as AppEntregasIdRouteImport } from './routes/app.entregas.$id'
 
 const SemAcessoRoute = SemAcessoRouteImport.update({
   id: '/sem-acesso',
@@ -52,15 +56,39 @@ const AppLojasRoute = AppLojasRouteImport.update({
   path: '/lojas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEntregasRoute = AppEntregasRouteImport.update({
+  id: '/entregas',
+  path: '/entregas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEntregasIndexRoute = AppEntregasIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppEntregasRoute,
+} as any)
+const AppEntregasNovaRoute = AppEntregasNovaRouteImport.update({
+  id: '/nova',
+  path: '/nova',
+  getParentRoute: () => AppEntregasRoute,
+} as any)
+const AppEntregasIdRoute = AppEntregasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppEntregasRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/lojas': typeof AppLojasRoute
   '/app/motoristas': typeof AppMotoristasRoute
   '/app/': typeof AppIndexRoute
+  '/app/entregas/$id': typeof AppEntregasIdRoute
+  '/app/entregas/nova': typeof AppEntregasNovaRoute
+  '/app/entregas/': typeof AppEntregasIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -69,6 +97,9 @@ export interface FileRoutesByTo {
   '/app/lojas': typeof AppLojasRoute
   '/app/motoristas': typeof AppMotoristasRoute
   '/app': typeof AppIndexRoute
+  '/app/entregas/$id': typeof AppEntregasIdRoute
+  '/app/entregas/nova': typeof AppEntregasNovaRoute
+  '/app/entregas': typeof AppEntregasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -76,9 +107,13 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
+  '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/lojas': typeof AppLojasRoute
   '/app/motoristas': typeof AppMotoristasRoute
   '/app/': typeof AppIndexRoute
+  '/app/entregas/$id': typeof AppEntregasIdRoute
+  '/app/entregas/nova': typeof AppEntregasNovaRoute
+  '/app/entregas/': typeof AppEntregasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -87,20 +122,37 @@ export interface FileRouteTypes {
     | '/app'
     | '/auth'
     | '/sem-acesso'
+    | '/app/entregas'
     | '/app/lojas'
     | '/app/motoristas'
     | '/app/'
+    | '/app/entregas/$id'
+    | '/app/entregas/nova'
+    | '/app/entregas/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/sem-acesso' | '/app/lojas' | '/app/motoristas' | '/app'
+  to:
+    | '/'
+    | '/auth'
+    | '/sem-acesso'
+    | '/app/lojas'
+    | '/app/motoristas'
+    | '/app'
+    | '/app/entregas/$id'
+    | '/app/entregas/nova'
+    | '/app/entregas'
   id:
     | '__root__'
     | '/'
     | '/app'
     | '/auth'
     | '/sem-acesso'
+    | '/app/entregas'
     | '/app/lojas'
     | '/app/motoristas'
     | '/app/'
+    | '/app/entregas/$id'
+    | '/app/entregas/nova'
+    | '/app/entregas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -161,16 +213,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLojasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/entregas': {
+      id: '/app/entregas'
+      path: '/entregas'
+      fullPath: '/app/entregas'
+      preLoaderRoute: typeof AppEntregasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/entregas/': {
+      id: '/app/entregas/'
+      path: '/'
+      fullPath: '/app/entregas/'
+      preLoaderRoute: typeof AppEntregasIndexRouteImport
+      parentRoute: typeof AppEntregasRoute
+    }
+    '/app/entregas/nova': {
+      id: '/app/entregas/nova'
+      path: '/nova'
+      fullPath: '/app/entregas/nova'
+      preLoaderRoute: typeof AppEntregasNovaRouteImport
+      parentRoute: typeof AppEntregasRoute
+    }
+    '/app/entregas/$id': {
+      id: '/app/entregas/$id'
+      path: '/$id'
+      fullPath: '/app/entregas/$id'
+      preLoaderRoute: typeof AppEntregasIdRouteImport
+      parentRoute: typeof AppEntregasRoute
+    }
   }
 }
 
+interface AppEntregasRouteChildren {
+  AppEntregasIdRoute: typeof AppEntregasIdRoute
+  AppEntregasNovaRoute: typeof AppEntregasNovaRoute
+  AppEntregasIndexRoute: typeof AppEntregasIndexRoute
+}
+
+const AppEntregasRouteChildren: AppEntregasRouteChildren = {
+  AppEntregasIdRoute: AppEntregasIdRoute,
+  AppEntregasNovaRoute: AppEntregasNovaRoute,
+  AppEntregasIndexRoute: AppEntregasIndexRoute,
+}
+
+const AppEntregasRouteWithChildren = AppEntregasRoute._addFileChildren(
+  AppEntregasRouteChildren,
+)
+
 interface AppRouteChildren {
+  AppEntregasRoute: typeof AppEntregasRouteWithChildren
   AppLojasRoute: typeof AppLojasRoute
   AppMotoristasRoute: typeof AppMotoristasRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppEntregasRoute: AppEntregasRouteWithChildren,
   AppLojasRoute: AppLojasRoute,
   AppMotoristasRoute: AppMotoristasRoute,
   AppIndexRoute: AppIndexRoute,
