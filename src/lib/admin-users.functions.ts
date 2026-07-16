@@ -10,10 +10,14 @@ type NewUserInput = {
   motorista_id?: string | null;
 };
 
-async function assertAdmin(supabase: {
-  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
-}, userId: string) {
-  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+type AdminCheckClient = {
+  rpc: (fn: "has_role", args: { _user_id: string; _role: "admin" | "loja" | "motorista" }) =>
+    Promise<{ data: boolean | null; error: { message: string } | null }>;
+};
+
+async function assertAdmin(supabase: unknown, userId: string) {
+  const client = supabase as AdminCheckClient;
+  const { data, error } = await client.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Forbidden: admin only");
 }
