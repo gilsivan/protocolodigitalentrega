@@ -534,6 +534,7 @@ export type Database = {
       current_loja_id: { Args: never; Returns: string }
       current_motorista_id: { Args: never; Returns: string }
       gen_protocolo: { Args: never; Returns: string }
+      get_entrega_link: { Args: { _entrega_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
