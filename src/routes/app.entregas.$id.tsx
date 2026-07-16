@@ -33,6 +33,16 @@ function EntregaDetalhe() {
     },
   });
 
+  const { data: publicLinkToken } = useQuery({
+    queryKey: ["entrega-link", id],
+    enabled: role === "admin" || role === "loja",
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_entrega_link", { _entrega_id: id });
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+  });
+
   const update = useMutation({
     mutationFn: async (patch: EntregaUpdate) => {
       const { error } = await supabase.from("entregas").update(patch).eq("id", id);
@@ -81,7 +91,7 @@ function EntregaDetalhe() {
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (!entrega) return <div className="text-muted-foreground">Entrega não encontrada.</div>;
 
-  const publicLink = `${typeof window !== "undefined" ? window.location.origin : ""}/protocolo/${entrega.token_publico}`;
+  const publicLink = publicLinkToken ? `${typeof window !== "undefined" ? window.location.origin : ""}/protocolo/${publicLinkToken}` : "";
   const isDriver = role === "motorista" && motoristaId === entrega.motorista_id;
 
   return (
@@ -180,19 +190,22 @@ function EntregaDetalhe() {
               </>
             ) : <div className="text-sm text-muted-foreground">Não atribuído</div>}
           </div>
-          <div className="bg-card border rounded-xl p-5 shadow-sm">
-            <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
-            <p className="text-xs text-muted-foreground mb-2">Envie este link para o cliente confirmar o recebimento:</p>
-            <div className="flex gap-2">
-              <input readOnly value={publicLink} className="flex-1 h-9 px-2 rounded border bg-muted text-xs font-mono" />
-              <button
-                onClick={() => { navigator.clipboard.writeText(publicLink); toast.success("Copiado"); }}
-                className="h-9 w-9 flex items-center justify-center rounded border hover:bg-muted"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
+          {role !== "motorista" && (
+            <div className="bg-card border rounded-xl p-5 shadow-sm">
+              <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
+              <p className="text-xs text-muted-foreground mb-2">Envie este link para o cliente confirmar o recebimento:</p>
+              <div className="flex gap-2">
+                <input readOnly value={publicLink} className="flex-1 h-9 px-2 rounded border bg-muted text-xs font-mono" />
+                <button
+                  onClick={() => { if (publicLink) { navigator.clipboard.writeText(publicLink); toast.success("Copiado"); } }}
+                  className="h-9 w-9 flex items-center justify-center rounded border hover:bg-muted"
+                  disabled={!publicLink}
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           {role !== "motorista" && entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
             <button
