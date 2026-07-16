@@ -91,7 +91,7 @@ function EntregaDetalhe() {
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (!entrega) return <div className="text-muted-foreground">Entrega não encontrada.</div>;
 
-  const publicLink = `${typeof window !== "undefined" ? window.location.origin : ""}/protocolo/${entrega.token_publico}`;
+  const publicLink = publicLinkToken ? `${typeof window !== "undefined" ? window.location.origin : ""}/protocolo/${publicLinkToken}` : "";
   const isDriver = role === "motorista" && motoristaId === entrega.motorista_id;
 
   return (
