@@ -4,7 +4,23 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { StatusBadge } from "@/components/status-badge";
-import { ArrowLeft, MapPin, Copy, PlayCircle, CheckCircle2, XCircle, Truck, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  MapPin,
+  Copy,
+  PlayCircle,
+  CheckCircle2,
+  XCircle,
+  Truck,
+  Loader2,
+  Navigation,
+  Phone,
+  MessageCircle,
+  Package,
+  User,
+  FileText,
+  Clock,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -52,11 +68,15 @@ function EntregaDetalhe() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  async function iniciarRota() {
-    const pos = await new Promise<GeolocationPosition | null>((res) => {
+  async function getPos() {
+    return new Promise<GeolocationPosition | null>((res) => {
       if (!navigator.geolocation) return res(null);
       navigator.geolocation.getCurrentPosition((p) => res(p), () => res(null), { enableHighAccuracy: true, timeout: 8000 });
     });
+  }
+
+  async function iniciarRota() {
+    const pos = await getPos();
     update.mutate({
       status: "em_rota",
       rota_inicio_at: new Date().toISOString(),
@@ -68,10 +88,7 @@ function EntregaDetalhe() {
 
   async function concluirEntrega() {
     if (!receiver.nome) { toast.error("Informe o nome do recebedor"); return; }
-    const pos = await new Promise<GeolocationPosition | null>((res) => {
-      if (!navigator.geolocation) return res(null);
-      navigator.geolocation.getCurrentPosition((p) => res(p), () => res(null), { enableHighAccuracy: true, timeout: 8000 });
-    });
+    const pos = await getPos();
     const now = new Date().toISOString();
     update.mutate({
       status: "entregue",
@@ -93,6 +110,11 @@ function EntregaDetalhe() {
 
   const publicLink = publicLinkToken ? `${typeof window !== "undefined" ? window.location.origin : ""}/protocolo/${publicLinkToken}` : "";
   const isDriver = role === "motorista" && motoristaId === entrega.motorista_id;
+
+  // Driver-optimized view
+  if (isDriver) {
+    return <DriverView entrega={entrega} onIniciar={iniciarRota} onConcluir={concluirEntrega} receiver={receiver} setReceiver={setReceiver} pending={update.isPending} onBack={() => router.history.back()} />;
+  }
 
   return (
     <div className="space-y-6">
@@ -129,34 +151,6 @@ function EntregaDetalhe() {
             {entrega.observacoes && <p className="text-sm mt-3 pt-3 border-t text-muted-foreground">{entrega.observacoes}</p>}
           </div>
 
-          {isDriver && ["motorista_atribuido", "em_preparacao"].includes(entrega.status) && (
-            <div className="bg-card border rounded-xl p-5 shadow-sm">
-              <h2 className="font-semibold mb-3">Ações do motorista</h2>
-              <button onClick={iniciarRota} disabled={update.isPending}
-                className="h-11 px-5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
-                <PlayCircle className="w-4 h-4" /> Iniciar Rota
-              </button>
-            </div>
-          )}
-
-          {isDriver && entrega.status === "em_rota" && (
-            <div className="bg-card border rounded-xl p-5 shadow-sm space-y-3">
-              <h2 className="font-semibold">Confirmar entrega</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <input placeholder="Nome do recebedor *" value={receiver.nome} onChange={(e) => setReceiver({ ...receiver, nome: e.target.value })}
-                  className="h-10 px-3 rounded-md border bg-background" />
-                <input placeholder="Documento (opcional)" value={receiver.documento} onChange={(e) => setReceiver({ ...receiver, documento: e.target.value })}
-                  className="h-10 px-3 rounded-md border bg-background" />
-                <textarea placeholder="Observações" value={receiver.observacoes} onChange={(e) => setReceiver({ ...receiver, observacoes: e.target.value })}
-                  className="md:col-span-2 min-h-20 px-3 py-2 rounded-md border bg-background" />
-              </div>
-              <button onClick={concluirEntrega} disabled={update.isPending}
-                className="h-11 px-5 rounded-md bg-success text-success-foreground text-sm font-medium hover:opacity-90 flex items-center gap-2 disabled:opacity-60">
-                <CheckCircle2 className="w-4 h-4" /> Concluir Entrega (GPS + horário)
-              </button>
-            </div>
-          )}
-
           {entrega.entregue_at && (
             <div className="bg-card border rounded-xl p-5 shadow-sm">
               <h2 className="font-semibold mb-4">Confirmação de entrega</h2>
@@ -190,24 +184,22 @@ function EntregaDetalhe() {
               </>
             ) : <div className="text-sm text-muted-foreground">Não atribuído</div>}
           </div>
-          {role !== "motorista" && (
-            <div className="bg-card border rounded-xl p-5 shadow-sm">
-              <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
-              <p className="text-xs text-muted-foreground mb-2">Envie este link para o cliente confirmar o recebimento:</p>
-              <div className="flex gap-2">
-                <input readOnly value={publicLink} className="flex-1 h-9 px-2 rounded border bg-muted text-xs font-mono" />
-                <button
-                  onClick={() => { if (publicLink) { navigator.clipboard.writeText(publicLink); toast.success("Copiado"); } }}
-                  className="h-9 w-9 flex items-center justify-center rounded border hover:bg-muted"
-                  disabled={!publicLink}
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
-              </div>
+          <div className="bg-card border rounded-xl p-5 shadow-sm">
+            <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
+            <p className="text-xs text-muted-foreground mb-2">Envie este link para o cliente confirmar o recebimento:</p>
+            <div className="flex gap-2">
+              <input readOnly value={publicLink} className="flex-1 h-9 px-2 rounded border bg-muted text-xs font-mono" />
+              <button
+                onClick={() => { if (publicLink) { navigator.clipboard.writeText(publicLink); toast.success("Copiado"); } }}
+                className="h-9 w-9 flex items-center justify-center rounded border hover:bg-muted"
+                disabled={!publicLink}
+              >
+                <Copy className="w-4 h-4" />
+              </button>
             </div>
-          )}
+          </div>
 
-          {role !== "motorista" && entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
+          {entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
             <button
               onClick={() => update.mutate({ status: "cancelada" })}
               className="w-full h-10 rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10 text-sm flex items-center justify-center gap-2"
@@ -217,6 +209,228 @@ function EntregaDetalhe() {
           )}
         </aside>
       </div>
+    </div>
+  );
+}
+
+type EntregaRow = Database["public"]["Tables"]["entregas"]["Row"];
+
+function DriverView({
+  entrega,
+  onIniciar,
+  onConcluir,
+  receiver,
+  setReceiver,
+  pending,
+  onBack,
+}: {
+  entrega: EntregaRow;
+  onIniciar: () => void;
+  onConcluir: () => void;
+  receiver: { nome: string; documento: string; observacoes: string };
+  setReceiver: (r: { nome: string; documento: string; observacoes: string }) => void;
+  pending: boolean;
+  onBack: () => void;
+}) {
+  const enderecoCompleto = [entrega.endereco, entrega.cidade, entrega.estado].filter(Boolean).join(", ");
+  const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(enderecoCompleto)}`;
+  const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(enderecoCompleto)}&navigate=yes`;
+  const telUrl = entrega.cliente_telefone ? `tel:${entrega.cliente_telefone.replace(/\D/g, "")}` : "";
+  const waNumber = entrega.cliente_telefone?.replace(/\D/g, "");
+  const waUrl = waNumber ? `https://wa.me/55${waNumber}` : "";
+
+  const canStart = ["motorista_atribuido", "em_preparacao", "pendente"].includes(entrega.status);
+  const canFinish = entrega.status === "em_rota";
+  const done = ["entregue", "confirmada", "contestada"].includes(entrega.status);
+
+  const step = done ? 3 : canFinish ? 2 : 1;
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5 pb-24">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <button onClick={onBack} className="p-2 -ml-2 hover:bg-muted rounded-md">
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <div className="text-[11px] text-muted-foreground font-mono truncate">{entrega.protocolo}</div>
+          <h1 className="text-lg font-bold truncate">Pedido {entrega.numero_pedido}</h1>
+        </div>
+        <StatusBadge status={entrega.status} />
+      </div>
+
+      {/* Stepper */}
+      <div className="flex items-center gap-2">
+        {[
+          { n: 1, label: "A caminho" },
+          { n: 2, label: "No local" },
+          { n: 3, label: "Entregue" },
+        ].map((s, i) => (
+          <div key={s.n} className="flex-1 flex items-center gap-2">
+            <div className={`flex-1 h-1.5 rounded-full ${step >= s.n ? "bg-primary" : "bg-muted"}`} />
+            {i === 2 && (
+              <div className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Passo {step}/3</div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Address card - primary focus */}
+      <div className="bg-card border rounded-2xl overflow-hidden shadow-sm">
+        <div className="p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Endereço de entrega</div>
+              <div className="text-base font-semibold leading-snug mt-0.5 break-words">{entrega.endereco || "—"}</div>
+              {(entrega.cidade || entrega.estado) && (
+                <div className="text-sm text-muted-foreground mt-0.5">{entrega.cidade}{entrega.estado ? ` / ${entrega.estado}` : ""}</div>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 border-t">
+          <a href={mapsUrl} target="_blank" rel="noreferrer"
+            className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted border-r">
+            <Navigation className="w-4 h-4" /> Google Maps
+          </a>
+          <a href={wazeUrl} target="_blank" rel="noreferrer"
+            className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted">
+            <Navigation className="w-4 h-4" /> Waze
+          </a>
+        </div>
+      </div>
+
+      {/* Customer card */}
+      <div className="bg-card border rounded-2xl overflow-hidden shadow-sm">
+        <div className="p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent text-accent-foreground flex items-center justify-center shrink-0">
+              <User className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Cliente</div>
+              <div className="text-base font-semibold leading-snug mt-0.5 truncate">{entrega.cliente_nome}</div>
+              {entrega.cliente_telefone && (
+                <div className="text-sm text-muted-foreground mt-0.5">{entrega.cliente_telefone}</div>
+              )}
+            </div>
+          </div>
+        </div>
+        {entrega.cliente_telefone && (
+          <div className="grid grid-cols-2 border-t">
+            <a href={telUrl}
+              className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted border-r">
+              <Phone className="w-4 h-4" /> Ligar
+            </a>
+            <a href={waUrl} target="_blank" rel="noreferrer"
+              className="h-12 flex items-center justify-center gap-2 text-sm font-medium text-success hover:bg-muted">
+              <MessageCircle className="w-4 h-4" /> WhatsApp
+            </a>
+          </div>
+        )}
+      </div>
+
+      {/* Products */}
+      <div className="bg-card border rounded-2xl p-5 shadow-sm">
+        <div className="flex items-center gap-2 mb-3">
+          <Package className="w-4 h-4 text-muted-foreground" />
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Produtos</h2>
+          {entrega.quantidade != null && (
+            <span className="ml-auto text-xs font-medium bg-muted px-2 py-0.5 rounded-full">Qtd: {entrega.quantidade}</span>
+          )}
+        </div>
+        <p className="text-sm whitespace-pre-wrap">{entrega.produtos || "—"}</p>
+        {entrega.observacoes && (
+          <div className="mt-4 pt-4 border-t flex gap-2">
+            <FileText className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{entrega.observacoes}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Data prevista */}
+      {entrega.data_prevista && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground px-1">
+          <Clock className="w-4 h-4" />
+          Previsão: {new Date(entrega.data_prevista).toLocaleDateString("pt-BR")}
+        </div>
+      )}
+
+      {/* Finish form */}
+      {canFinish && (
+        <div className="bg-card border rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 className="font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-success" /> Confirmar entrega
+          </h2>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Nome do recebedor *</label>
+              <input
+                placeholder="Ex: João Silva"
+                value={receiver.nome}
+                onChange={(e) => setReceiver({ ...receiver, nome: e.target.value })}
+                className="w-full h-11 px-3 mt-1 rounded-md border bg-background"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Documento (opcional)</label>
+              <input
+                placeholder="RG ou CPF"
+                value={receiver.documento}
+                onChange={(e) => setReceiver({ ...receiver, documento: e.target.value })}
+                className="w-full h-11 px-3 mt-1 rounded-md border bg-background"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Observações</label>
+              <textarea
+                placeholder="Alguma observação sobre a entrega?"
+                value={receiver.observacoes}
+                onChange={(e) => setReceiver({ ...receiver, observacoes: e.target.value })}
+                className="w-full min-h-20 px-3 py-2 mt-1 rounded-md border bg-background"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation summary */}
+      {done && entrega.entregue_at && (
+        <div className="bg-success/10 border border-success/30 rounded-2xl p-5">
+          <div className="flex items-center gap-2 text-success font-semibold mb-3">
+            <CheckCircle2 className="w-5 h-5" /> Entrega concluída
+          </div>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <Info label="Recebedor" value={entrega.recebedor_nome} />
+            <Info label="Documento" value={entrega.recebedor_documento} />
+            <Info label="Data / hora" value={new Date(entrega.entregue_at).toLocaleString("pt-BR")} className="col-span-2" />
+            {entrega.entrega_observacoes && <Info label="Observações" value={entrega.entrega_observacoes} className="col-span-2" />}
+          </dl>
+        </div>
+      )}
+
+      {/* Sticky action bar */}
+      {(canStart || canFinish) && (
+        <div className="fixed bottom-0 inset-x-0 z-30 bg-card/95 backdrop-blur border-t p-3 lg:sticky lg:rounded-2xl lg:border lg:shadow-lg">
+          <div className="max-w-2xl mx-auto">
+            {canStart && (
+              <button onClick={onIniciar} disabled={pending}
+                className="w-full h-14 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                <PlayCircle className="w-5 h-5" /> Iniciar rota
+              </button>
+            )}
+            {canFinish && (
+              <button onClick={onConcluir} disabled={pending || !receiver.nome}
+                className="w-full h-14 rounded-xl bg-success text-success-foreground text-base font-semibold hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-50">
+                <CheckCircle2 className="w-5 h-5" /> Concluir entrega
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
