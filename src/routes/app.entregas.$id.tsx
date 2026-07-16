@@ -190,19 +190,22 @@ function EntregaDetalhe() {
               </>
             ) : <div className="text-sm text-muted-foreground">Não atribuído</div>}
           </div>
-          <div className="bg-card border rounded-xl p-5 shadow-sm">
-            <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
-            <p className="text-xs text-muted-foreground mb-2">Envie este link para o cliente confirmar o recebimento:</p>
-            <div className="flex gap-2">
-              <input readOnly value={publicLink} className="flex-1 h-9 px-2 rounded border bg-muted text-xs font-mono" />
-              <button
-                onClick={() => { navigator.clipboard.writeText(publicLink); toast.success("Copiado"); }}
-                className="h-9 w-9 flex items-center justify-center rounded border hover:bg-muted"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
+          {role !== "motorista" && (
+            <div className="bg-card border rounded-xl p-5 shadow-sm">
+              <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
+              <p className="text-xs text-muted-foreground mb-2">Envie este link para o cliente confirmar o recebimento:</p>
+              <div className="flex gap-2">
+                <input readOnly value={publicLink} className="flex-1 h-9 px-2 rounded border bg-muted text-xs font-mono" />
+                <button
+                  onClick={() => { if (publicLink) { navigator.clipboard.writeText(publicLink); toast.success("Copiado"); } }}
+                  className="h-9 w-9 flex items-center justify-center rounded border hover:bg-muted"
+                  disabled={!publicLink}
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           {role !== "motorista" && entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
             <button
