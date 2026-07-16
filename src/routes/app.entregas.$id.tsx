@@ -33,6 +33,16 @@ function EntregaDetalhe() {
     },
   });
 
+  const { data: publicLinkToken } = useQuery({
+    queryKey: ["entrega-link", id],
+    enabled: role === "admin" || role === "loja",
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_entrega_link", { _entrega_id: id });
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+  });
+
   const update = useMutation({
     mutationFn: async (patch: EntregaUpdate) => {
       const { error } = await supabase.from("entregas").update(patch).eq("id", id);
