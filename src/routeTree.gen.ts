@@ -20,6 +20,7 @@ import { Route as AppUsuariosRouteImport } from './routes/app.usuarios'
 import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
 import { Route as AppMapaRouteImport } from './routes/app.mapa'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
+import { Route as AppHistoricoRouteImport } from './routes/app.historico'
 import { Route as AppEntregasRouteImport } from './routes/app.entregas'
 import { Route as AppEntregasIndexRouteImport } from './routes/app.entregas.index'
 import { Route as AppEntregasNovaRouteImport } from './routes/app.entregas.nova'
@@ -80,6 +81,11 @@ const AppLojasRoute = AppLojasRouteImport.update({
   path: '/lojas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHistoricoRoute = AppHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEntregasRoute = AppEntregasRouteImport.update({
   id: '/entregas',
   path: '/entregas',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
+  '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
+  '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/sitemap.xml'
     | '/app/entregas'
+    | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/sem-acesso'
     | '/sitemap.xml'
+    | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/sitemap.xml'
     | '/app/entregas'
+    | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
@@ -291,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLojasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/historico': {
+      id: '/app/historico'
+      path: '/historico'
+      fullPath: '/app/historico'
+      preLoaderRoute: typeof AppHistoricoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/entregas': {
       id: '/app/entregas'
       path: '/entregas'
@@ -340,6 +359,7 @@ const AppEntregasRouteWithChildren = AppEntregasRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppEntregasRoute: typeof AppEntregasRouteWithChildren
+  AppHistoricoRoute: typeof AppHistoricoRoute
   AppLojasRoute: typeof AppLojasRoute
   AppMapaRoute: typeof AppMapaRoute
   AppMotoristasRoute: typeof AppMotoristasRoute
@@ -349,6 +369,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppEntregasRoute: AppEntregasRouteWithChildren,
+  AppHistoricoRoute: AppHistoricoRoute,
   AppLojasRoute: AppLojasRoute,
   AppMapaRoute: AppMapaRoute,
   AppMotoristasRoute: AppMotoristasRoute,
