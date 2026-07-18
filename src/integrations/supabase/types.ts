@@ -117,6 +117,8 @@ export type Database = {
           contestado_at: string | null
           created_at: string
           created_by: string | null
+          data_fim_rota: string | null
+          data_inicio_rota: string | null
           data_prevista: string | null
           endereco: string
           entrega_observacoes: string | null
@@ -144,6 +146,7 @@ export type Database = {
           rota_fim_at: string | null
           rota_inicio_at: string | null
           status: Database["public"]["Enums"]["entrega_status"]
+          tempo_conclusao_segundos: number | null
           token_publico: string
           updated_at: string
         }
@@ -160,6 +163,8 @@ export type Database = {
           contestado_at?: string | null
           created_at?: string
           created_by?: string | null
+          data_fim_rota?: string | null
+          data_inicio_rota?: string | null
           data_prevista?: string | null
           endereco: string
           entrega_observacoes?: string | null
@@ -187,6 +192,7 @@ export type Database = {
           rota_fim_at?: string | null
           rota_inicio_at?: string | null
           status?: Database["public"]["Enums"]["entrega_status"]
+          tempo_conclusao_segundos?: number | null
           token_publico?: string
           updated_at?: string
         }
@@ -203,6 +209,8 @@ export type Database = {
           contestado_at?: string | null
           created_at?: string
           created_by?: string | null
+          data_fim_rota?: string | null
+          data_inicio_rota?: string | null
           data_prevista?: string | null
           endereco?: string
           entrega_observacoes?: string | null
@@ -230,6 +238,7 @@ export type Database = {
           rota_fim_at?: string | null
           rota_inicio_at?: string | null
           status?: Database["public"]["Enums"]["entrega_status"]
+          tempo_conclusao_segundos?: number | null
           token_publico?: string
           updated_at?: string
         }
