@@ -281,6 +281,25 @@ function DriverView({
         ))}
       </div>
 
+      {/* Live map when em_rota */}
+      {canFinish && enderecoCompleto && (
+        <div className="bg-card border rounded-2xl overflow-hidden shadow-sm">
+          <iframe
+            title="Mapa da rota"
+            src={`https://www.google.com/maps?q=${encodeURIComponent(enderecoCompleto)}&output=embed`}
+            className="w-full h-64 border-0"
+            loading="lazy"
+          />
+          {entrega.data_inicio_rota && (
+            <div className="px-4 py-2 border-t text-xs text-muted-foreground flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5" />
+              Rota iniciada {new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+            </div>
+          )}
+        </div>
+      )}
+
+
       {/* Address card - primary focus */}
       <div className="bg-card border rounded-2xl overflow-hidden shadow-sm">
         <div className="p-5">
