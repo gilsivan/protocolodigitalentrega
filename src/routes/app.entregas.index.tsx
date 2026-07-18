@@ -29,6 +29,15 @@ function EntregasPage() {
     },
   });
 
+  const qc = useQueryClient();
+  useEffect(() => {
+    const ch = supabase.channel("list-entregas")
+      .on("postgres_changes", { event: "*", schema: "public", table: "entregas" }, () => {
+        qc.invalidateQueries({ queryKey: ["entregas-list"] });
+      }).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [qc]);
+
   const filtered = (entregas ?? []).filter((e) => {
     if (statusFilter && e.status !== statusFilter) return false;
     if (!search) return true;
