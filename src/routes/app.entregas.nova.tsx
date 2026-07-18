@@ -81,7 +81,7 @@ function NovaEntrega() {
         cep: form.cep || null,
         produtos: form.produtos || null,
         quantidade: form.quantidade ? Number(form.quantidade) : null,
-        valor_total: form.valor ? Number(form.valor.replace(",", ".")) : null,
+        observacoes: [form.valor ? `Valor: R$ ${form.valor}` : "", form.observacoes].filter(Boolean).join(" | ") || null,
         observacoes: form.observacoes || null,
         data_prevista: form.data_prevista || null,
         motorista_id: form.motorista_id || null,
