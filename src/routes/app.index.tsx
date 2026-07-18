@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Package, Truck, CheckCircle2, AlertTriangle, Clock, MapPin, Store, TrendingUp } from "lucide-react";
+import { Package, Truck, CheckCircle2, AlertTriangle, Clock, MapPin, TrendingUp } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/app/")({
   component: Dashboard,
