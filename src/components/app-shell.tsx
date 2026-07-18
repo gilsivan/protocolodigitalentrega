@@ -115,8 +115,30 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
             {roleLabel}
           </div>
         </header>
-        <main className="flex-1 p-4 lg:p-6 overflow-x-hidden">{children}</main>
+        <main className={cn("flex-1 p-4 lg:p-6 overflow-x-hidden", role === "motorista" && "pb-24 lg:pb-6")}>{children}</main>
       </div>
+
+      {/* Bottom nav — motorista only on mobile */}
+      {role === "motorista" && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur border-t lg:hidden">
+          <div className="grid grid-cols-3">
+            {items.map((it) => {
+              const active = pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to));
+              const Icon = it.icon;
+              return (
+                <Link key={it.to} to={it.to}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-medium",
+                    active ? "text-primary" : "text-muted-foreground"
+                  )}>
+                  <Icon className="w-5 h-5" />
+                  {it.label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
