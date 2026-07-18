@@ -431,7 +431,8 @@ function DriverView({
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Info label="Recebedor" value={entrega.recebedor_nome} />
             <Info label="Documento" value={entrega.recebedor_documento} />
-            <Info label="Data / hora" value={new Date(entrega.entregue_at).toLocaleString("pt-BR")} className="col-span-2" />
+            <Info label="Data / hora" value={new Date(entrega.entregue_at).toLocaleString("pt-BR")} />
+            <Info label="Tempo total" value={entrega.tempo_conclusao_segundos ? formatDuration(entrega.tempo_conclusao_segundos) : null} />
             {entrega.entrega_observacoes && <Info label="Observações" value={entrega.entrega_observacoes} className="col-span-2" />}
           </dl>
         </div>
