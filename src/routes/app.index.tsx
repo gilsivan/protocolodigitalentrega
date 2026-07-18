@@ -39,6 +39,15 @@ function Dashboard() {
     },
   });
 
+  const qc = useQueryClient();
+  useEffect(() => {
+    const channel = supabase.channel("dash-entregas")
+      .on("postgres_changes", { event: "*", schema: "public", table: "entregas" }, () => {
+        qc.invalidateQueries({ queryKey: ["entregas-dash"] });
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [qc]);
+
   const list = entregas ?? [];
   const kpis = {
     total: list.length,
