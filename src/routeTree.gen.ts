@@ -17,8 +17,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as ProtocoloTokenRouteImport } from './routes/protocolo.$token'
 import { Route as AppUsuariosRouteImport } from './routes/app.usuarios'
+import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
 import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
+import { Route as AppMapaRouteImport } from './routes/app.mapa'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
+import { Route as AppHistoricoRouteImport } from './routes/app.historico'
 import { Route as AppEntregasRouteImport } from './routes/app.entregas'
 import { Route as AppEntregasIndexRouteImport } from './routes/app.entregas.index'
 import { Route as AppEntregasNovaRouteImport } from './routes/app.entregas.nova'
@@ -64,14 +67,29 @@ const AppUsuariosRoute = AppUsuariosRouteImport.update({
   path: '/usuarios',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRelatoriosRoute = AppRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMotoristasRoute = AppMotoristasRouteImport.update({
   id: '/motoristas',
   path: '/motoristas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMapaRoute = AppMapaRouteImport.update({
+  id: '/mapa',
+  path: '/mapa',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLojasRoute = AppLojasRouteImport.update({
   id: '/lojas',
   path: '/lojas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHistoricoRoute = AppHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEntregasRoute = AppEntregasRouteImport.update({
@@ -102,8 +120,11 @@ export interface FileRoutesByFullPath {
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
+  '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
+  '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/app/relatorios': typeof AppRelatoriosRoute
   '/app/usuarios': typeof AppUsuariosRoute
   '/protocolo/$token': typeof ProtocoloTokenRoute
   '/app/': typeof AppIndexRoute
@@ -116,8 +137,11 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
+  '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/app/relatorios': typeof AppRelatoriosRoute
   '/app/usuarios': typeof AppUsuariosRoute
   '/protocolo/$token': typeof ProtocoloTokenRoute
   '/app': typeof AppIndexRoute
@@ -133,8 +157,11 @@ export interface FileRoutesById {
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
+  '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
+  '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/app/relatorios': typeof AppRelatoriosRoute
   '/app/usuarios': typeof AppUsuariosRoute
   '/protocolo/$token': typeof ProtocoloTokenRoute
   '/app/': typeof AppIndexRoute
@@ -151,8 +178,11 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/sitemap.xml'
     | '/app/entregas'
+    | '/app/historico'
     | '/app/lojas'
+    | '/app/mapa'
     | '/app/motoristas'
+    | '/app/relatorios'
     | '/app/usuarios'
     | '/protocolo/$token'
     | '/app/'
@@ -165,8 +195,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/sem-acesso'
     | '/sitemap.xml'
+    | '/app/historico'
     | '/app/lojas'
+    | '/app/mapa'
     | '/app/motoristas'
+    | '/app/relatorios'
     | '/app/usuarios'
     | '/protocolo/$token'
     | '/app'
@@ -181,8 +214,11 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/sitemap.xml'
     | '/app/entregas'
+    | '/app/historico'
     | '/app/lojas'
+    | '/app/mapa'
     | '/app/motoristas'
+    | '/app/relatorios'
     | '/app/usuarios'
     | '/protocolo/$token'
     | '/app/'
@@ -258,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUsuariosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/relatorios': {
+      id: '/app/relatorios'
+      path: '/relatorios'
+      fullPath: '/app/relatorios'
+      preLoaderRoute: typeof AppRelatoriosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/motoristas': {
       id: '/app/motoristas'
       path: '/motoristas'
@@ -265,11 +308,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMotoristasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/mapa': {
+      id: '/app/mapa'
+      path: '/mapa'
+      fullPath: '/app/mapa'
+      preLoaderRoute: typeof AppMapaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/lojas': {
       id: '/app/lojas'
       path: '/lojas'
       fullPath: '/app/lojas'
       preLoaderRoute: typeof AppLojasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/historico': {
+      id: '/app/historico'
+      path: '/historico'
+      fullPath: '/app/historico'
+      preLoaderRoute: typeof AppHistoricoRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/entregas': {
@@ -321,16 +378,22 @@ const AppEntregasRouteWithChildren = AppEntregasRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppEntregasRoute: typeof AppEntregasRouteWithChildren
+  AppHistoricoRoute: typeof AppHistoricoRoute
   AppLojasRoute: typeof AppLojasRoute
+  AppMapaRoute: typeof AppMapaRoute
   AppMotoristasRoute: typeof AppMotoristasRoute
+  AppRelatoriosRoute: typeof AppRelatoriosRoute
   AppUsuariosRoute: typeof AppUsuariosRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppEntregasRoute: AppEntregasRouteWithChildren,
+  AppHistoricoRoute: AppHistoricoRoute,
   AppLojasRoute: AppLojasRoute,
+  AppMapaRoute: AppMapaRoute,
   AppMotoristasRoute: AppMotoristasRoute,
+  AppRelatoriosRoute: AppRelatoriosRoute,
   AppUsuariosRoute: AppUsuariosRoute,
   AppIndexRoute: AppIndexRoute,
 }

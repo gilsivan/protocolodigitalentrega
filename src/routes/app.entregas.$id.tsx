@@ -77,9 +77,11 @@ function EntregaDetalhe() {
 
   async function iniciarRota() {
     const pos = await getPos();
+    const now = new Date().toISOString();
     update.mutate({
       status: "em_rota",
-      rota_inicio_at: new Date().toISOString(),
+      rota_inicio_at: now,
+      data_inicio_rota: now,
       lat_inicial: pos?.coords.latitude ?? null,
       lng_inicial: pos?.coords.longitude ?? null,
     });
@@ -90,10 +92,14 @@ function EntregaDetalhe() {
     if (!receiver.nome) { toast.error("Informe o nome do recebedor"); return; }
     const pos = await getPos();
     const now = new Date().toISOString();
+    const inicio = entrega?.data_inicio_rota ?? entrega?.rota_inicio_at;
+    const tempo = inicio ? Math.max(0, Math.round((Date.now() - new Date(inicio).getTime()) / 1000)) : null;
     update.mutate({
       status: "entregue",
       entregue_at: now,
       rota_fim_at: now,
+      data_fim_rota: now,
+      tempo_conclusao_segundos: tempo,
       recebedor_nome: receiver.nome,
       recebedor_documento: receiver.documento || null,
       entrega_observacoes: receiver.observacoes || null,
@@ -275,6 +281,25 @@ function DriverView({
         ))}
       </div>
 
+      {/* Live map when em_rota */}
+      {canFinish && enderecoCompleto && (
+        <div className="bg-card border rounded-2xl overflow-hidden shadow-sm">
+          <iframe
+            title="Mapa da rota"
+            src={`https://www.google.com/maps?q=${encodeURIComponent(enderecoCompleto)}&output=embed`}
+            className="w-full h-64 border-0"
+            loading="lazy"
+          />
+          {entrega.data_inicio_rota && (
+            <div className="px-4 py-2 border-t text-xs text-muted-foreground flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5" />
+              Rota iniciada {new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+            </div>
+          )}
+        </div>
+      )}
+
+
       {/* Address card - primary focus */}
       <div className="bg-card border rounded-2xl overflow-hidden shadow-sm">
         <div className="p-5">
@@ -406,7 +431,8 @@ function DriverView({
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Info label="Recebedor" value={entrega.recebedor_nome} />
             <Info label="Documento" value={entrega.recebedor_documento} />
-            <Info label="Data / hora" value={new Date(entrega.entregue_at).toLocaleString("pt-BR")} className="col-span-2" />
+            <Info label="Data / hora" value={new Date(entrega.entregue_at).toLocaleString("pt-BR")} />
+            <Info label="Tempo total" value={entrega.tempo_conclusao_segundos ? formatDuration(entrega.tempo_conclusao_segundos) : null} />
             {entrega.entrega_observacoes && <Info label="Observações" value={entrega.entrega_observacoes} className="col-span-2" />}
           </dl>
         </div>
@@ -442,4 +468,13 @@ function Info({ label, value, className }: { label: string; value: string | numb
       <dd className="mt-0.5">{value || <span className="text-muted-foreground">—</span>}</dd>
     </div>
   );
+}
+
+function formatDuration(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  const m = Math.floor(seconds / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const rm = m % 60;
+  return rm ? `${h}h ${rm}min` : `${h}h`;
 }

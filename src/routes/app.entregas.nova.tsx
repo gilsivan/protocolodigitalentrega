@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Package, Loader2, User, Truck } from "lucide-react";
+import { Package, Loader2, User, Truck, MapPin, FileText, Send, Search } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/entregas/nova")({
@@ -13,20 +13,23 @@ export const Route = createFileRoute("/app/entregas/nova")({
 interface Form {
   numero_pedido: string; cliente_nome: string; cliente_documento: string;
   cliente_telefone: string; cliente_email: string;
-  endereco: string; cidade: string; estado: string; cep: string;
-  produtos: string; quantidade: string; observacoes: string;
+  endereco: string; numero: string; complemento: string; bairro: string;
+  cidade: string; estado: string; cep: string;
+  produtos: string; quantidade: string; valor: string; observacoes: string;
   data_prevista: string; motorista_id: string;
 }
 const empty: Form = {
   numero_pedido:"", cliente_nome:"", cliente_documento:"", cliente_telefone:"", cliente_email:"",
-  endereco:"", cidade:"", estado:"", cep:"",
-  produtos:"", quantidade:"", observacoes:"", data_prevista:"", motorista_id:"",
+  endereco:"", numero:"", complemento:"", bairro:"",
+  cidade:"", estado:"", cep:"",
+  produtos:"", quantidade:"", valor:"", observacoes:"", data_prevista:"", motorista_id:"",
 };
 
 function NovaEntrega() {
   const router = useRouter();
   const { role, lojaId } = useAuth();
   const [form, setForm] = useState<Form>(empty);
+  const [cepLoading, setCepLoading] = useState(false);
 
   const { data: motoristas } = useQuery({
     queryKey: ["motoristas-ativos"],
@@ -37,9 +40,34 @@ function NovaEntrega() {
     },
   });
 
+  async function buscarCep(cepRaw: string) {
+    const cep = cepRaw.replace(/\D/g, "");
+    if (cep.length !== 8) { toast.error("CEP inválido"); return; }
+    setCepLoading(true);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await res.json();
+      if (data.erro) { toast.error("CEP não encontrado"); return; }
+      setForm((f) => ({
+        ...f,
+        cep,
+        endereco: data.logradouro || f.endereco,
+        bairro: data.bairro || f.bairro,
+        cidade: data.localidade || f.cidade,
+        estado: data.uf || f.estado,
+      }));
+      toast.success("Endereço preenchido");
+    } catch {
+      toast.error("Falha ao buscar CEP");
+    } finally {
+      setCepLoading(false);
+    }
+  }
+
   const create = useMutation({
     mutationFn: async () => {
       if (!lojaId) throw new Error("Loja não identificada. Solicite ao administrador.");
+      const enderecoCompleto = [form.endereco, form.numero, form.complemento, form.bairro].filter(Boolean).join(", ");
       const payload = {
         loja_id: lojaId,
         numero_pedido: form.numero_pedido,
@@ -47,13 +75,14 @@ function NovaEntrega() {
         cliente_documento: form.cliente_documento || null,
         cliente_telefone: form.cliente_telefone || null,
         cliente_email: form.cliente_email || null,
-        endereco: form.endereco,
+        endereco: enderecoCompleto || form.endereco,
         cidade: form.cidade || null,
         estado: form.estado || null,
         cep: form.cep || null,
         produtos: form.produtos || null,
         quantidade: form.quantidade ? Number(form.quantidade) : null,
-        observacoes: form.observacoes || null,
+        observacoes: [form.valor ? `Valor: R$ ${form.valor}` : "", form.observacoes].filter(Boolean).join(" | ") || null,
+        
         data_prevista: form.data_prevista || null,
         motorista_id: form.motorista_id || null,
         status: form.motorista_id ? "motorista_atribuido" as const : "pendente" as const,
@@ -74,41 +103,82 @@ function NovaEntrega() {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6 pb-8">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Package className="w-6 h-6" /> Nova Entrega</h1>
-        <p className="text-sm text-muted-foreground">Preencha os dados para gerar o protocolo digital</p>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Package className="w-6 h-6 text-primary" /> Nova Entrega</h1>
+        <p className="text-sm text-muted-foreground">Preencha os dados para gerar o protocolo digital e acionar um motorista.</p>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-6">
-        <section className="bg-card border rounded-xl p-5 shadow-sm">
-          <h2 className="font-semibold mb-4 flex items-center gap-2"><Package className="w-4 h-4" /> Pedido</h2>
+      <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-5">
+        {/* Cliente */}
+        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><User className="w-4 h-4" /></div>
+            <h2 className="font-semibold">Dados do cliente</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Nome completo *" value={form.cliente_nome} onChange={(v) => setForm({ ...form, cliente_nome: v })} required className="md:col-span-2" />
+            <Field label="CPF / CNPJ" value={form.cliente_documento} onChange={(v) => setForm({ ...form, cliente_documento: v })} />
+            <Field label="Telefone / WhatsApp" value={form.cliente_telefone} onChange={(v) => setForm({ ...form, cliente_telefone: v })} placeholder="(11) 99999-9999" />
+            <Field label="E-mail" type="email" value={form.cliente_email} onChange={(v) => setForm({ ...form, cliente_email: v })} className="md:col-span-2" />
+          </div>
+        </section>
+
+        {/* Endereço */}
+        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><MapPin className="w-4 h-4" /></div>
+            <h2 className="font-semibold">Endereço de entrega</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+            <div className="md:col-span-2">
+              <label className="text-xs font-medium text-muted-foreground">CEP</label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  value={form.cep}
+                  onChange={(e) => setForm({ ...form, cep: e.target.value })}
+                  onBlur={(e) => e.target.value && buscarCep(e.target.value)}
+                  placeholder="00000-000"
+                  className="flex-1 h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+                <button type="button" onClick={() => buscarCep(form.cep)} disabled={cepLoading}
+                  className="h-10 px-3 rounded-md border hover:bg-muted flex items-center gap-1 text-sm disabled:opacity-50">
+                  {cepLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />} Buscar
+                </button>
+              </div>
+            </div>
+            <Field label="Logradouro *" value={form.endereco} onChange={(v) => setForm({ ...form, endereco: v })} required className="md:col-span-4" />
+            <Field label="Número" value={form.numero} onChange={(v) => setForm({ ...form, numero: v })} className="md:col-span-1" />
+            <Field label="Complemento" value={form.complemento} onChange={(v) => setForm({ ...form, complemento: v })} className="md:col-span-2" />
+            <Field label="Bairro" value={form.bairro} onChange={(v) => setForm({ ...form, bairro: v })} className="md:col-span-3" />
+            <Field label="Cidade" value={form.cidade} onChange={(v) => setForm({ ...form, cidade: v })} className="md:col-span-4" />
+            <Field label="UF" value={form.estado} onChange={(v) => setForm({ ...form, estado: v.toUpperCase().slice(0,2) })} className="md:col-span-2" />
+          </div>
+        </section>
+
+        {/* Pedido */}
+        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><FileText className="w-4 h-4" /></div>
+            <h2 className="font-semibold">Pedido e observações</h2>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field label="Número do pedido *" value={form.numero_pedido} onChange={(v) => setForm({ ...form, numero_pedido: v })} required />
             <Field label="Data prevista" type="date" value={form.data_prevista} onChange={(v) => setForm({ ...form, data_prevista: v })} />
             <Field label="Produtos" value={form.produtos} onChange={(v) => setForm({ ...form, produtos: v })} className="md:col-span-2" />
             <Field label="Quantidade" type="number" value={form.quantidade} onChange={(v) => setForm({ ...form, quantidade: v })} />
-            <Field label="Observações" value={form.observacoes} onChange={(v) => setForm({ ...form, observacoes: v })} />
+            <Field label="Valor total (R$)" value={form.valor} onChange={(v) => setForm({ ...form, valor: v })} placeholder="0,00" />
+            <Field label="Observações" value={form.observacoes} onChange={(v) => setForm({ ...form, observacoes: v })} className="md:col-span-2" />
           </div>
         </section>
 
-        <section className="bg-card border rounded-xl p-5 shadow-sm">
-          <h2 className="font-semibold mb-4 flex items-center gap-2"><User className="w-4 h-4" /> Destinatário</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="Nome *" value={form.cliente_nome} onChange={(v) => setForm({ ...form, cliente_nome: v })} required />
-            <Field label="CPF/CNPJ" value={form.cliente_documento} onChange={(v) => setForm({ ...form, cliente_documento: v })} />
-            <Field label="Telefone" value={form.cliente_telefone} onChange={(v) => setForm({ ...form, cliente_telefone: v })} />
-            <Field label="E-mail" type="email" value={form.cliente_email} onChange={(v) => setForm({ ...form, cliente_email: v })} />
-            <Field label="Endereço completo *" value={form.endereco} onChange={(v) => setForm({ ...form, endereco: v })} required className="md:col-span-2" />
-            <Field label="Cidade" value={form.cidade} onChange={(v) => setForm({ ...form, cidade: v })} />
-            <Field label="UF" value={form.estado} onChange={(v) => setForm({ ...form, estado: v })} />
-            <Field label="CEP" value={form.cep} onChange={(v) => setForm({ ...form, cep: v })} />
+        {/* Motorista */}
+        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Truck className="w-4 h-4" /></div>
+            <h2 className="font-semibold">Motorista responsável</h2>
+            <span className="text-xs text-muted-foreground ml-auto">Opcional</span>
           </div>
-        </section>
-
-        <section className="bg-card border rounded-xl p-5 shadow-sm">
-          <h2 className="font-semibold mb-4 flex items-center gap-2"><Truck className="w-4 h-4" /> Motorista responsável</h2>
-          <p className="text-xs text-muted-foreground mb-3">Selecione manualmente o motorista responsável pela entrega.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {(motoristas ?? []).map((m) => {
               const selected = form.motorista_id === m.id;
@@ -122,7 +192,7 @@ function NovaEntrega() {
                 >
                   <div className="font-medium">{m.nome}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{m.veiculo} {m.placa && `• ${m.placa}`}</div>
-                  <div className="text-xs mt-1 text-success-foreground">{m.tipo_veiculo}</div>
+                  <div className="text-xs mt-1 text-muted-foreground">{m.tipo_veiculo}</div>
                 </button>
               );
             })}
@@ -132,11 +202,15 @@ function NovaEntrega() {
           </div>
         </section>
 
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => router.history.back()} className="h-11 px-5 rounded-md border hover:bg-muted text-sm">Cancelar</button>
-          <button disabled={create.isPending} type="submit" className="h-11 px-6 rounded-md bg-primary text-primary-foreground font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
-            {create.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-            Gerar Protocolo
+        {/* Sticky action bar */}
+        <div className="sticky bottom-0 -mx-4 lg:mx-0 bg-background/95 backdrop-blur border-t lg:border lg:rounded-2xl lg:shadow-lg p-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => router.history.back()} className="h-12 px-5 rounded-md border hover:bg-muted text-sm">
+            Cancelar
+          </button>
+          <button disabled={create.isPending} type="submit"
+            className="flex-1 lg:flex-none h-12 px-8 rounded-md bg-primary text-primary-foreground font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60 shadow-lg shadow-primary/20">
+            {create.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+            Criar Entrega e Chamar Motorista
           </button>
         </div>
       </form>
@@ -144,14 +218,14 @@ function NovaEntrega() {
   );
 }
 
-function Field({ label, value, onChange, type = "text", required, className }: {
-  label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; className?: string;
+function Field({ label, value, onChange, type = "text", required, className, placeholder }: {
+  label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; className?: string; placeholder?: string;
 }) {
   return (
     <div className={className}>
       <label className="text-xs font-medium text-muted-foreground">{label}</label>
       <input
-        type={type} required={required} value={value}
+        type={type} required={required} value={value} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         className="mt-1 w-full h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
       />
