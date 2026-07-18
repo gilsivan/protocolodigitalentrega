@@ -77,9 +77,11 @@ function EntregaDetalhe() {
 
   async function iniciarRota() {
     const pos = await getPos();
+    const now = new Date().toISOString();
     update.mutate({
       status: "em_rota",
-      rota_inicio_at: new Date().toISOString(),
+      rota_inicio_at: now,
+      data_inicio_rota: now,
       lat_inicial: pos?.coords.latitude ?? null,
       lng_inicial: pos?.coords.longitude ?? null,
     });
@@ -90,10 +92,14 @@ function EntregaDetalhe() {
     if (!receiver.nome) { toast.error("Informe o nome do recebedor"); return; }
     const pos = await getPos();
     const now = new Date().toISOString();
+    const inicio = entrega?.data_inicio_rota ?? entrega?.rota_inicio_at;
+    const tempo = inicio ? Math.max(0, Math.round((Date.now() - new Date(inicio).getTime()) / 1000)) : null;
     update.mutate({
       status: "entregue",
       entregue_at: now,
       rota_fim_at: now,
+      data_fim_rota: now,
+      tempo_conclusao_segundos: tempo,
       recebedor_nome: receiver.nome,
       recebedor_documento: receiver.documento || null,
       entrega_observacoes: receiver.observacoes || null,
