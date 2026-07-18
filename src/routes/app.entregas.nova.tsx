@@ -82,7 +82,7 @@ function NovaEntrega() {
         produtos: form.produtos || null,
         quantidade: form.quantidade ? Number(form.quantidade) : null,
         observacoes: [form.valor ? `Valor: R$ ${form.valor}` : "", form.observacoes].filter(Boolean).join(" | ") || null,
-        observacoes: form.observacoes || null,
+        
         data_prevista: form.data_prevista || null,
         motorista_id: form.motorista_id || null,
         status: form.motorista_id ? "motorista_atribuido" as const : "pendente" as const,
