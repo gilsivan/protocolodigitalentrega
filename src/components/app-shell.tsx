@@ -1,5 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Package, Truck, Store, Users, LayoutDashboard, FileText, LogOut, AlertTriangle, MapPin, ClipboardList } from "lucide-react";
+import { Package, Truck, Store, Users, LayoutDashboard, FileText, LogOut, AlertTriangle, MapPin, ClipboardList, History, Navigation } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -15,9 +15,7 @@ const NAV: Record<AppRole, NavItem[]> = {
     { to: "/app/lojas", label: "Lojas", icon: Store },
     { to: "/app/motoristas", label: "Motoristas", icon: Truck },
     { to: "/app/usuarios", label: "Usuários", icon: Users },
-    { to: "/app/ocorrencias", label: "Ocorrências", icon: AlertTriangle },
     { to: "/app/relatorios", label: "Relatórios", icon: FileText },
-    { to: "/app/auditoria", label: "Auditoria", icon: ClipboardList },
   ],
   loja: [
     { to: "/app", label: "Dashboard", icon: LayoutDashboard },
@@ -26,8 +24,9 @@ const NAV: Record<AppRole, NavItem[]> = {
     { to: "/app/relatorios", label: "Relatórios", icon: FileText },
   ],
   motorista: [
-    { to: "/app", label: "Minhas Entregas", icon: Package },
-    { to: "/app/mapa", label: "Rota Ativa", icon: MapPin },
+    { to: "/app", label: "Pendentes", icon: Package },
+    { to: "/app/mapa", label: "Rota Ativa", icon: Navigation },
+    { to: "/app/historico", label: "Histórico", icon: History },
   ],
 };
 
