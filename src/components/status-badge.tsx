@@ -1,20 +1,25 @@
 export function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; classes: string }> = {
-    pendente: { label: "Pendente", classes: "bg-muted text-muted-foreground" },
-    motorista_atribuido: { label: "Atribuída", classes: "bg-accent text-accent-foreground" },
-    em_preparacao: { label: "Preparação", classes: "bg-warning/25 text-foreground" },
-    em_rota: { label: "Em Rota", classes: "bg-primary/15 text-primary" },
-    entregue: { label: "Entregue", classes: "bg-success/20 text-foreground" },
-    confirmada: { label: "Confirmada", classes: "bg-success text-success-foreground" },
-    contestada: { label: "Contestada", classes: "bg-destructive/15 text-destructive" },
-    cancelada: { label: "Cancelada", classes: "bg-muted text-muted-foreground" },
-    ativa: { label: "Ativa", classes: "bg-success/20 text-foreground" },
-    inativa: { label: "Inativa", classes: "bg-muted text-muted-foreground" },
-    ativo: { label: "Ativo", classes: "bg-success/20 text-foreground" },
-    inativo: { label: "Inativo", classes: "bg-muted text-muted-foreground" },
-    ferias: { label: "Férias", classes: "bg-accent text-accent-foreground" },
-    afastado: { label: "Afastado", classes: "bg-warning/25 text-foreground" },
+  const map: Record<string, { label: string; dot: string }> = {
+    pendente: { label: "Pendente", dot: "bg-muted-foreground/60" },
+    motorista_atribuido: { label: "Atribuída", dot: "bg-bronze" },
+    em_preparacao: { label: "Preparação", dot: "bg-warning" },
+    em_rota: { label: "Em rota", dot: "bg-primary" },
+    entregue: { label: "Entregue", dot: "bg-success" },
+    confirmada: { label: "Confirmada", dot: "bg-success" },
+    contestada: { label: "Contestada", dot: "bg-destructive" },
+    cancelada: { label: "Cancelada", dot: "bg-muted-foreground/40" },
+    ativa: { label: "Ativa", dot: "bg-success" },
+    inativa: { label: "Inativa", dot: "bg-muted-foreground/40" },
+    ativo: { label: "Ativo", dot: "bg-success" },
+    inativo: { label: "Inativo", dot: "bg-muted-foreground/40" },
+    ferias: { label: "Férias", dot: "bg-bronze" },
+    afastado: { label: "Afastado", dot: "bg-warning" },
   };
-  const s = map[status] ?? { label: status, classes: "bg-muted text-muted-foreground" };
-  return <span className={`status-badge ${s.classes}`}>{s.label}</span>;
+  const s = map[status] ?? { label: status, dot: "bg-muted-foreground/60" };
+  return (
+    <span className="status-badge">
+      <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
+  );
 }
