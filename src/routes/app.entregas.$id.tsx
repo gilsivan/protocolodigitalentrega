@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Copy, Loader2, MessageCircle, Check, ExternalLink } from "lucide-react";
 import { IconCliente, IconConfirmado, IconDocumento, IconLocal, IconMotorista, IconProtocolo, IconRota, IconTempo } from "@/components/icones";
 import { toast } from "sonner";
+import { LinksLegais } from "@/components/pagina-legal";
 import { useEffect, useState } from "react";
 import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { BotaoImprimir, ComprovanteImpressao } from "@/components/comprovante-impressao";
@@ -481,6 +482,7 @@ function DriverView({
             {telaAcesa === "ativo"
               ? "Tela acesa durante a rota. Se fechar o app, a posição congela na última enviada."
               : "Mantenha esta tela aberta durante a rota. Se fechar o app, a posição congela na última enviada."}
+            {" "}Sua posição é compartilhada só durante a rota, com a loja e o cliente desta entrega. <LinksLegais />
           </span>
           {gps.status !== "ao-vivo" && gps.status !== "indisponivel" && (
             <button

@@ -9,6 +9,7 @@ import { MapaEntrega } from "@/components/mapa-entrega";
 import { BotoesNotaFiscal, ResumoNotaFiscal } from "@/components/nota-fiscal";
 import { useState } from "react";
 import { toast } from "sonner";
+import { LinksLegais } from "@/components/pagina-legal";
 
 export const Route = createFileRoute("/protocolo/$token")({
   head: () => ({
@@ -259,8 +260,15 @@ function ProtocoloPublico() {
           </div>
         )}
 
-        <footer className="border-t pt-4 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-          Protocolo Digital de Entrega · Registro de confirmação
+        <footer className="space-y-2 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Seus dados nesta página servem para acompanhar e confirmar esta entrega.
+            Não repasse este link. Dúvida sobre seus dados: fale com a loja onde comprou.
+          </p>
+          <p className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] uppercase tracking-[0.12em]">Protocolo Digital de Entrega · Registro de confirmação</span>
+            <LinksLegais />
+          </p>
         </footer>
       </div>
     </div>

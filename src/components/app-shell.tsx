@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { LinksLegais } from "@/components/pagina-legal";
 
 interface NavItem { to: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>>; }
 
@@ -136,6 +137,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
               ) : userEmail}
             </div>
           </div>
+          <div className="px-3 pb-1 text-[11px] text-sidebar-foreground/60"><LinksLegais /></div>
           <button
             onClick={signOut}
             className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"

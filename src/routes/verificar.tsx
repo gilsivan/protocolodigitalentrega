@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { IconAlerta, IconConfirmado, IconSeloPde } from "@/components/icones";
+import { LinksLegais } from "@/components/pagina-legal";
 
 export const Route = createFileRoute("/verificar")({
   head: () => ({
@@ -101,6 +102,7 @@ function VerificarProva() {
         <p className="text-xs leading-relaxed text-muted-foreground">
           Esta conferência mostra que os dados do comprovante combinam com o registro atual no PDE. Ela não substitui assinatura digital certificada nem documento fiscal.
         </p>
+        <footer className="border-t pt-4 text-xs text-muted-foreground"><LinksLegais /></footer>
       </div>
     </main>
   );

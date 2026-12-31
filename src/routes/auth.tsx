@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { signIn, useAuth } from "@/lib/auth";
 import { Loader2 } from "lucide-react";
 import { IconSeloPde } from "@/components/icones";
+import { LinksLegais } from "@/components/pagina-legal";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -137,6 +138,7 @@ function AuthPage() {
               O portal é definido pela sua conta. Contas de loja e motorista são criadas
               pelo administrador; para solicitar acesso, procure o gestor da sua operação.
             </p>
+            <p className="mt-3"><LinksLegais /></p>
           </div>
         </div>
       </main>
