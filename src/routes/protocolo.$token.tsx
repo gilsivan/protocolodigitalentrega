@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { IconAlerta, IconConfirmado, IconData, IconLocal, IconRota, IconSeloPde } from "@/components/icones";
 import { useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { StatusBadge } from "@/components/status-badge";
+import { MapaEntrega } from "@/components/mapa-entrega";
 import { BotoesNotaFiscal, ResumoNotaFiscal } from "@/components/nota-fiscal";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -295,46 +296,41 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
   const lat = entrega.gps_lat_atual != null ? Number(entrega.gps_lat_atual) : null;
   const lng = entrega.gps_lng_atual != null ? Number(entrega.gps_lng_atual) : null;
   const ha = formatHa(entrega.gps_atualizado_em, agora);
-  const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
-  const mapaSrc =
-    lat != null && lng != null
-      ? `https://www.openstreetmap.org/export/embed.html?bbox=${r4(lng - 0.015)},${r4(lat - 0.015)},${r4(lng + 0.015)},${r4(lat + 0.015)}&layer=mapnik&marker=${r4(lat)},${r4(lng)}`
-      : null;
+  const consulta = lat != null && lng != null ? `${lat},${lng}` : null;
 
   return (
-    <section className="painel overflow-hidden" aria-label="Motorista a caminho">
-      <div className="border-b px-5 py-4 md:px-6">
-        <p className="micro-label flex items-center gap-2">
-          <IconRota className="h-3.5 w-3.5 text-bronze" /> Entrega em andamento
-        </p>
-        <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Motorista a caminho</h2>
-        <p className="mt-1 text-sm text-muted-foreground" role="status">
-          {entrega.motorista_nome ? `${entrega.motorista_nome} saiu com o seu pedido` : "Seu pedido saiu para entrega"}
-          {entrega.data_inicio_rota &&
-            ` às ${new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
-          {mapaSrc ? (
-            <>
-              {" · posição "}
-              <span className="tabular-nums">{ha ?? "—"}</span>
-            </>
-          ) : (
-            " · aguardando posição do motorista"
-          )}
-        </p>
-      </div>
-      {mapaSrc ? (
-        <iframe title="Posição atual do motorista" src={mapaSrc} className="h-72 w-full border-0" loading="lazy" />
-      ) : (
-        <div className="flex min-h-36 flex-col items-center justify-center gap-1.5 bg-muted/30 p-4 text-center text-muted-foreground">
-          <IconLocal className="h-6 w-6" />
-          <p className="text-sm font-medium text-foreground">Motorista já saiu — aguardando a primeira posição</p>
-          <p className="text-xs">A posição aparece aqui assim que o GPS dele responder. Esta página atualiza sozinha.</p>
+    <MapaEntrega
+      titulo="Motorista a caminho"
+      consulta={consulta}
+      vazioTitulo="Motorista já saiu — aguardando a primeira posição"
+      vazioTexto="A posição aparece aqui assim que o GPS dele responder. Esta página atualiza sozinha."
+      cabecalho={
+        <div className="border-b px-5 py-4 md:px-6">
+          <p className="micro-label flex items-center gap-2">
+            <IconRota className="h-3.5 w-3.5 text-bronze" /> Entrega em andamento
+          </p>
+          <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Motorista a caminho</h2>
+          <p className="mt-1 text-sm text-muted-foreground" role="status">
+            {entrega.motorista_nome ? `${entrega.motorista_nome} saiu com o seu pedido` : "Seu pedido saiu para entrega"}
+            {entrega.data_inicio_rota &&
+              ` às ${new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
+            {consulta ? (
+              <>
+                {" · posição "}
+                <span className="tabular-nums">{ha ?? "—"}</span>
+              </>
+            ) : (
+              " · aguardando a primeira posição"
+            )}
+          </p>
         </div>
-      )}
-      <p className="border-t px-5 py-3 text-xs text-muted-foreground md:px-6">
-        Destino: {entrega.endereco}
-        {entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}
-      </p>
-    </section>
+      }
+      rodape={
+        <p className="border-t px-5 py-3 text-xs text-muted-foreground md:px-6">
+          Destino: {entrega.endereco}
+          {entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}
+        </p>
+      }
+    />
   );
 }

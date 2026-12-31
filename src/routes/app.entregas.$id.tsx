@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { BotaoImprimir, ComprovanteImpressao } from "@/components/comprovante-impressao";
 import { BotoesNotaFiscal, CampoChaveNfe, ResumoNotaFiscal } from "@/components/nota-fiscal";
+import { MapaEntrega } from "@/components/mapa-entrega";
 import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";
 import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type EntregaSemTelefone } from "@/lib/entrega-select";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 
@@ -339,20 +340,18 @@ function DriverView({
 
       {/* Live map when em_rota */}
       {canFinish && enderecoCompleto && (
-        <div className="painel overflow-hidden">
-          <iframe
-            title="Mapa da rota"
-            src={`https://www.google.com/maps?q=${encodeURIComponent(enderecoCompleto)}&output=embed`}
-            className="w-full h-64 border-0"
-            loading="lazy"
-          />
-          {entrega.data_inicio_rota && (
-            <div className="px-4 py-2 border-t text-xs text-muted-foreground flex items-center gap-2">
-              <IconTempo className="w-3.5 h-3.5" />
-              Rota iniciada {new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-            </div>
-          )}
-        </div>
+        <MapaEntrega
+          titulo="Mapa da rota"
+          consulta={enderecoCompleto}
+          rodape={
+            entrega.data_inicio_rota ? (
+              <div className="px-4 py-2 border-t text-xs text-muted-foreground flex items-center gap-2">
+                <IconTempo className="w-3.5 h-3.5" />
+                Rota iniciada {new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+              </div>
+            ) : undefined
+          }
+        />
       )}
 
 
@@ -612,10 +611,6 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
     { rotulo: "Entrega", lat: e.lat_entrega ?? e.lat_final, lng: e.lng_entrega ?? e.lng_final, quando: e.entregue_at },
   ].filter((pt) => pt.lat != null && pt.lng != null);
   const foco = pontos[pontos.length - 1];
-  const r4 = (n: number) => Math.round(n * 10000) / 10000;
-  const mapaSrc = foco
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${r4(Number(foco.lng) - 0.015)},${r4(Number(foco.lat) - 0.015)},${r4(Number(foco.lng) + 0.015)},${r4(Number(foco.lat) + 0.015)}&layer=mapnik&marker=${r4(Number(foco.lat))},${r4(Number(foco.lng))}`
-    : null;
 
   return (
     <div className="painel p-5">
@@ -664,8 +659,17 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
                 </li>
               ))}
             </ul>
-            {mapaSrc && (
-              <iframe title={`Mapa — ${foco.rotulo}`} src={mapaSrc} className="mt-3 h-64 w-full rounded-[10px] border" loading="lazy" />
+            {foco && (
+              <MapaEntrega
+                titulo={`Mapa — ${foco.rotulo}`}
+                consulta={`${Number(foco.lat)},${Number(foco.lng)}`}
+                className="mt-3"
+                rodape={
+                  <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+                    {foco.rotulo} · <span className="tabular-nums">{Number(foco.lat).toFixed(5)}, {Number(foco.lng).toFixed(5)}</span>
+                  </p>
+                }
+              />
             )}
           </>
         )}
