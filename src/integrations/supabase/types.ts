@@ -103,6 +103,45 @@ export type Database = {
           },
         ]
       }
+      empresa_config: {
+        Row: {
+          id: boolean
+          razao_social: string | null
+          nome_fantasia: string | null
+          cnpj: string | null
+          endereco: string | null
+          email_contato: string | null
+          telefone: string | null
+          encarregado_nome: string | null
+          encarregado_email: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          razao_social?: string | null
+          nome_fantasia?: string | null
+          cnpj?: string | null
+          endereco?: string | null
+          email_contato?: string | null
+          telefone?: string | null
+          encarregado_nome?: string | null
+          encarregado_email?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          razao_social?: string | null
+          nome_fantasia?: string | null
+          cnpj?: string | null
+          endereco?: string | null
+          email_contato?: string | null
+          telefone?: string | null
+          encarregado_nome?: string | null
+          encarregado_email?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       entregas: {
         Row: {
           assinatura_url: string | null
@@ -566,6 +605,10 @@ export type Database = {
       get_entrega_link: { Args: { _entrega_id: string }; Returns: string }
       get_entrega_telefone: { Args: { _entrega_id: string }; Returns: string }
       get_protocolo_publico: { Args: { _token: string }; Returns: Json }
+      get_empresa_publica: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       verificar_prova: {
         Args: { _codigo: string; _protocolo: string }
         Returns: Json

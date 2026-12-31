@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { IconSeloPde } from "@/components/icones";
+import { formatarCnpj, nomeEmpresa, useEmpresaPublica } from "@/lib/empresa";
 
 export function LinksLegais({ className = "" }: { className?: string }) {
   return (
@@ -13,6 +14,18 @@ export function LinksLegais({ className = "" }: { className?: string }) {
 }
 
 export function PaginaLegal({ titulo, resumo, children }: { titulo: string; resumo: string; children: ReactNode }) {
+  const { data: empresa } = useEmpresaPublica();
+  const nome = nomeEmpresa(empresa);
+  const cnpj = formatarCnpj(empresa?.cnpj);
+  const linhas = [
+    nome && (empresa?.nome_fantasia && empresa.nome_fantasia !== nome ? `${nome} (${empresa.nome_fantasia})` : nome),
+    cnpj && `CNPJ ${cnpj}`,
+    empresa?.endereco,
+    empresa?.email_contato && `Contato: ${empresa.email_contato}`,
+    empresa?.telefone && `Telefone: ${empresa.telefone}`,
+    empresa?.encarregado_nome && `Encarregado de dados (DPO): ${empresa.encarregado_nome}${empresa.encarregado_email ? `, ${empresa.encarregado_email}` : ""}`,
+    !empresa?.encarregado_nome && empresa?.encarregado_email && `Encarregado de dados (DPO): ${empresa.encarregado_email}`,
+  ].filter(Boolean) as string[];
   return (
     <main className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-5">
@@ -24,6 +37,12 @@ export function PaginaLegal({ titulo, resumo, children }: { titulo: string; resu
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{resumo}</p>
           <p className="mt-2 text-xs text-muted-foreground">Vigência a partir de 31/12/2026.</p>
         </header>
+        {linhas.length > 0 && (
+          <section className="painel space-y-1 p-5 text-sm leading-relaxed" aria-label="Empresa responsável">
+            <p className="micro-label">Empresa responsável pela operação</p>
+            {linhas.map((l) => <p key={l}>{l}</p>)}
+          </section>
+        )}
         <article className="painel space-y-7 p-5 text-sm leading-relaxed md:p-7">{children}</article>
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
           <span>Protocolo Digital de Entrega · Uso interno</span>

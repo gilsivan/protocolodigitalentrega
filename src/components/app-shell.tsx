@@ -1,5 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { IconHistorico, IconLoja, IconMotorista, IconNovaEntrega, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
+import { IconHistorico, IconLoja, IconMotorista, IconNovaEntrega, IconDocumento, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
 import type { ComponentType, SVGProps } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { signOut as authSignOut, type AppRole } from "@/lib/auth";
@@ -19,6 +19,7 @@ const NAV: Record<AppRole, NavItem[]> = {
     { to: "/app/motoristas", label: "Motoristas", icon: IconMotorista },
     { to: "/app/usuarios", label: "Usuários", icon: IconUsuarios },
     { to: "/app/relatorios", label: "Relatórios", icon: IconRelatorio },
+    { to: "/app/configuracoes", label: "Configurações", icon: IconDocumento },
   ],
   loja: [
     { to: "/app", label: "Operação", icon: IconOperacao },

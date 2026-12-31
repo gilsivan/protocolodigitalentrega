@@ -26,6 +26,7 @@ import { Route as AppMapaRouteImport } from './routes/app.mapa'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
 import { Route as AppHistoricoRouteImport } from './routes/app.historico'
 import { Route as AppEntregasRouteImport } from './routes/app.entregas'
+import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
 import { Route as AppEntregasIndexRouteImport } from './routes/app.entregas.index'
 import { Route as AppEntregasNovaRouteImport } from './routes/app.entregas.nova'
 import { Route as AppEntregasIdRouteImport } from './routes/app.entregas.$id'
@@ -115,6 +116,11 @@ const AppEntregasRoute = AppEntregasRouteImport.update({
   path: '/entregas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEntregasIndexRoute = AppEntregasIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/verificar': typeof VerificarRoute
+  '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/verificar': typeof VerificarRoute
+  '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/verificar': typeof VerificarRoute
+  '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/verificar'
+    | '/app/configuracoes'
     | '/app/entregas'
     | '/app/historico'
     | '/app/lojas'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/verificar'
+    | '/app/configuracoes'
     | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/verificar'
+    | '/app/configuracoes'
     | '/app/entregas'
     | '/app/historico'
     | '/app/lojas'
@@ -396,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEntregasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/configuracoes': {
+      id: '/app/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/app/configuracoes'
+      preLoaderRoute: typeof AppConfiguracoesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/entregas/': {
       id: '/app/entregas/'
       path: '/'
@@ -437,6 +456,7 @@ const AppEntregasRouteWithChildren = AppEntregasRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppEntregasRoute: typeof AppEntregasRouteWithChildren
   AppHistoricoRoute: typeof AppHistoricoRoute
   AppLojasRoute: typeof AppLojasRoute
@@ -448,6 +468,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppEntregasRoute: AppEntregasRouteWithChildren,
   AppHistoricoRoute: AppHistoricoRoute,
   AppLojasRoute: AppLojasRoute,

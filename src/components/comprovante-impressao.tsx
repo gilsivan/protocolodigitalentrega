@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { EntregaSemTelefone } from "@/lib/entrega-select";
 import { formatarChaveNfe, rotuloNotaFiscal } from "@/lib/nfe";
 import { useCodigoProva } from "@/components/prova-entrega";
+import { formatarCnpj, nomeEmpresa, useEmpresaPublica } from "@/lib/empresa";
 
 type EntregaRow = EntregaSemTelefone;
 
@@ -89,6 +90,9 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
   });
 
   const { data: codigoVerificacao } = useCodigoProva(e);
+  const { data: empresa } = useEmpresaPublica();
+  const empresaNome = nomeEmpresa(empresa);
+  const empresaCnpj = formatarCnpj(empresa?.cnpj);
   const assinatura = evidencias?.find((v) => v.tipo === "assinatura")?.url ?? e.assinatura_url;
   const foto = evidencias?.find((v) => v.tipo === "foto")?.url ?? e.foto_recebedor_url ?? e.foto_fachada_url;
   const endereco = [e.endereco, e.cidade && `${e.cidade}/${e.estado ?? ""}`, e.cep && `CEP ${e.cep}`]
@@ -99,6 +103,13 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
     <article className="folha-impressao hidden print:block" aria-hidden="true">
       <header className="border-b-2 border-[#1c1a17] pb-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6b6257]">PDE · Protocolo Digital de Entrega</p>
+        {(empresaNome || empresaCnpj || empresa?.endereco) && (
+          <p className="mt-1 text-sm text-[#1c1a17]">
+            {empresaNome && <strong>{empresaNome}</strong>}
+            {empresaCnpj && <span>{empresaNome ? " · " : ""}CNPJ {empresaCnpj}</span>}
+            {empresa?.endereco && <span className="block text-xs text-[#6b6257]">{empresa.endereco}</span>}
+          </p>
+        )}
         <h1 className="mt-2 font-serif text-[28px] font-medium leading-tight text-[#1c1a17]">Comprovante de entrega</h1>
         <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-sm text-[#1c1a17]">
           <span>Protocolo <strong className="font-mono tabular-nums">{e.protocolo}</strong></span>
