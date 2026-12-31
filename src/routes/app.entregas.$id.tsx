@@ -16,6 +16,7 @@ import { MapaEntrega } from "@/components/mapa-entrega";
 import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";
 import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type EntregaSemTelefone } from "@/lib/entrega-select";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 import { posicaoNaRota, proximaDaRota } from "@/lib/rota";
+import { useWakeLock } from "@/lib/pwa";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -327,6 +328,7 @@ function DriverView({
   const canStart = ["motorista_atribuido", "em_preparacao", "pendente"].includes(entrega.status);
   const canFinish = entrega.status === "em_rota";
   const gps = useGpsAoVivo(entrega.id, canFinish);
+  const telaAcesa = useWakeLock(canFinish);
   const agora = useAgora(canFinish);
   const done = ["entregue", "confirmada", "contestada"].includes(entrega.status);
 
@@ -473,6 +475,11 @@ function DriverView({
                 : ""}
             </span>
           )}
+          <span className="w-full text-xs text-muted-foreground">
+            {telaAcesa === "ativo"
+              ? "Tela acesa durante a rota. Se fechar o app, a posição congela na última enviada."
+              : "Mantenha esta tela aberta durante a rota. Se fechar o app, a posição congela na última enviada."}
+          </span>
           {gps.status !== "ao-vivo" && gps.status !== "indisponivel" && (
             <button
               type="button"

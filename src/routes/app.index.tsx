@@ -11,6 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
 import { RotaMotorista } from "@/components/rota-motorista";
+import { InstalarApp } from "@/components/instalar-app";
 import { ordenarPorRota } from "@/lib/rota";
 
 export const Route = createFileRoute("/app/")({
@@ -104,6 +105,7 @@ function Dashboard() {
       </section>
 
       {role === "motorista" && <RotaMotorista entregas={list} />}
+      {role === "motorista" && <InstalarApp />}
 
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <MapaOperacao entregas={list} />

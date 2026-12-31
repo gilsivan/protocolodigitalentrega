@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportError } from "../lib/error-reporting";
 import { Toaster } from "sonner";
+import { registrarServiceWorker } from "../lib/pwa";
 
 function NotFoundComponent() {
   return (
@@ -80,6 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#35322c" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "PDE" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "Protocolo Digital de Entrega" },
       { name: "description", content: "Sistema operacional de entregas: protocolo, assinatura, evidência fotográfica, GPS e confirmação do recebedor." },
       { property: "og:title", content: "Protocolo Digital de Entrega" },
@@ -124,6 +129,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => { registrarServiceWorker(); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
