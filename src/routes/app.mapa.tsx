@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Navigation, MapPin, Loader2, Package } from "lucide-react";
+import { Loader2, Package } from "lucide-react";
 
 export const Route = createFileRoute("/app/mapa")({
   component: RotaAtiva,
@@ -43,13 +43,11 @@ function RotaAtiva() {
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
 
   return (
-    <div className="max-w-md mx-auto text-center py-12 space-y-4">
-      <div className="w-16 h-16 mx-auto rounded-full bg-muted flex items-center justify-center">
-        <Navigation className="w-8 h-8 text-muted-foreground" />
-      </div>
-      <h1 className="text-xl font-bold">Nenhuma rota ativa</h1>
-      <p className="text-sm text-muted-foreground">Inicie uma entrega da sua lista de pendentes para começar a rota.</p>
-      <Link to="/app" className="inline-flex items-center gap-2 h-11 px-5 rounded-md bg-primary text-primary-foreground font-medium hover:bg-primary-hover">
+    <div className="mx-auto max-w-md border-t-2 border-foreground py-10">
+      <p className="micro-label">Rota ativa</p>
+      <h1 className="mt-2 font-serif text-[28px] font-medium leading-tight">Nenhuma rota ativa</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Inicie uma entrega da sua lista de pendentes para começar a rota.</p>
+      <Link to="/app" className="mt-6 inline-flex h-11 items-center gap-2 rounded-[4px] bg-primary px-5 font-medium text-primary-foreground hover:bg-primary-hover">
         <Package className="w-4 h-4" /> Ver entregas pendentes
       </Link>
     </div>

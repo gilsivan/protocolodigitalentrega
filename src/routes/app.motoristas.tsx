@@ -56,10 +56,11 @@ function MotoristasPage() {
   if (role !== "admin") return <div className="text-muted-foreground">Acesso restrito ao administrador.</div>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Truck className="w-6 h-6" /> Motoristas</h1>
+          <p className="micro-label">Cadastro</p>
+          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Motoristas</h1>
           <p className="text-sm text-muted-foreground">Cadastro e controle da frota</p>
         </div>
         <button onClick={() => setOpen(true)} className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
@@ -67,10 +68,10 @@ function MotoristasPage() {
         </button>
       </div>
 
-      <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-card border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+            <thead className="border-b bg-card text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-4 py-3">Nome</th>
                 <th className="text-left px-4 py-3 hidden md:table-cell">Veículo</th>
@@ -83,7 +84,7 @@ function MotoristasPage() {
             <tbody>
               {isLoading && <TableSkeletonRows cols={6} />}
               {!isLoading && (list ?? []).map((m) => (
-                <tr key={m.id} className="border-t hover:bg-muted/30">
+                <tr key={m.id} className="border-t transition-colors hover:bg-muted/40">
                   <td className="px-4 py-3">
                     <div className="font-medium">{m.nome}</div>
                     <div className="text-xs text-muted-foreground">{m.telefone}</div>
@@ -116,7 +117,7 @@ function MotoristasPage() {
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="bg-card rounded-xl w-full max-w-3xl shadow-xl border max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card rounded-md w-full max-w-3xl shadow-md border max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-card">
               <h3 className="font-semibold">Novo Motorista</h3>
               <button onClick={() => setOpen(false)} className="p-1 hover:bg-muted rounded"><X className="w-4 h-4" /></button>
@@ -137,7 +138,7 @@ function MotoristasPage() {
                     type={k === "cnh_validade" ? "date" : "text"}
                     value={form[k]}
                     onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                    className="mt-1 w-full h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="mt-1 w-full h-10 px-3 rounded-[4px] border border-input bg-card focus:outline-none focus:ring-2 focus:ring-ring/60"
                   />
                 </div>
               ))}

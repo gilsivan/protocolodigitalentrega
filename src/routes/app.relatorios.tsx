@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { FileText, Package, CheckCircle2, AlertTriangle, Clock, TrendingUp, Truck } from "lucide-react";
+
 
 export const Route = createFileRoute("/app/relatorios")({
   component: Relatorios,
@@ -74,29 +74,30 @@ function Relatorios() {
   });
   const maxDia = Math.max(1, ...dias.map(d => d.value));
 
-  if (isLoading || authLoading) return <div className="text-muted-foreground">Carregando relatórios...</div>;
+  if (isLoading || authLoading) return <div className="text-sm text-muted-foreground">Carregando relatórios…</div>;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="w-6 h-6 text-primary" /> Relatórios</h1>
-        <p className="text-sm text-muted-foreground">Estatísticas operacionais {role === "loja" ? "da sua loja" : "gerais"}</p>
+    <div className="space-y-5">
+      <div className="border-b pb-4">
+        <p className="micro-label">Indicadores</p>
+        <h1 className="font-serif text-[30px] font-medium leading-tight">Relatórios</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Estatísticas operacionais {role === "loja" ? "da sua loja" : "gerais"}</p>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Kpi icon={Package} label="Total" value={total} tint="bg-primary/10 text-primary" />
-        <Kpi icon={CheckCircle2} label="Entregues" value={entregues} tint="bg-success/20 text-success-foreground" />
-        <Kpi icon={AlertTriangle} label="Contestadas" value={contestadas} tint="bg-destructive/15 text-destructive" />
-        <Kpi icon={TrendingUp} label="Taxa Conf." value={`${taxaConf}%`} tint="bg-primary/10 text-primary" hint={`${confirmadas} de ${entregues} entregues confirmadas pelo cliente`} />
-        <Kpi icon={Clock} label="Pendentes" value={pendentes} tint="bg-warning/25 text-warning-foreground" />
-        <Kpi icon={Truck} label="Em Rota" value={emRota} tint="bg-accent text-accent-foreground" />
-        <Kpi icon={Clock} label="Tempo médio rota" value={formatDuration(tempoMedio)} tint="bg-primary/10 text-primary" />
-        <Kpi icon={CheckCircle2} label="Confirmadas" value={confirmadas} tint="bg-success text-success-foreground" hint="pelo link do cliente" />
-      </div>
+      <section aria-label="Indicadores" className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border md:grid-cols-4">
+        <Kpi label="Total" value={total} />
+        <Kpi label="Entregues" value={entregues} />
+        <Kpi label="Contestadas" value={contestadas} alert={contestadas > 0} />
+        <Kpi label="Taxa de confirmação" value={`${taxaConf}%`} hint={`${confirmadas} de ${entregues} entregues confirmadas pelo cliente`} />
+        <Kpi label="Pendentes" value={pendentes} />
+        <Kpi label="Em rota" value={emRota} />
+        <Kpi label="Tempo médio de rota" value={formatDuration(tempoMedio)} />
+        <Kpi label="Confirmadas" value={confirmadas} hint="pelo link do cliente" />
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-card border rounded-xl p-5">
-          <h2 className="font-semibold mb-4">Distribuição por status</h2>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="bg-card border rounded-md p-5">
+          <h2 className="mb-4 text-sm font-semibold">Distribuição por status</h2>
           <div className="space-y-3">
             {distribuicao.map((d) => (
               <div key={d.label}>
@@ -104,7 +105,7 @@ function Relatorios() {
                   <span className="text-muted-foreground">{d.label}</span>
                   <span className="font-medium">{d.value}</span>
                 </div>
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                <div className="h-1.5 overflow-hidden bg-muted">
                   <div className={`h-full ${d.color}`} style={{ width: `${(d.value / max) * 100}%` }} />
                 </div>
               </div>
@@ -112,14 +113,14 @@ function Relatorios() {
           </div>
         </div>
 
-        <div className="bg-card border rounded-xl p-5">
-          <h2 className="font-semibold mb-4">Entregas criadas (últimos 7 dias)</h2>
+        <div className="bg-card border rounded-md p-5">
+          <h2 className="mb-4 text-sm font-semibold">Entregas criadas — últimos 7 dias</h2>
           <div className="flex items-end gap-2 h-40">
             {dias.map((d) => (
               <div key={d.label} className="flex-1 flex flex-col items-center gap-1">
                 <div className="text-[11px] font-medium">{d.value}</div>
-                <div className="w-full bg-primary/20 rounded-t relative flex-1 flex items-end">
-                  <div className="w-full bg-primary rounded-t transition-all" style={{ height: `${(d.value / maxDia) * 100}%` }} />
+                <div className="relative flex w-full flex-1 items-end bg-muted/70">
+                  <div className="w-full bg-primary transition-all" style={{ height: `${(d.value / maxDia) * 100}%` }} />
                 </div>
                 <div className="text-[10px] text-muted-foreground uppercase">{d.label}</div>
               </div>
@@ -131,17 +132,12 @@ function Relatorios() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, tint, hint }: { icon: typeof Package; label: string; value: string | number; tint: string; hint?: string }) {
+function Kpi({ label, value, hint, alert }: { label: string; value: string | number; hint?: string; alert?: boolean }) {
   return (
-    <div className="bg-card border rounded-xl p-4 flex items-start gap-3">
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${tint}`}>
-        <Icon className="w-4 h-4" />
-      </div>
-      <div className="min-w-0">
-        <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium truncate">{label}</div>
-        <div className="text-xl font-bold mt-0.5">{value}</div>
-        {hint && <div className="text-[11px] text-muted-foreground mt-0.5">{hint}</div>}
-      </div>
+    <div className="bg-card px-4 py-4">
+      <div className="micro-label truncate">{label}</div>
+      <div className={`mt-1.5 text-[26px] font-semibold leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>{value}</div>
+      {hint && <div className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{hint}</div>}
     </div>
   );
 }

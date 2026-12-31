@@ -61,10 +61,11 @@ function LojasPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Store className="w-6 h-6" /> Lojas</h1>
+          <p className="micro-label">Cadastro</p>
+          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Lojas</h1>
           <p className="text-sm text-muted-foreground">Gerencie as lojas que utilizam a plataforma</p>
         </div>
         <button
@@ -75,10 +76,10 @@ function LojasPage() {
         </button>
       </div>
 
-      <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-card border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+            <thead className="border-b bg-card text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-4 py-3">Nome Fantasia</th>
                 <th className="text-left px-4 py-3 hidden md:table-cell">CNPJ</th>
@@ -90,7 +91,7 @@ function LojasPage() {
             <tbody>
               {isLoading && <TableSkeletonRows cols={5} />}
               {!isLoading && (lojas ?? []).map((l) => (
-                <tr key={l.id} className="border-t hover:bg-muted/30">
+                <tr key={l.id} className="border-t transition-colors hover:bg-muted/40">
                   <td className="px-4 py-3">
                     <div className="font-medium">{l.nome_fantasia}</div>
                     <div className="text-xs text-muted-foreground">{l.razao_social}</div>
@@ -118,7 +119,7 @@ function LojasPage() {
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="bg-card rounded-xl w-full max-w-2xl shadow-xl border" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card rounded-md w-full max-w-2xl shadow-md border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b">
               <h3 className="font-semibold">Nova Loja</h3>
               <button onClick={() => setOpen(false)} className="p-1 hover:bg-muted rounded"><X className="w-4 h-4" /></button>
@@ -144,7 +145,7 @@ function LojasPage() {
                     required={required}
                     value={form[key]}
                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                    className="mt-1 w-full h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="mt-1 w-full h-10 px-3 rounded-[4px] border border-input bg-card focus:outline-none focus:ring-2 focus:ring-ring/60"
                   />
                 </div>
               ))}

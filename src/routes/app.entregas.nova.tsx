@@ -104,15 +104,16 @@ function NovaEntrega() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-8">
+    <div className="mx-auto max-w-4xl space-y-5 pb-8">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Package className="w-6 h-6 text-primary" /> Nova Entrega</h1>
+        <p className="micro-label">Registro operacional</p>
+        <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Nova entrega</h1>
         <p className="text-sm text-muted-foreground">Preencha os dados para gerar o protocolo digital e acionar um motorista.</p>
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-5">
         {/* Cliente */}
-        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+        <section className="rounded-md border bg-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><User className="w-4 h-4" /></div>
             <h2 className="font-semibold">Dados do cliente</h2>
@@ -126,7 +127,7 @@ function NovaEntrega() {
         </section>
 
         {/* Endereço */}
-        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+        <section className="rounded-md border bg-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><MapPin className="w-4 h-4" /></div>
             <h2 className="font-semibold">Endereço de entrega</h2>
@@ -140,7 +141,7 @@ function NovaEntrega() {
                   onChange={(e) => setForm({ ...form, cep: e.target.value })}
                   onBlur={(e) => e.target.value && buscarCep(e.target.value)}
                   placeholder="00000-000"
-                  className="flex-1 min-w-0 h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="flex-1 min-w-0 h-10 px-3 rounded-[4px] border border-input bg-card focus:outline-none focus:ring-2 focus:ring-ring/60"
                 />
                 <button type="button" onClick={() => buscarCep(form.cep)} disabled={cepLoading}
                   className="h-10 px-3 shrink-0 rounded-md border hover:bg-muted flex items-center gap-1 text-sm disabled:opacity-50">
@@ -158,7 +159,7 @@ function NovaEntrega() {
         </section>
 
         {/* Pedido */}
-        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+        <section className="rounded-md border bg-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><FileText className="w-4 h-4" /></div>
             <h2 className="font-semibold">Pedido e observações</h2>
@@ -174,7 +175,7 @@ function NovaEntrega() {
         </section>
 
         {/* Motorista */}
-        <section className="bg-card border rounded-2xl p-6 shadow-sm">
+        <section className="rounded-md border bg-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Truck className="w-4 h-4" /></div>
             <h2 className="font-semibold">Motorista responsável</h2>
@@ -205,12 +206,12 @@ function NovaEntrega() {
         </section>
 
         {/* Sticky action bar */}
-        <div className="sticky bottom-0 -mx-4 lg:mx-0 bg-background/95 backdrop-blur border-t lg:border lg:rounded-2xl lg:shadow-lg p-4 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => router.history.back()} className="h-12 px-5 rounded-md border hover:bg-muted text-sm">
+        <div className="sticky bottom-0 -mx-4 lg:mx-0 bg-background border-t lg:border lg:rounded-md p-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => router.history.back()} className="h-12 rounded-[4px] border border-input bg-card px-5 text-sm font-medium hover:bg-muted/60">
             Cancelar
           </button>
           <button disabled={create.isPending} type="submit"
-            className="flex-1 lg:flex-none h-12 px-8 rounded-md bg-primary text-primary-foreground font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60 shadow-lg shadow-primary/20">
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-8 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60 lg:flex-none">
             {create.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
             Criar Entrega e Chamar Motorista
           </button>
@@ -229,7 +230,7 @@ function Field({ label, value, onChange, type = "text", required, className, pla
       <input
         type={type} required={required} value={value} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full min-w-0 h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        className="mt-1 w-full min-w-0 h-10 px-3 rounded-[4px] border border-input bg-card focus:outline-none focus:ring-2 focus:ring-ring/60"
       />
     </div>
   );

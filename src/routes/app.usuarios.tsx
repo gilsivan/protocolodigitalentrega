@@ -99,10 +99,11 @@ function UsuariosPage() {
   const roleLabel = (r: string) => ({ admin: "Administrador", loja: "Loja", motorista: "Motorista" }[r] ?? r);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Users className="w-6 h-6" /> Gerenciar Usuários</h1>
+          <p className="micro-label">Administração</p>
+          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Usuários</h1>
           <p className="text-sm text-muted-foreground">Cadastre e remova usuários de Loja, Motorista ou Admin.</p>
         </div>
         <button onClick={() => setOpen(true)}
@@ -111,10 +112,10 @@ function UsuariosPage() {
         </button>
       </div>
 
-      <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-card border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+            <thead className="border-b bg-card text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-4 py-3">Nome</th>
                 <th className="text-left px-4 py-3">E-mail</th>
@@ -163,7 +164,7 @@ function UsuariosPage() {
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="bg-card border rounded-xl w-full max-w-lg shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card border rounded-md w-full max-w-lg shadow-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b">
               <h3 className="font-semibold">Cadastrar novo usuário</h3>
               <button onClick={() => setOpen(false)} className="p-1 rounded hover:bg-muted"><X className="w-4 h-4" /></button>
@@ -174,19 +175,19 @@ function UsuariosPage() {
             >
               <Field label="Nome completo *">
                 <input required value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })}
-                  className="w-full h-10 px-3 rounded-md border bg-background" />
+                  className="w-full h-10 px-3 rounded-[4px] border border-input bg-card" />
               </Field>
               <Field label="E-mail *">
                 <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full h-10 px-3 rounded-md border bg-background" />
+                  className="w-full h-10 px-3 rounded-[4px] border border-input bg-card" />
               </Field>
               <Field label="Senha * (mín. 6 caracteres)">
                 <input type="password" minLength={6} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="w-full h-10 px-3 rounded-md border bg-background" />
+                  className="w-full h-10 px-3 rounded-[4px] border border-input bg-card" />
               </Field>
               <Field label="Tipo de usuário *">
                 <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as NewForm["role"] })}
-                  className="w-full h-10 px-3 rounded-md border bg-background">
+                  className="w-full h-10 px-3 rounded-[4px] border border-input bg-card">
                   <option value="loja">Loja</option>
                   <option value="motorista">Motorista</option>
                   <option value="admin">Administrador</option>
@@ -195,7 +196,7 @@ function UsuariosPage() {
               {form.role === "loja" && (
                 <Field label="Vincular à loja">
                   <select value={form.loja_id} onChange={(e) => setForm({ ...form, loja_id: e.target.value })}
-                    className="w-full h-10 px-3 rounded-md border bg-background">
+                    className="w-full h-10 px-3 rounded-[4px] border border-input bg-card">
                     <option value="">— nenhum —</option>
                     {(lojas ?? []).map((l) => <option key={l.id} value={l.id}>{l.nome_fantasia}</option>)}
                   </select>
@@ -204,7 +205,7 @@ function UsuariosPage() {
               {form.role === "motorista" && (
                 <Field label="Vincular ao motorista">
                   <select value={form.motorista_id} onChange={(e) => setForm({ ...form, motorista_id: e.target.value })}
-                    className="w-full h-10 px-3 rounded-md border bg-background">
+                    className="w-full h-10 px-3 rounded-[4px] border border-input bg-card">
                     <option value="">— nenhum —</option>
                     {(motoristas ?? []).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
                   </select>

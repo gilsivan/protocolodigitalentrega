@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Package, CheckCircle2, AlertTriangle, Loader2, MapPin, Calendar } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Loader2, MapPin, Calendar } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -44,7 +44,7 @@ function ProtocoloPublico() {
       }).eq("id", entrega.id);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Recebimento confirmado. Obrigado!"); qc.invalidateQueries({ queryKey: ["protocolo", token] }); },
+    onSuccess: () => { toast.success("Recebimento confirmado."); qc.invalidateQueries({ queryKey: ["protocolo", token] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -69,11 +69,11 @@ function ProtocoloPublico() {
 
   if (!entrega) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 bg-muted/30">
-        <div className="max-w-md text-center bg-card border rounded-2xl p-8 shadow-lg">
-          <AlertTriangle className="w-12 h-12 text-warning mx-auto mb-4" />
-          <h1 className="text-xl font-bold">Protocolo não encontrado</h1>
-          <p className="text-sm text-muted-foreground mt-2">O link pode estar incorreto ou expirado.</p>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-md border-t-2 border-warning bg-card p-6">
+          <p className="micro-label flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-warning" /> Protocolo</p>
+          <h1 className="mt-3 font-serif text-2xl font-medium">Protocolo não encontrado</h1>
+          <p className="mt-2 text-sm text-muted-foreground">O link pode estar incorreto ou expirado.</p>
         </div>
       </div>
     );
@@ -83,112 +83,110 @@ function ProtocoloPublico() {
   const canConfirm = entrega.status === "entregue";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-muted/40 to-background py-8 px-4">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <header className="text-center">
-          <div className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm font-medium">
-            <Package className="w-4 h-4" /> Protocolo Digital de Entregas
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold mt-4">Confirmação de Recebimento</h1>
-          <p className="text-sm text-muted-foreground mt-1">Loja {(entrega as never as { lojas?: { nome_fantasia: string } }).lojas?.nome_fantasia}</p>
+    <div className="min-h-screen bg-background px-4 py-8 md:py-12">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <header className="border-b-2 border-foreground pb-5">
+          <p className="micro-label">PDE · Protocolo Digital de Entrega</p>
+          <h1 className="mt-2 font-serif text-[32px] font-medium leading-tight">Confirmação de recebimento</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Loja {(entrega as never as { lojas?: { nome_fantasia: string } }).lojas?.nome_fantasia}</p>
         </header>
 
-        <div className="bg-card border rounded-2xl p-6 shadow-lg space-y-4">
+        <section className="space-y-4 rounded-md border bg-card p-5 md:p-6" aria-label="Dados da entrega">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs uppercase text-muted-foreground font-medium">Protocolo</div>
-              <div className="font-mono font-semibold">{entrega.protocolo}</div>
+              <div className="micro-label">Protocolo</div>
+              <div className="mt-1 font-mono text-[15px] font-semibold tabular-nums">{entrega.protocolo}</div>
             </div>
             <StatusBadge status={entrega.status} />
           </div>
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t text-sm">
             <div>
-              <dt className="text-xs text-muted-foreground">Pedido</dt>
+              <dt className="micro-label">Pedido</dt>
               <dd className="font-medium">{entrega.numero_pedido}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Destinatário</dt>
+              <dt className="micro-label">Destinatário</dt>
               <dd className="font-medium">{entrega.cliente_nome}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" /> Endereço</dt>
+              <dt className="micro-label flex items-center gap-1"><MapPin className="w-3 h-3" /> Endereço</dt>
               <dd>{entrega.endereco}{entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}</dd>
             </div>
             {entrega.data_prevista && (
               <div>
-                <dt className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" /> Data prevista</dt>
+                <dt className="micro-label flex items-center gap-1"><Calendar className="w-3 h-3" /> Data prevista</dt>
                 <dd>{new Date(entrega.data_prevista).toLocaleDateString("pt-BR")}</dd>
               </div>
             )}
             {entrega.produtos && (
               <div className="sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">Produtos</dt>
+                <dt className="micro-label">Produtos</dt>
                 <dd className="whitespace-pre-wrap">{entrega.produtos}</dd>
               </div>
             )}
             {entrega.entregue_at && (
-              <div className="sm:col-span-2 bg-success/10 rounded-lg p-3">
-                <dt className="text-xs text-success-foreground font-semibold">✓ Entregue em {new Date(entrega.entregue_at).toLocaleString("pt-BR")}</dt>
+              <div className="border-l-2 border-success bg-success/5 p-3 sm:col-span-2">
+                <dt className="text-xs font-semibold text-success">Entregue em {new Date(entrega.entregue_at).toLocaleString("pt-BR")}</dt>
                 {entrega.recebedor_nome && <dd className="text-sm mt-1">Recebido por: <strong>{entrega.recebedor_nome}</strong></dd>}
               </div>
             )}
           </dl>
-        </div>
+        </section>
 
         {alreadyResolved && (
-          <div className={`p-6 rounded-2xl border ${entrega.status === "confirmada" ? "bg-success/10 border-success/30" : "bg-warning/10 border-warning/30"}`}>
+          <div className={`rounded-md border border-l-2 bg-card p-5 ${entrega.status === "confirmada" ? "border-l-success" : "border-l-warning"}`}>
             <h2 className="font-semibold flex items-center gap-2">
-              {entrega.status === "confirmada" ? <><CheckCircle2 className="w-5 h-5 text-success-foreground" /> Recebimento confirmado</> : <><AlertTriangle className="w-5 h-5" /> Contestação registrada</>}
+              {entrega.status === "confirmada" ? <><CheckCircle2 className="h-5 w-5 text-success" /> Recebimento confirmado</> : <><AlertTriangle className="w-5 h-5" /> Contestação registrada</>}
             </h2>
             {entrega.contestacao_motivo && <p className="text-sm mt-2">{entrega.contestacao_motivo}</p>}
           </div>
         )}
 
         {canConfirm && !alreadyResolved && (
-          <div className="bg-card border rounded-2xl p-6 shadow-lg space-y-3">
-            <h2 className="font-semibold">Você recebeu esta entrega conforme?</h2>
+          <section className="space-y-3 rounded-md border bg-card p-5 md:p-6">
+            <h2 className="font-serif text-xl font-medium">Você recebeu esta entrega conforme?</h2>
             <p className="text-sm text-muted-foreground">Confirme o recebimento ou registre uma contestação caso haja divergências.</p>
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 onClick={() => confirmar.mutate()} disabled={confirmar.isPending}
-                className="flex-1 h-12 rounded-md bg-success text-success-foreground font-medium hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-60"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[4px] bg-success font-medium text-success-foreground hover:opacity-90 disabled:opacity-60"
               >
                 {confirmar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
                 Confirmar recebimento
               </button>
               <button
                 onClick={() => setContestOpen(true)}
-                className="flex-1 h-12 rounded-md border-2 border-warning/40 text-warning-foreground hover:bg-warning/10 font-medium flex items-center justify-center gap-2"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[4px] border border-input bg-card font-medium hover:bg-muted/60"
               >
                 <AlertTriangle className="w-5 h-5" /> Contestar entrega
               </button>
             </div>
-          </div>
+          </section>
         )}
 
         {!canConfirm && !alreadyResolved && (
-          <div className="bg-card border rounded-2xl p-6 shadow-sm text-center">
+          <div className="rounded-md border bg-card p-6 text-center">
             <p className="text-sm text-muted-foreground">Aguardando finalização da entrega pelo motorista. Você poderá confirmar aqui assim que o pedido for entregue.</p>
           </div>
         )}
 
         {contestOpen && (
           <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setContestOpen(false)}>
-            <div className="bg-card rounded-2xl max-w-md w-full p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-semibold text-lg">Contestar entrega</h3>
+            <div className="w-full max-w-md rounded-md border bg-card p-6 shadow-md" onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-serif text-xl font-medium">Contestar entrega</h3>
               <p className="text-sm text-muted-foreground mt-1">Descreva o motivo da contestação:</p>
               <textarea
                 value={motivo} onChange={(e) => setMotivo(e.target.value)}
                 rows={4}
-                className="w-full mt-3 p-3 rounded-md border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="mt-3 w-full rounded-[4px] border border-input bg-card p-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/60"
                 placeholder="Ex.: Produto errado, quantidade divergente, avaria..."
               />
               <div className="flex justify-end gap-2 mt-4">
-                <button onClick={() => setContestOpen(false)} className="h-10 px-4 rounded-md border hover:bg-muted text-sm">Cancelar</button>
+                <button onClick={() => setContestOpen(false)} className="h-10 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60">Cancelar</button>
                 <button
                   onClick={() => contestar.mutate()} disabled={contestar.isPending}
-                  className="h-10 px-4 rounded-md bg-warning text-warning-foreground text-sm font-medium hover:opacity-90 flex items-center gap-2 disabled:opacity-60"
+                  className="flex h-10 items-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
                 >
                   {contestar.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                   Enviar contestação
@@ -198,8 +196,8 @@ function ProtocoloPublico() {
           </div>
         )}
 
-        <footer className="text-center text-xs text-muted-foreground pt-4">
-          Protocolo Digital de Entregas · Rastreabilidade e transparência
+        <footer className="border-t pt-4 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          Protocolo Digital de Entrega · Registro de confirmação
         </footer>
       </div>
     </div>
