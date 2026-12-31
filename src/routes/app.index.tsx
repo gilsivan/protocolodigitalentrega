@@ -108,7 +108,7 @@ function Dashboard() {
       {role === "motorista" && <InstalarApp />}
 
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <MapaOperacao entregas={list} />
+        <MapaOperacao entregas={list} mostrarLoja={role === "admin"} />
 
         <section className="painel flex min-w-0 flex-col overflow-hidden" aria-label="Entregas recentes">
           <div className="flex items-center justify-between border-b px-4 py-3">
