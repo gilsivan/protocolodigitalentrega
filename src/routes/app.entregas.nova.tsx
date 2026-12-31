@@ -73,9 +73,14 @@ function NovaEntrega() {
       const chaveNfe = validarChaveNfe(form.chave_nfe);
       if (!chaveNfe.ok) throw new Error(chaveNfe.erro);
       const enderecoCompleto = [form.endereco, form.numero, form.complemento, form.bairro].filter(Boolean).join(", ");
+      const pedidoInformado = form.numero_pedido.trim();
+      if (pedidoInformado && !/^\d+$/.test(pedidoInformado.replace(/[\s.]/g, ""))) {
+        throw new Error("Número do pedido deve conter só números — ou deixe vazio para gerar automaticamente.");
+      }
       const payload = {
         loja_id: lojaId,
-        numero_pedido: form.numero_pedido.replace(/\D/g, "") || "0",
+        // Vazio = automático: o banco gera o próximo número da loja.
+        ...(pedidoInformado ? { numero_pedido: pedidoInformado.replace(/[\s.]/g, "") } : {}),
         cliente_nome: form.cliente_nome,
         cliente_documento: form.cliente_documento || null,
         cliente_telefone: form.cliente_telefone || null,
@@ -93,12 +98,12 @@ function NovaEntrega() {
         motorista_id: form.motorista_id || null,
         status: form.motorista_id ? "motorista_atribuido" as const : "pendente" as const,
       };
-      const { data, error } = await supabase.from("entregas").insert(payload).select("id, protocolo").single();
+      const { data, error } = await supabase.from("entregas").insert(payload).select("id, protocolo, numero_pedido").single();
       if (error) throw error;
       return data;
     },
     onSuccess: (d) => {
-      toast.success(`Entrega criada — ${d.protocolo}`);
+      toast.success(`Entrega criada — pedido ${d.numero_pedido} · ${d.protocolo}`);
       router.navigate({ to: "/app/entregas/$id", params: { id: d.id } });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -171,7 +176,7 @@ function NovaEntrega() {
             <h2 className="font-semibold">Pedido e observações</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="Número do pedido *" value={form.numero_pedido} onChange={(v) => setForm({ ...form, numero_pedido: v })} required />
+            <Field label="Nº do pedido (opcional)" value={form.numero_pedido} onChange={(v) => setForm({ ...form, numero_pedido: v })} placeholder="Automático" inputMode="numeric" helper="Se deixar vazio, o sistema gera o próximo número automaticamente" />
             <Field label="Data prevista" type="date" value={form.data_prevista} onChange={(v) => setForm({ ...form, data_prevista: v })} />
             <Field label="Produtos" value={form.produtos} onChange={(v) => setForm({ ...form, produtos: v })} className="md:col-span-2" />
             <Field label="Quantidade" type="number" value={form.quantidade} onChange={(v) => setForm({ ...form, quantidade: v })} />
@@ -230,17 +235,18 @@ function NovaEntrega() {
   );
 }
 
-function Field({ label, value, onChange, type = "text", required, className, placeholder }: {
-  label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; className?: string; placeholder?: string;
+function Field({ label, value, onChange, type = "text", required, className, placeholder, helper, inputMode }: {
+  label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; className?: string; placeholder?: string; helper?: string; inputMode?: "numeric";
 }) {
   return (
     <div className={`min-w-0 ${className ?? ""}`}>
       <label className="text-xs font-medium text-muted-foreground">{label}</label>
       <input
         type={type} required={required} value={value} placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)} inputMode={inputMode}
         className="mt-1 w-full min-w-0 h-10 px-3 campo"
       />
+      {helper && <p className="mt-1 text-xs text-muted-foreground">{helper}</p>}
     </div>
   );
 }

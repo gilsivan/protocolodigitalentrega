@@ -190,7 +190,7 @@ export type Database = {
           lng_inicial?: number | null
           loja_id: string
           motorista_id?: string | null
-          numero_pedido: string
+          numero_pedido?: string | null
           observacoes?: string | null
           produtos?: string | null
           protocolo?: string
