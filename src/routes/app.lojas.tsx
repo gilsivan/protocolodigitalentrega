@@ -77,27 +77,27 @@ function LojasPage() {
       </div>
 
       <div className="painel overflow-hidden">
-        <div className="overflow-x-hidden">
-          <table className="w-full text-sm">
+        <div className="@container overflow-x-hidden">
+          <table className="w-full table-fixed text-sm">
             <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-3 py-3 sm:px-4">Nome Fantasia</th>
-                <th className="text-left px-4 py-3 hidden md:table-cell">CNPJ</th>
-                <th className="text-left px-4 py-3 hidden lg:table-cell">Cidade/UF</th>
-                <th className="whitespace-nowrap text-left px-3 py-3 sm:px-4">Status</th>
-                <th className="whitespace-nowrap text-right px-3 py-3 sm:px-4">Ações</th>
+                <th className="hidden w-[176px] px-4 py-3 text-left @[560px]:table-cell">CNPJ</th>
+                <th className="hidden w-[160px] px-4 py-3 text-left @[760px]:table-cell">Cidade/UF</th>
+                <th className="w-[128px] whitespace-nowrap px-3 py-3 text-left sm:px-4">Status</th>
+                <th className="w-[88px] whitespace-nowrap px-3 py-3 text-right sm:px-4">Ações</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && <TableSkeletonRows cols={5} />}
               {!isLoading && (lojas ?? []).map((l) => (
                 <tr key={l.id} className="border-t transition-colors hover:bg-accent/35">
-                  <td className="px-3 py-3 sm:px-4">
-                    <div className="max-w-[150px] truncate font-medium sm:max-w-[260px]">{l.nome_fantasia}</div>
-                    <div className="max-w-[150px] truncate text-xs text-muted-foreground sm:max-w-[260px]">{l.razao_social}</div>
+                  <td className="min-w-0 px-3 py-3 sm:px-4">
+                    <div className="truncate font-medium">{l.nome_fantasia}</div>
+                    <div className="truncate text-xs text-muted-foreground">{l.razao_social}</div>
                   </td>
-                  <td className="hidden whitespace-nowrap px-4 py-3 tabular-nums md:table-cell">{l.cnpj || "—"}</td>
-                  <td className="px-4 py-3 hidden lg:table-cell">{l.cidade ? `${l.cidade}/${l.estado}` : "—"}</td>
+                  <td className="hidden truncate whitespace-nowrap px-4 py-3 tabular-nums @[560px]:table-cell">{l.cnpj || "—"}</td>
+                  <td className="hidden truncate px-4 py-3 @[760px]:table-cell">{l.cidade ? `${l.cidade}/${l.estado}` : "—"}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={l.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <button

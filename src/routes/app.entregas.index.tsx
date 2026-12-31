@@ -180,18 +180,18 @@ function EntregasPage() {
             )}
           </div>
         </div>
-        <div className="overflow-x-hidden">
-          <table className="w-full text-sm tabular-nums">
+        <div className="@container overflow-x-hidden">
+          <table className="w-full table-fixed text-sm tabular-nums">
             <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
-                <th className="hidden px-4 py-2.5 text-left font-semibold sm:table-cell">Protocolo</th>
-                <th className="hidden px-4 py-2.5 text-left font-semibold sm:table-cell">Pedido</th>
+                <th className="hidden w-[184px] px-4 py-2.5 text-left font-semibold @[540px]:table-cell">Protocolo</th>
+                <th className="hidden w-[84px] px-4 py-2.5 text-left font-semibold @[1000px]:table-cell">Pedido</th>
                 <th className="px-3 py-2.5 text-left font-semibold sm:px-4">Cliente</th>
-                <th className="hidden px-4 py-2.5 text-left font-semibold md:table-cell">Loja</th>
-                <th className="hidden px-4 py-2.5 text-left font-semibold md:table-cell">Motorista</th>
-                <th className="hidden px-4 py-2.5 text-left font-semibold lg:table-cell">Data</th>
-                <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold sm:px-4">Status</th>
-                <th className="px-3 py-2.5 sm:px-4"><span className="sr-only">Abrir</span></th>
+                <th className="hidden w-[140px] px-4 py-2.5 text-left font-semibold @[680px]:table-cell">Loja</th>
+                <th className="hidden w-[140px] px-4 py-2.5 text-left font-semibold @[820px]:table-cell">Motorista</th>
+                <th className="hidden w-[104px] px-4 py-2.5 text-left font-semibold @[920px]:table-cell">Data</th>
+                <th className="w-[128px] whitespace-nowrap px-3 py-2.5 text-left font-semibold sm:px-4">Status</th>
+                <th className="w-[64px] px-3 py-2.5 sm:px-4"><span className="sr-only">Abrir</span></th>
               </tr>
             </thead>
             <tbody>
@@ -203,18 +203,21 @@ function EntregasPage() {
                 </td></tr>
               ) : filtered.map((e) => (
                 <tr key={e.id} className="border-t transition-colors hover:bg-accent/35">
-                  <td className="hidden whitespace-nowrap px-4 py-3 font-mono text-xs font-medium sm:table-cell">{e.protocolo}</td>
-                  <td className="hidden px-4 py-3 sm:table-cell">{e.numero_pedido}</td>
-                  <td className="px-3 py-3 sm:px-4">
-                    <span className="block max-w-[120px] truncate min-[400px]:max-w-[150px] sm:max-w-[160px] lg:max-w-[220px]">{e.cliente_nome}</span>
-                    <span className="mt-0.5 block max-w-[120px] truncate font-mono text-[11px] text-muted-foreground min-[400px]:max-w-[150px] sm:hidden">{e.protocolo}</span>
-                    <span className="mt-0.5 block max-w-[120px] truncate text-xs text-muted-foreground min-[400px]:max-w-[150px] sm:max-w-[160px] md:hidden">
+                  <td className="hidden truncate whitespace-nowrap px-4 py-3 font-mono text-xs font-medium @[540px]:table-cell">{e.protocolo}</td>
+                  <td className="hidden truncate px-4 py-3 @[1000px]:table-cell">{e.numero_pedido}</td>
+                  <td className="min-w-0 px-3 py-3 sm:px-4">
+                    <span className="block truncate">{e.cliente_nome}</span>
+                    <span className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground @[540px]:hidden">{e.protocolo}</span>
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground @[820px]:hidden">
                       {e.lojas?.nome_fantasia ?? "—"}{e.motoristas?.nome ? ` · ${e.motoristas.nome}` : " · sem motorista"}
                     </span>
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground @[1000px]:hidden">
+                      Pedido {e.numero_pedido} · {new Date(e.created_at).toLocaleDateString("pt-BR")}
+                    </span>
                   </td>
-                  <td className="hidden max-w-[120px] truncate px-4 py-3 md:table-cell xl:max-w-[200px]">{e.lojas?.nome_fantasia ?? "—"}</td>
-                  <td className="hidden max-w-[120px] truncate px-4 py-3 md:table-cell xl:max-w-[200px]">{e.motoristas?.nome ?? <span className="text-muted-foreground">Sem motorista</span>}</td>
-                  <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
+                  <td className="hidden truncate px-4 py-3 @[680px]:table-cell">{e.lojas?.nome_fantasia ?? "—"}</td>
+                  <td className="hidden truncate px-4 py-3 @[820px]:table-cell">{e.motoristas?.nome ?? <span className="text-muted-foreground">Sem motorista</span>}</td>
+                  <td className="hidden truncate px-4 py-3 text-muted-foreground @[920px]:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={e.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <Link to="/app/entregas/$id" params={{ id: e.id }} className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">

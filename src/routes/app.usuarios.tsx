@@ -113,15 +113,15 @@ function UsuariosPage() {
       </div>
 
       <div className="painel overflow-hidden">
-        <div className="overflow-x-hidden">
-          <table className="w-full text-sm">
+        <div className="@container overflow-x-hidden">
+          <table className="w-full table-fixed text-sm">
             <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-3 py-3 sm:px-4">Nome</th>
-                <th className="hidden text-left px-4 py-3 md:table-cell">E-mail</th>
-                <th className="whitespace-nowrap text-left px-3 py-3 sm:px-4">Perfil</th>
-                <th className="hidden text-left px-4 py-3 lg:table-cell">Vínculo</th>
-                <th className="whitespace-nowrap text-right px-3 py-3 sm:px-4">Ações</th>
+                <th className="hidden w-[240px] px-4 py-3 text-left @[620px]:table-cell">E-mail</th>
+                <th className="w-[112px] whitespace-nowrap px-3 py-3 text-left sm:px-4">Perfil</th>
+                <th className="hidden w-[180px] px-4 py-3 text-left @[860px]:table-cell">Vínculo</th>
+                <th className="w-[88px] whitespace-nowrap px-3 py-3 text-right sm:px-4">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -134,15 +134,15 @@ function UsuariosPage() {
                   u.role === "motorista" ? (motoristas ?? []).find((m) => m.id === u.motorista_id)?.nome : "—";
                 return (
                   <tr key={u.user_id} className="border-t">
-                    <td className="px-3 py-3 sm:px-4">
-                      <span className="block max-w-[140px] truncate sm:max-w-[220px]">{u.nome ?? "—"}</span>
-                      <span className="mt-0.5 block max-w-[140px] truncate text-xs text-muted-foreground sm:max-w-[220px] md:hidden">{u.email ?? "—"}</span>
+                    <td className="min-w-0 px-3 py-3 sm:px-4">
+                      <span className="block truncate">{u.nome ?? "—"}</span>
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground @[620px]:hidden">{u.email ?? "—"}</span>
                     </td>
-                    <td className="hidden max-w-[240px] truncate px-4 py-3 md:table-cell" title={u.email ?? undefined}>{u.email ?? "—"}</td>
+                    <td className="hidden truncate px-4 py-3 @[620px]:table-cell" title={u.email ?? undefined}>{u.email ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-3 sm:px-4">
                       <span className="px-2 py-0.5 rounded text-xs bg-muted">{roleLabel(u.role)}</span>
                     </td>
-                    <td className="hidden max-w-[200px] truncate px-4 py-3 text-muted-foreground lg:table-cell">{vinc ?? "—"}</td>
+                    <td className="hidden truncate px-4 py-3 text-muted-foreground @[860px]:table-cell">{vinc ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                       <button
                         onClick={() => {

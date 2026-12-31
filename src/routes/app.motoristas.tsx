@@ -69,29 +69,29 @@ function MotoristasPage() {
       </div>
 
       <div className="painel overflow-hidden">
-        <div className="overflow-x-hidden">
-          <table className="w-full text-sm">
+        <div className="@container overflow-x-hidden">
+          <table className="w-full table-fixed text-sm">
             <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-3 py-3 sm:px-4">Nome</th>
-                <th className="text-left px-4 py-3 hidden md:table-cell">Veículo</th>
-                <th className="text-left px-4 py-3 hidden md:table-cell">Placa</th>
-                <th className="text-left px-4 py-3 hidden lg:table-cell">CNH</th>
-                <th className="whitespace-nowrap text-left px-3 py-3 sm:px-4">Status</th>
-                <th className="whitespace-nowrap text-right px-3 py-3 sm:px-4">Ações</th>
+                <th className="hidden w-[160px] px-4 py-3 text-left @[640px]:table-cell">Veículo</th>
+                <th className="hidden w-[96px] px-4 py-3 text-left @[520px]:table-cell">Placa</th>
+                <th className="hidden w-[72px] px-4 py-3 text-left @[820px]:table-cell">CNH</th>
+                <th className="w-[128px] whitespace-nowrap px-3 py-3 text-left sm:px-4">Status</th>
+                <th className="w-[148px] whitespace-nowrap px-3 py-3 text-right sm:px-4">Ações</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && <TableSkeletonRows cols={6} />}
               {!isLoading && (list ?? []).map((m) => (
                 <tr key={m.id} className="border-t transition-colors hover:bg-accent/35">
-                  <td className="px-3 py-3 sm:px-4">
-                    <div className="max-w-[130px] truncate font-medium sm:max-w-[240px]">{m.nome}</div>
-                    <div className="max-w-[130px] truncate text-xs text-muted-foreground sm:max-w-[240px]">{m.telefone}</div>
+                  <td className="min-w-0 px-3 py-3 sm:px-4">
+                    <div className="truncate font-medium">{m.nome}</div>
+                    <div className="truncate text-xs text-muted-foreground">{m.telefone}</div>
                   </td>
-                  <td className="hidden max-w-[180px] truncate px-4 py-3 md:table-cell">{m.veiculo || "—"}</td>
-                  <td className="px-4 py-3 hidden md:table-cell font-mono text-xs">{m.placa || "—"}</td>
-                  <td className="px-4 py-3 hidden lg:table-cell">{m.cnh_categoria || "—"}</td>
+                  <td className="hidden truncate px-4 py-3 @[640px]:table-cell">{m.veiculo || "—"}</td>
+                  <td className="hidden truncate px-4 py-3 font-mono text-xs @[520px]:table-cell">{m.placa || "—"}</td>
+                  <td className="hidden truncate px-4 py-3 @[820px]:table-cell">{m.cnh_categoria || "—"}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={m.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <select
