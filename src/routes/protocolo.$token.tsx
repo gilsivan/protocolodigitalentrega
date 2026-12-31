@@ -296,12 +296,14 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
   const lat = entrega.gps_lat_atual != null ? Number(entrega.gps_lat_atual) : null;
   const lng = entrega.gps_lng_atual != null ? Number(entrega.gps_lng_atual) : null;
   const ha = formatHa(entrega.gps_atualizado_em, agora);
-  const consulta = lat != null && lng != null ? `${lat},${lng}` : null;
+  const consulta = lat != null && lng != null ? `${lat.toFixed(4)},${lng.toFixed(4)}` : null;
+  const destino = [entrega.endereco, entrega.cidade, entrega.estado].filter(Boolean).join(", ") || null;
 
   return (
     <MapaEntrega
       titulo="Motorista a caminho"
-      consulta={consulta}
+      origem={consulta}
+      destino={destino}
       vazioTitulo="Motorista já saiu — aguardando a primeira posição"
       vazioTexto="A posição aparece aqui assim que o GPS dele responder. Esta página atualiza sozinha."
       cabecalho={
@@ -324,12 +326,6 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
             )}
           </p>
         </div>
-      }
-      rodape={
-        <p className="border-t px-5 py-3 text-xs text-muted-foreground md:px-6">
-          Destino: {entrega.endereco}
-          {entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}
-        </p>
       }
     />
   );

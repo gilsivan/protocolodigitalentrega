@@ -342,7 +342,10 @@ function DriverView({
       {canFinish && enderecoCompleto && (
         <MapaEntrega
           titulo="Mapa da rota"
-          consulta={enderecoCompleto}
+          origem={gps.lat != null && gps.lng != null ? `${gps.lat.toFixed(4)},${gps.lng.toFixed(4)}` : null}
+          rotuloOrigem="Você"
+          destino={enderecoCompleto}
+          rotuloDestino="Destino do cliente"
           rodape={
             entrega.data_inicio_rota ? (
               <div className="px-4 py-2 border-t text-xs text-muted-foreground flex items-center gap-2">
@@ -659,18 +662,28 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
                 </li>
               ))}
             </ul>
-            {foco && (
-              <MapaEntrega
-                titulo={`Mapa — ${foco.rotulo}`}
-                consulta={`${Number(foco.lat)},${Number(foco.lng)}`}
-                className="mt-3"
-                rodape={
-                  <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-                    {foco.rotulo} · <span className="tabular-nums">{Number(foco.lat).toFixed(5)}, {Number(foco.lng).toFixed(5)}</span>
-                  </p>
-                }
-              />
-            )}
+            {foco && (e.status === "em_rota" && foco.rotulo === "Posição atual do motorista" ? (
+                <MapaEntrega
+                  titulo="Mapa — motorista e destino"
+                  origem={`${Number(foco.lat).toFixed(4)},${Number(foco.lng).toFixed(4)}`}
+                  destino={[e.endereco, e.cidade, e.estado].filter(Boolean).join(", ") || null}
+                  className="mt-3"
+                />
+              ) : (
+                <MapaEntrega
+                  titulo={`Mapa — ${foco.rotulo}`}
+                  consulta={`${Number(foco.lat)},${Number(foco.lng)}`}
+                  rotuloConsulta={foco.rotulo}
+                  tipoConsulta={foco.rotulo === "Entrega" ? "destino" : "registro"}
+                  className="mt-3"
+                  rodape={
+                    <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+                      <span className="tabular-nums">{Number(foco.lat).toFixed(5)}, {Number(foco.lng).toFixed(5)}</span>
+                      {foco.quando && <> · {new Date(foco.quando).toLocaleString("pt-BR")}</>}
+                    </p>
+                  }
+                />
+              ))}
           </>
         )}
       </div>

@@ -40,15 +40,22 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
   };
   const focoEntrega = emRota.find((e) => pontoDe(e)) ?? entregas.find((e) => pontoDe(e));
   const foco = focoEntrega ? pontoDe(focoEntrega) : null;
-  const enderecoFoco = emRota[0]
-    ? [emRota[0].endereco, emRota[0].cidade, emRota[0].estado].filter(Boolean).join(", ")
-    : "";
-  const consulta = foco ? `${foco.lat},${foco.lng}` : enderecoFoco || null;
+  const enderecoDe = (e: EntregaMapa) =>
+    [e.endereco, e.cidade, e.estado].filter(Boolean).join(", ") || null;
+  // Em rota: motorista (origem) + destino do cliente, pinos distintos.
+  // Sem rota ativa: ponto registrado mais recente, rotulado como tal.
+  const focoEmRota = focoEntrega?.status === "em_rota" ? focoEntrega : null;
+  const origem = focoEmRota && foco ? `${foco.lat.toFixed(4)},${foco.lng.toFixed(4)}` : null;
+  const destino = focoEmRota ? enderecoDe(focoEmRota) : emRota[0] ? enderecoDe(emRota[0]) : null;
+  const consulta = !origem && !destino && foco ? `${foco.lat},${foco.lng}` : null;
 
   return (
     <MapaEntrega
       titulo="Mapa da operação"
       consulta={consulta}
+      rotuloConsulta="Último ponto registrado"
+      origem={origem}
+      destino={destino}
       cabecalho={
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
