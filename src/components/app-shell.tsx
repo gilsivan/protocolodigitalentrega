@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 interface NavItem { to: string; label: string; icon: typeof Package; }
 
@@ -30,7 +31,13 @@ const NAV: Record<AppRole, NavItem[]> = {
   ],
 };
 
-export function AppShell({ role, userEmail, children }: { role: AppRole; userEmail?: string; children: ReactNode }) {
+export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
+  role: AppRole;
+  userEmail?: string;
+  lojaId?: string | null;
+  motoristaId?: string | null;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
@@ -41,7 +48,34 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
     router.navigate({ to: "/auth", replace: true });
   }
 
-  const roleLabel = { admin: "Administrador", loja: "Loja", motorista: "Motorista" }[role];
+  // Identificação do portal: papel + nome da loja/motorista da própria conta.
+  // A leitura respeita a RLS existente (cada papel só enxerga o seu registro);
+  // se o nome não vier, o portal aparece sozinho, sem inventar dado.
+  const { data: portalName } = useQuery({
+    queryKey: ["portal-name", role, lojaId ?? motoristaId ?? null],
+    enabled: (role === "loja" && !!lojaId) || (role === "motorista" && !!motoristaId),
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      if (role === "loja" && lojaId) {
+        const { data } = await supabase.from("lojas").select("nome_fantasia").eq("id", lojaId).maybeSingle();
+        return data?.nome_fantasia ?? null;
+      }
+      if (role === "motorista" && motoristaId) {
+        const { data } = await supabase.from("motoristas").select("nome").eq("id", motoristaId).maybeSingle();
+        return data?.nome ?? null;
+      }
+      return null;
+    },
+  });
+
+  const portalLabel = { admin: "Portal do Administrador", loja: "Portal da Loja", motorista: "Portal do Motorista" }[role];
+  const portalTitle = portalName ? `${portalLabel} · ${portalName}` : portalLabel;
+
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `${portalTitle} — PDE`;
+    return () => { document.title = previous; };
+  }, [portalTitle]);
 
   return (
     <div className="min-h-screen flex bg-background print:block print:min-h-0">
@@ -55,7 +89,10 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
         <div className="shrink-0 border-b border-sidebar-border px-5 pb-5 pt-6">
           <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sidebar-primary">PDE</div>
           <div className="mt-2 font-serif text-[19px] font-medium leading-tight">Protocolo Digital<br />de Entrega</div>
-          <div className="mt-2 text-[11px] uppercase tracking-[0.14em] text-sidebar-foreground/55">Operação e rastreabilidade</div>
+          <div className="mt-3 border-t border-sidebar-border pt-3">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-primary">{portalLabel}</div>
+            {portalName && <div className="mt-0.5 break-words text-[13px] font-medium leading-snug text-sidebar-foreground">{portalName}</div>}
+          </div>
         </div>
         <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Navegação principal">
           {items.map((it) => {
@@ -81,7 +118,7 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
         </nav>
         <div className="shrink-0 border-t border-sidebar-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">{roleLabel}</div>
+            <div className="break-words text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">{portalTitle}</div>
             <div className="mt-0.5 break-all text-xs leading-snug text-sidebar-foreground/90">{userEmail}</div>
           </div>
           <button
@@ -107,13 +144,15 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
             </svg>
           </button>
           <div className="min-w-0 flex-1">
-            <span className="micro-label lg:hidden">PDE</span>
+            <span className="block truncate text-[13px] font-medium lg:hidden">{portalTitle}</span>
             <span className="hidden text-[13px] text-muted-foreground lg:block">
+              <span className="font-medium text-foreground">{portalTitle}</span>
+              <span aria-hidden="true"> · </span>
               {items.find((it) => pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to)))?.label ?? "Operação"}
             </span>
           </div>
-          <div className="hidden text-right sm:block">
-            <div className="micro-label">{roleLabel}</div>
+          <div className="hidden text-right lg:block">
+            <div className="micro-label">{portalLabel}</div>
             <div className="max-w-56 truncate text-xs text-muted-foreground">{userEmail}</div>
           </div>
         </header>

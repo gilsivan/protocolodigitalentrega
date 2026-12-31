@@ -11,7 +11,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/protocolo/$token")({
   head: () => ({
     meta: [
-      { title: "Confirmação de Entrega — Protocolo Digital" },
+      { title: "Portal do Cliente — Confirmação de Entrega" },
       { name: "description", content: "Confirme ou conteste o recebimento da sua entrega." },
       { name: "robots", content: "noindex" },
     ],
@@ -121,7 +121,7 @@ function ProtocoloPublico() {
     <div className="min-h-screen bg-background px-4 py-8 md:py-12">
       <div className="mx-auto max-w-2xl space-y-5">
         <header className="border-b-2 border-foreground pb-5">
-          <p className="micro-label">PDE · Protocolo Digital de Entrega</p>
+          <p className="micro-label">PDE · Portal do Cliente</p>
           <h1 className="mt-2 font-serif text-[32px] font-medium leading-tight">Confirmação de recebimento</h1>
           <p className="mt-1 text-sm text-muted-foreground">Loja {entrega.loja_nome ?? "—"}</p>
         </header>

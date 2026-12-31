@@ -107,9 +107,15 @@ function AuthPage() {
           </form>
 
           <div className="mt-10 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
-            <span className="font-semibold uppercase tracking-[0.1em] text-foreground">Acesso restrito.</span>{" "}
-            Contas de loja e motorista são criadas pelo administrador. Para solicitar acesso,
-            procure o gestor da sua operação.
+            <p className="micro-label">Portais de acesso</p>
+            <p className="mt-1.5 text-[13px] text-foreground">
+              Portal do Administrador · Portal da Loja · Portal do Motorista
+            </p>
+            <p className="mt-2">
+              <span className="font-semibold uppercase tracking-[0.1em] text-foreground">Acesso restrito.</span>{" "}
+              O portal é definido pela sua conta. Contas de loja e motorista são criadas
+              pelo administrador; para solicitar acesso, procure o gestor da sua operação.
+            </p>
           </div>
         </div>
       </main>

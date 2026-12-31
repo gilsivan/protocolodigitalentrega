@@ -10,7 +10,7 @@ export const Route = createFileRoute("/app")({
 
 function AppLayout() {
   const router = useRouter();
-  const { loading, session, role, user } = useAuth();
+  const { loading, session, role, user, lojaId, motoristaId } = useAuth();
 
   useEffect(() => {
     if (loading) return;
@@ -27,7 +27,7 @@ function AppLayout() {
   }
 
   return (
-    <AppShell role={role} userEmail={user?.email ?? ""}>
+    <AppShell role={role} userEmail={user?.email ?? ""} lojaId={lojaId} motoristaId={motoristaId}>
       <Outlet />
     </AppShell>
   );
