@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Package, Truck, CheckCircle2, AlertTriangle, Clock, MapPin, TrendingUp } from "lucide-react";
+import { Package } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { CardSkeletonGrid } from "@/components/loading";
 import { MapaOperacao } from "@/components/mapa-operacao";
@@ -14,30 +14,17 @@ export const Route = createFileRoute("/app/")({
   component: Dashboard,
 });
 
-function KPI({ icon: Icon, label, value, tint, loading }: { icon: typeof Package; label: string; value: string | number; tint: string; loading?: boolean }) {
+function KPI({ label, value, loading, alert }: { label: string; value: string | number; loading?: boolean; alert?: boolean }) {
   return (
-    <div className="bg-card rounded-xl border p-5 flex items-start gap-4 shadow-sm">
-      <div className={`w-11 h-11 rounded-lg flex items-center justify-center ${tint}`}>
-        <Icon className="w-5 h-5" />
-      </div>
-      <div>
-        <div className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{label}</div>
-        <div className="text-2xl font-bold mt-0.5">{loading ? <Skeleton className="h-7 w-12" /> : value}</div>
+    <div className="bg-card px-4 py-4">
+      <div className="micro-label">{label}</div>
+      <div className={`mt-1.5 text-[26px] font-semibold leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
+        {loading ? <Skeleton className="h-7 w-12" /> : value}
       </div>
     </div>
   );
 }
 
-const STATUS_BORDER: Record<string, string> = {
-  pendente: "border-l-muted-foreground/40",
-  motorista_atribuido: "border-l-accent",
-  em_preparacao: "border-l-warning",
-  em_rota: "border-l-primary",
-  entregue: "border-l-success",
-  confirmada: "border-l-success",
-  contestada: "border-l-destructive",
-  cancelada: "border-l-muted-foreground/40",
-};
 
 function Dashboard() {
   const { role, lojaId, motoristaId, loading: authLoading } = useAuth();
@@ -75,53 +62,57 @@ function Dashboard() {
   };
   const taxa = kpis.entregues > 0 ? Math.round((kpis.confirmadas / kpis.entregues) * 100) : 0;
 
-  const title = role === "motorista" ? "Minhas Entregas" : "Dashboard Executivo";
+  const title = role === "motorista" ? "Minhas entregas" : "Operação";
+  const hoje = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="text-sm text-muted-foreground">Visão geral da operação em tempo real</p>
+          <p className="micro-label">{hoje}</p>
+          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">{title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isLoading || authLoading ? "Carregando registros…" : `${list.length} ${list.length === 1 ? "entrega no recorte atual" : "entregas no recorte atual"}`}
+          </p>
         </div>
         {role === "loja" && (
-          <Link to="/app/entregas/nova" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
+          <Link to="/app/entregas/nova" className="flex h-10 items-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
             <Package className="w-4 h-4" /> Nova Entrega
           </Link>
         )}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        <KPI icon={Package} label="Total" value={kpis.total} tint="bg-primary/10 text-primary" loading={isLoading || authLoading} />
-        <KPI icon={Clock} label="Pendentes" value={kpis.pendentes} tint="bg-warning/25 text-warning-foreground" loading={isLoading || authLoading} />
-        <KPI icon={Truck} label="Em Rota" value={kpis.em_rota} tint="bg-accent text-accent-foreground" loading={isLoading || authLoading} />
-        <KPI icon={CheckCircle2} label="Entregues" value={kpis.entregues} tint="bg-success/20 text-success-foreground" loading={isLoading || authLoading} />
-        <KPI icon={CheckCircle2} label="Confirmadas" value={kpis.confirmadas} tint="bg-success text-success-foreground" loading={isLoading || authLoading} />
-        <KPI icon={AlertTriangle} label="Contestadas" value={kpis.contestadas} tint="bg-destructive/15 text-destructive" loading={isLoading || authLoading} />
-        <KPI icon={TrendingUp} label="Taxa Conf." value={`${taxa}%`} tint="bg-primary/10 text-primary" loading={isLoading || authLoading} />
-        <KPI icon={MapPin} label="KM Totais" value={kpis.km.toFixed(1)} tint="bg-primary/10 text-primary" loading={isLoading || authLoading} />
-      </div>
+      <section aria-label="Indicadores da operação" className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border md:grid-cols-4">
+        <KPI label="Total" value={kpis.total} loading={isLoading || authLoading} />
+        <KPI label="Pendentes" value={kpis.pendentes} loading={isLoading || authLoading} />
+        <KPI label="Em rota" value={kpis.em_rota} loading={isLoading || authLoading} />
+        <KPI label="Entregues" value={kpis.entregues} loading={isLoading || authLoading} />
+        <KPI label="Confirmadas" value={kpis.confirmadas} loading={isLoading || authLoading} />
+        <KPI label="Contestadas" value={kpis.contestadas} alert={kpis.contestadas > 0} loading={isLoading || authLoading} />
+        <KPI label="Taxa de confirmação" value={`${taxa}%`} loading={isLoading || authLoading} />
+        <KPI label="Km registrados" value={kpis.km.toFixed(1)} loading={isLoading || authLoading} />
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[7fr_5fr]">
         <MapaOperacao entregas={list} />
 
-        <div className="bg-card border rounded-xl overflow-hidden shadow-sm flex flex-col">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="font-semibold">Entregas recentes</h2>
-            <Link to="/app/entregas" className="text-sm text-primary hover:underline">Ver todas</Link>
+        <section className="flex flex-col overflow-hidden rounded-md border bg-card" aria-label="Entregas recentes">
+          <div className="flex items-center justify-between border-b px-4 py-3">
+            <h2 className="text-sm font-semibold">Entregas recentes</h2>
+            <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">Ver todas</Link>
           </div>
-          <div className="p-4 space-y-3 overflow-y-auto max-h-[32rem]">
+          <div className="max-h-[32rem] divide-y overflow-y-auto">
             {(isLoading || authLoading) && <CardSkeletonGrid count={4} />}
             {!isLoading && !authLoading && list.slice(0, 8).map((e) => (
               <Link
                 key={e.id}
                 to="/app/entregas/$id"
                 params={{ id: e.id }}
-                className={`block rounded-lg border border-l-4 ${STATUS_BORDER[e.status] ?? "border-l-muted"} p-3 hover:bg-muted/30 transition-colors`}
+                className="block px-4 py-3.5 transition-colors hover:bg-muted/40"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="font-medium truncate">{e.cliente_nome}</div>
+                    <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
                     <div className="text-xs text-muted-foreground mt-0.5 truncate">
                       Pedido {e.numero_pedido} • <span className="font-mono">{e.protocolo}</span>
                     </div>
@@ -139,10 +130,10 @@ function Dashboard() {
               </Link>
             ))}
             {!isLoading && !authLoading && list.length === 0 && (
-              <div className="py-8 text-center text-muted-foreground text-sm">Nenhuma entrega registrada ainda.</div>
+              <div className="px-4 py-10 text-center text-sm text-muted-foreground">Nenhuma entrega registrada.</div>
             )}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

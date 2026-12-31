@@ -48,13 +48,13 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
   }
 
   return (
-    <div className="bg-card border rounded-xl overflow-hidden shadow-sm flex flex-col">
-      <div className="p-4 border-b flex items-center justify-between">
-        <h2 className="font-semibold flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-primary" /> Mapa da operação
+    <section className="flex flex-col overflow-hidden rounded-md border bg-card" aria-label="Mapa da operação">
+      <div className="flex items-center justify-between border-b px-4 py-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <MapPin className="h-4 w-4 text-bronze" /> Mapa da operação
         </h2>
-        <span className="text-xs text-muted-foreground flex items-center gap-1">
-          <Truck className="w-3.5 h-3.5" /> {emRota.length} em rota
+        <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+          <Truck className="h-3.5 w-3.5" /> {emRota.length} em rota
         </span>
       </div>
       {src ? (
@@ -65,12 +65,12 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
           loading="lazy"
         />
       ) : (
-        <div className="flex-1 min-h-72 flex flex-col items-center justify-center gap-2 bg-muted/40 text-muted-foreground p-6 text-center">
-          <MapPin className="w-8 h-8" />
-          <p className="text-sm font-medium">Nenhuma rota ativa no momento</p>
+        <div className="flex min-h-72 flex-1 flex-col items-center justify-center gap-2 bg-muted/30 p-6 text-center text-muted-foreground">
+          <MapPin className="h-6 w-6" />
+          <p className="text-sm font-medium text-foreground">Nenhuma rota ativa</p>
           <p className="text-xs">Quando um motorista iniciar uma rota, a posição aparece aqui.</p>
         </div>
       )}
-    </div>
+    </section>
   );
 }

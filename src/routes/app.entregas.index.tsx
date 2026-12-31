@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
-import { Package, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 export const Route = createFileRoute("/app/entregas/")({
   component: EntregasPage,
@@ -52,33 +52,34 @@ function EntregasPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Package className="w-6 h-6" /> Entregas</h1>
-          <p className="text-sm text-muted-foreground">
-            {role === "motorista" ? "Entregas atribuídas a você" : "Painel de entregas"}
+          <p className="micro-label">{role === "motorista" ? "Atribuídas a você" : "Registro operacional"}</p>
+          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Entregas</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isLoading || authLoading ? "Carregando registros…" : `${filtered.length} de ${(entregas ?? []).length} registros`}
           </p>
         </div>
         {role === "loja" && (
-          <Link to="/app/entregas/nova" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
+          <Link to="/app/entregas/nova" className="flex h-10 items-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
             <Plus className="w-4 h-4" /> Nova Entrega
           </Link>
         )}
       </div>
 
-      <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
-        <div className="p-4 border-b flex flex-col md:flex-row gap-3">
+      <div className="overflow-hidden rounded-md border bg-card">
+        <div className="flex flex-col gap-3 border-b bg-muted/30 p-3 md:flex-row">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por protocolo, pedido ou cliente..."
-              className="w-full h-10 pl-10 pr-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+              className="h-10 w-full rounded-[4px] border border-input bg-card pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
             />
           </div>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-10 px-3 rounded-md border bg-background text-sm">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-10 rounded-[4px] border border-input bg-card px-3 text-sm">
             <option value="">Todos os status</option>
             <option value="pendente">Pendente</option>
             <option value="motorista_atribuido">Motorista Atribuído</option>
@@ -91,16 +92,16 @@ function EntregasPage() {
           </select>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="border-b bg-card text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
-                <th className="text-left px-4 py-3">Protocolo</th>
-                <th className="text-left px-4 py-3">Pedido</th>
-                <th className="text-left px-4 py-3">Cliente</th>
-                <th className="text-left px-4 py-3 hidden md:table-cell">Motorista</th>
-                <th className="text-left px-4 py-3 hidden lg:table-cell">Data</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="px-4 py-3"></th>
+                <th className="px-4 py-2.5 text-left font-semibold">Protocolo</th>
+                <th className="px-4 py-2.5 text-left font-semibold">Pedido</th>
+                <th className="px-4 py-2.5 text-left font-semibold">Cliente</th>
+                <th className="hidden px-4 py-2.5 text-left font-semibold md:table-cell">Motorista</th>
+                <th className="hidden px-4 py-2.5 text-left font-semibold lg:table-cell">Data</th>
+                <th className="px-4 py-2.5 text-left font-semibold">Status</th>
+                <th className="px-4 py-2.5"><span className="sr-only">Abrir</span></th>
               </tr>
             </thead>
             <tbody>
@@ -109,16 +110,16 @@ function EntregasPage() {
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhuma entrega encontrada.</td></tr>
               ) : filtered.map((e) => (
-                <tr key={e.id} className="border-t hover:bg-muted/30">
-                  <td className="px-4 py-3 font-mono text-xs">{e.protocolo}</td>
+                <tr key={e.id} className="border-t transition-colors hover:bg-muted/40">
+                  <td className="px-4 py-3 font-mono text-xs font-medium">{e.protocolo}</td>
                   <td className="px-4 py-3">{e.numero_pedido}</td>
                   <td className="px-4 py-3">{e.cliente_nome}</td>
-                  <td className="px-4 py-3 hidden md:table-cell">{(e as never as { motoristas?: { nome: string } }).motoristas?.nome ?? "—"}</td>
-                  <td className="px-4 py-3 hidden lg:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
+                  <td className="hidden px-4 py-3 md:table-cell">{(e as never as { motoristas?: { nome: string } }).motoristas?.nome ?? "—"}</td>
+                  <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
                   <td className="px-4 py-3"><StatusBadge status={e.status} /></td>
                   <td className="px-4 py-3 text-right">
-                    <Link to="/app/entregas/$id" params={{ id: e.id }} className="text-primary text-sm hover:underline">
-                      Detalhes
+                    <Link to="/app/entregas/$id" params={{ id: e.id }} className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
+                      Abrir
                     </Link>
                   </td>
                 </tr>
