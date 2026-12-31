@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
+import { TableSkeletonRows } from "@/components/loading";
 import { Package, Plus, Search } from "lucide-react";
 
 export const Route = createFileRoute("/app/entregas/")({
@@ -11,12 +12,13 @@ export const Route = createFileRoute("/app/entregas/")({
 });
 
 function EntregasPage() {
-  const { role, motoristaId } = useAuth();
+  const { role, motoristaId, loading: authLoading } = useAuth();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
 
   const { data: entregas, isLoading } = useQuery({
     queryKey: ["entregas-list", role, motoristaId],
+    enabled: !authLoading,
     queryFn: async () => {
       let q = supabase
         .from("entregas")
@@ -102,8 +104,8 @@ function EntregasPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Carregando...</td></tr>
+              {isLoading || authLoading ? (
+                <TableSkeletonRows cols={7} />
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhuma entrega encontrada.</td></tr>
               ) : filtered.map((e) => (

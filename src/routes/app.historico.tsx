@@ -19,7 +19,7 @@ function formatDuration(seconds: number | null | undefined): string {
 }
 
 function HistoricoMotorista() {
-  const { role, motoristaId } = useAuth();
+  const { role, motoristaId, loading: authLoading } = useAuth();
 
   const { data, isLoading } = useQuery({
     queryKey: ["historico-motorista", motoristaId],
@@ -37,6 +37,7 @@ function HistoricoMotorista() {
     },
   });
 
+  if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (role !== "motorista") return <div className="text-muted-foreground">Apenas motoristas.</div>;
 
   const total = data?.length ?? 0;

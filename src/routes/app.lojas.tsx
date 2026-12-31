@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
+import { TableSkeletonRows } from "@/components/loading";
 import { Store, Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,12 +24,12 @@ const empty: LojaForm = {
 };
 
 function LojasPage() {
-  const { role } = useAuth();
+  const { role, loading: authLoading } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<LojaForm>(empty);
 
-  const { data: lojas } = useQuery({
+  const { data: lojas, isLoading } = useQuery({
     queryKey: ["lojas"],
     queryFn: async () => {
       const { data, error } = await supabase.from("lojas").select("*").order("created_at", { ascending: false });
@@ -54,6 +55,7 @@ function LojasPage() {
     onSuccess: () => { toast.success("Status atualizado"); qc.invalidateQueries({ queryKey: ["lojas"] }); },
   });
 
+  if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (role !== "admin") {
     return <div className="text-muted-foreground">Acesso restrito ao administrador.</div>;
   }
@@ -86,7 +88,8 @@ function LojasPage() {
               </tr>
             </thead>
             <tbody>
-              {(lojas ?? []).map((l) => (
+              {isLoading && <TableSkeletonRows cols={5} />}
+              {!isLoading && (lojas ?? []).map((l) => (
                 <tr key={l.id} className="border-t hover:bg-muted/30">
                   <td className="px-4 py-3">
                     <div className="font-medium">{l.nome_fantasia}</div>
@@ -105,7 +108,7 @@ function LojasPage() {
                   </td>
                 </tr>
               ))}
-              {(lojas ?? []).length === 0 && (
+              {!isLoading && (lojas ?? []).length === 0 && (
                 <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Nenhuma loja cadastrada.</td></tr>
               )}
             </tbody>

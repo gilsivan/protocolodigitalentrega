@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
+import { TableSkeletonRows } from "@/components/loading";
 import { Truck, Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,12 +20,12 @@ interface MForm {
 const empty: MForm = { nome:"", cpf:"", rg:"", telefone:"", email:"", cnh:"", cnh_categoria:"", cnh_validade:"", veiculo:"", placa:"", tipo_veiculo:"", capacidade_carga:"" };
 
 function MotoristasPage() {
-  const { role } = useAuth();
+  const { role, loading: authLoading } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<MForm>(empty);
 
-  const { data: list } = useQuery({
+  const { data: list, isLoading } = useQuery({
     queryKey: ["motoristas"],
     queryFn: async () => {
       const { data, error } = await supabase.from("motoristas").select("*").order("nome");
@@ -51,6 +52,7 @@ function MotoristasPage() {
     onSuccess: () => { toast.success("Status atualizado"); qc.invalidateQueries({ queryKey: ["motoristas"] }); },
   });
 
+  if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (role !== "admin") return <div className="text-muted-foreground">Acesso restrito ao administrador.</div>;
 
   return (
@@ -79,7 +81,8 @@ function MotoristasPage() {
               </tr>
             </thead>
             <tbody>
-              {(list ?? []).map((m) => (
+              {isLoading && <TableSkeletonRows cols={6} />}
+              {!isLoading && (list ?? []).map((m) => (
                 <tr key={m.id} className="border-t hover:bg-muted/30">
                   <td className="px-4 py-3">
                     <div className="font-medium">{m.nome}</div>
@@ -103,7 +106,7 @@ function MotoristasPage() {
                   </td>
                 </tr>
               ))}
-              {(list ?? []).length === 0 && (
+              {!isLoading && (list ?? []).length === 0 && (
                 <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Nenhum motorista cadastrado.</td></tr>
               )}
             </tbody>

@@ -27,11 +27,11 @@ const empty: Form = {
 
 function NovaEntrega() {
   const router = useRouter();
-  const { role, lojaId } = useAuth();
+  const { role, lojaId, loading: authLoading } = useAuth();
   const [form, setForm] = useState<Form>(empty);
   const [cepLoading, setCepLoading] = useState(false);
 
-  const { data: motoristas } = useQuery({
+  const { data: motoristas, isLoading: motoristasLoading } = useQuery({
     queryKey: ["motoristas-ativos"],
     queryFn: async () => {
       const { data, error } = await supabase.from("motoristas").select("*").eq("status", "ativo").order("nome");
@@ -98,6 +98,7 @@ function NovaEntrega() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (role !== "loja") {
     return <div className="text-muted-foreground">Apenas usuários com perfil de loja podem criar entregas.</div>;
   }
@@ -196,7 +197,8 @@ function NovaEntrega() {
                 </button>
               );
             })}
-            {(motoristas ?? []).length === 0 && (
+            {motoristasLoading && <div className="text-sm text-muted-foreground col-span-full">Carregando motoristas...</div>}
+            {!motoristasLoading && (motoristas ?? []).length === 0 && (
               <div className="text-sm text-muted-foreground col-span-full">Nenhum motorista ativo cadastrado.</div>
             )}
           </div>

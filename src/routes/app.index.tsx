@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Package, Truck, CheckCircle2, AlertTriangle, Clock, MapPin, TrendingUp } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
+import { TableSkeletonRows } from "@/components/loading";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 
@@ -11,7 +13,7 @@ export const Route = createFileRoute("/app/")({
   component: Dashboard,
 });
 
-function KPI({ icon: Icon, label, value, tint }: { icon: typeof Package; label: string; value: string | number; tint: string }) {
+function KPI({ icon: Icon, label, value, tint, loading }: { icon: typeof Package; label: string; value: string | number; tint: string; loading?: boolean }) {
   return (
     <div className="bg-card rounded-xl border p-5 flex items-start gap-4 shadow-sm">
       <div className={`w-11 h-11 rounded-lg flex items-center justify-center ${tint}`}>
@@ -19,17 +21,18 @@ function KPI({ icon: Icon, label, value, tint }: { icon: typeof Package; label: 
       </div>
       <div>
         <div className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{label}</div>
-        <div className="text-2xl font-bold mt-0.5">{value}</div>
+        <div className="text-2xl font-bold mt-0.5">{loading ? <Skeleton className="h-7 w-12" /> : value}</div>
       </div>
     </div>
   );
 }
 
 function Dashboard() {
-  const { role, lojaId, motoristaId } = useAuth();
+  const { role, lojaId, motoristaId, loading: authLoading } = useAuth();
 
-  const { data: entregas } = useQuery({
+  const { data: entregas, isLoading } = useQuery({
     queryKey: ["entregas-dash", role, lojaId, motoristaId],
+    enabled: !authLoading,
     queryFn: async () => {
       let q = supabase.from("entregas").select("*").order("created_at", { ascending: false });
       if (role === "motorista" && motoristaId) q = q.eq("motorista_id", motoristaId);
@@ -77,14 +80,14 @@ function Dashboard() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        <KPI icon={Package} label="Total" value={kpis.total} tint="bg-primary/10 text-primary" />
-        <KPI icon={Clock} label="Pendentes" value={kpis.pendentes} tint="bg-warning/25 text-warning-foreground" />
-        <KPI icon={Truck} label="Em Rota" value={kpis.em_rota} tint="bg-accent text-accent-foreground" />
-        <KPI icon={CheckCircle2} label="Entregues" value={kpis.entregues} tint="bg-success/20 text-success-foreground" />
-        <KPI icon={CheckCircle2} label="Confirmadas" value={kpis.confirmadas} tint="bg-success text-success-foreground" />
-        <KPI icon={AlertTriangle} label="Contestadas" value={kpis.contestadas} tint="bg-destructive/15 text-destructive" />
-        <KPI icon={TrendingUp} label="Taxa Conf." value={`${taxa}%`} tint="bg-primary/10 text-primary" />
-        <KPI icon={MapPin} label="KM Totais" value={kpis.km.toFixed(1)} tint="bg-primary/10 text-primary" />
+        <KPI icon={Package} label="Total" value={kpis.total} tint="bg-primary/10 text-primary" loading={isLoading || authLoading} />
+        <KPI icon={Clock} label="Pendentes" value={kpis.pendentes} tint="bg-warning/25 text-warning-foreground" loading={isLoading || authLoading} />
+        <KPI icon={Truck} label="Em Rota" value={kpis.em_rota} tint="bg-accent text-accent-foreground" loading={isLoading || authLoading} />
+        <KPI icon={CheckCircle2} label="Entregues" value={kpis.entregues} tint="bg-success/20 text-success-foreground" loading={isLoading || authLoading} />
+        <KPI icon={CheckCircle2} label="Confirmadas" value={kpis.confirmadas} tint="bg-success text-success-foreground" loading={isLoading || authLoading} />
+        <KPI icon={AlertTriangle} label="Contestadas" value={kpis.contestadas} tint="bg-destructive/15 text-destructive" loading={isLoading || authLoading} />
+        <KPI icon={TrendingUp} label="Taxa Conf." value={`${taxa}%`} tint="bg-primary/10 text-primary" loading={isLoading || authLoading} />
+        <KPI icon={MapPin} label="KM Totais" value={kpis.km.toFixed(1)} tint="bg-primary/10 text-primary" loading={isLoading || authLoading} />
       </div>
 
       <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
@@ -104,7 +107,8 @@ function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {list.slice(0, 8).map((e) => (
+              {(isLoading || authLoading) && <TableSkeletonRows cols={5} rows={4} />}
+              {!isLoading && !authLoading && list.slice(0, 8).map((e) => (
                 <tr key={e.id} className="border-t hover:bg-muted/30">
                   <td className="px-4 py-3 font-mono text-xs">{e.protocolo}</td>
                   <td className="px-4 py-3">{e.numero_pedido}</td>
@@ -113,7 +117,7 @@ function Dashboard() {
                   <td className="px-4 py-3"><StatusBadge status={e.status} /></td>
                 </tr>
               ))}
-              {list.length === 0 && (
+              {!isLoading && !authLoading && list.length === 0 && (
                 <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Nenhuma entrega registrada ainda.</td></tr>
               )}
             </tbody>

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/app/mapa")({
 });
 
 function RotaAtiva() {
-  const { role, motoristaId } = useAuth();
+  const { role, motoristaId, loading: authLoading } = useAuth();
   const router = useRouter();
 
   const { data: ativa, isLoading } = useQuery({
@@ -35,6 +35,7 @@ function RotaAtiva() {
     if (ativa) router.navigate({ to: "/app/entregas/$id", params: { id: ativa.id }, replace: true });
   }, [ativa, router]);
 
+  if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (role !== "motorista") {
     return <div className="text-muted-foreground">Disponível apenas para motoristas.</div>;
   }

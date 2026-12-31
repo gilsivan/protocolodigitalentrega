@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
 
@@ -13,67 +13,75 @@ export interface AuthState {
   loading: boolean;
 }
 
-export function useAuth(): AuthState {
-  const [state, setState] = useState<AuthState>({
-    session: null, user: null, role: null, lojaId: null, motoristaId: null, loading: true,
+const initialState: AuthState = {
+  session: null, user: null, role: null, lojaId: null, motoristaId: null, loading: true,
+};
+
+// Estado de autenticação compartilhado por toda a aplicação.
+// Antes cada página chamava useAuth() e recarregava sessão/papel do zero,
+// o que causava flashes de "Acesso restrito" e listas vazias ao navegar.
+let state: AuthState = initialState;
+let started = false;
+const listeners = new Set<() => void>();
+
+function setState(next: AuthState) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+async function loadRole(userId: string) {
+  const { data } = await supabase
+    .from("user_roles")
+    .select("role, loja_id, motorista_id")
+    .eq("user_id", userId)
+    .limit(1)
+    .maybeSingle();
+  return data;
+}
+
+async function applySession(session: Session | null) {
+  if (!session?.user) {
+    setState({ session: null, user: null, role: null, lojaId: null, motoristaId: null, loading: false });
+    return;
+  }
+  // Mantém loading=true até o papel chegar, para nenhuma tela
+  // decidir acesso com role ainda desconhecido.
+  if (state.user?.id !== session.user.id) {
+    setState({ ...state, session, user: session.user, loading: true });
+  }
+  const roleRow = await loadRole(session.user.id);
+  // Ignora resposta atrasada se o usuário trocou/deslogou no meio.
+  if (state.user?.id !== session.user.id) return;
+  setState({
+    session,
+    user: session.user,
+    role: (roleRow?.role as AppRole) ?? null,
+    lojaId: roleRow?.loja_id ?? null,
+    motoristaId: roleRow?.motorista_id ?? null,
+    loading: false,
   });
+}
 
-  useEffect(() => {
-    let mounted = true;
+function start() {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  supabase.auth.onAuthStateChange((_e, session) => {
+    // Defer: chamar o Supabase dentro do callback pode travar o lock de auth.
+    setTimeout(() => { void applySession(session); }, 0);
+  });
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    void applySession(session);
+  });
+}
 
-    async function loadRole(userId: string) {
-      const { data } = await supabase
-        .from("user_roles")
-        .select("role, loja_id, motorista_id")
-        .eq("user_id", userId)
-        .limit(1)
-        .maybeSingle();
-      return data;
-    }
+function subscribe(listener: () => void) {
+  start();
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_e, session) => {
-      if (!mounted) return;
-      if (!session?.user) {
-        setState({ session: null, user: null, role: null, lojaId: null, motoristaId: null, loading: false });
-        return;
-      }
-      // defer role fetch
-      setTimeout(async () => {
-        const roleRow = await loadRole(session.user.id);
-        if (!mounted) return;
-        setState({
-          session,
-          user: session.user,
-          role: (roleRow?.role as AppRole) ?? null,
-          lojaId: roleRow?.loja_id ?? null,
-          motoristaId: roleRow?.motorista_id ?? null,
-          loading: false,
-        });
-      }, 0);
-    });
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!mounted) return;
-      if (!session?.user) {
-        setState((s) => ({ ...s, loading: false }));
-        return;
-      }
-      const roleRow = await loadRole(session.user.id);
-      if (!mounted) return;
-      setState({
-        session,
-        user: session.user,
-        role: (roleRow?.role as AppRole) ?? null,
-        lojaId: roleRow?.loja_id ?? null,
-        motoristaId: roleRow?.motorista_id ?? null,
-        loading: false,
-      });
-    });
-
-    return () => { mounted = false; sub.subscription.unsubscribe(); };
-  }, []);
-
-  return state;
+export function useAuth(): AuthState {
+  return useSyncExternalStore(subscribe, () => state, () => initialState);
 }
 
 export const STATUS_ENTREGA: Record<string, { label: string; color: string }> = {
