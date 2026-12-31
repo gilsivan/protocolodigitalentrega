@@ -27,6 +27,7 @@ function MotoristasPage() {
 
   const { data: list, isLoading } = useQuery({
     queryKey: ["motoristas"],
+    enabled: role === "admin",
     queryFn: async () => {
       const { data, error } = await supabase.from("motoristas").select("*").order("nome");
       if (error) throw error;

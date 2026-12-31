@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { agrupar, filtrarPeriodo, gerarCsv, resumoRelatorio, type PeriodoRelatorio } from "@/lib/relatorios";
 
 
@@ -20,12 +21,21 @@ function formatDuration(seconds: number): string {
 }
 
 function Relatorios() {
+  const router = useRouter();
   const { role, lojaId, loading: authLoading } = useAuth();
+  // Relatórios são da loja e do administrador. Motorista não entra nem
+  // pela URL direta: volta para Pendentes com o aviso na tela.
+  const permitido = role === "admin" || role === "loja";
+  useEffect(() => {
+    if (authLoading || !role || permitido) return;
+    toast.error("Relatórios são só para a loja e o administrador.");
+    router.navigate({ to: "/app", replace: true });
+  }, [authLoading, role, permitido, router]);
   const [periodo, setPeriodo] = useState<PeriodoRelatorio>("30d");
 
   const { data: entregas, isLoading } = useQuery({
     queryKey: ["relatorios", role, lojaId],
-    enabled: !authLoading,
+    enabled: !authLoading && permitido,
     queryFn: async () => {
       let q = supabase.from("entregas").select("id, protocolo, numero_pedido, cliente_nome, status, created_at, entregue_at, data_prevista, tempo_conclusao_segundos, motorista_id, loja_id, lojas(nome_fantasia), motoristas(nome)").order("created_at", { ascending: false });
       if (role === "loja" && lojaId) q = q.eq("loja_id", lojaId);
@@ -37,7 +47,7 @@ function Relatorios() {
 
   const { data: ocorrencias } = useQuery({
     queryKey: ["relatorios-ocorrencias", role, lojaId],
-    enabled: !authLoading,
+    enabled: !authLoading && permitido,
     queryFn: async () => {
       const { data, error } = await supabase.from("ocorrencias").select("id, entrega_id, created_at").limit(2000);
       if (error) throw error;
@@ -92,7 +102,7 @@ function Relatorios() {
   });
   const maxDia = Math.max(1, ...dias.map(d => d.value));
 
-  if (isLoading || authLoading) return <div className="text-sm text-muted-foreground">Carregando relatórios…</div>;
+  if (authLoading || !permitido || isLoading) return <div className="text-sm text-muted-foreground">Carregando relatórios…</div>;
 
   return (
     <div className="space-y-5">

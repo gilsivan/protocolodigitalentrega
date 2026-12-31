@@ -31,6 +31,7 @@ function LojasPage() {
 
   const { data: lojas, isLoading } = useQuery({
     queryKey: ["lojas"],
+    enabled: role === "admin",
     queryFn: async () => {
       const { data, error } = await supabase.from("lojas").select("*").order("created_at", { ascending: false });
       if (error) throw error;

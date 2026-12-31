@@ -36,6 +36,7 @@ function NovaEntrega() {
 
   const { data: motoristas, isLoading: motoristasLoading } = useQuery({
     queryKey: ["motoristas-ativos"],
+    enabled: role === "loja",
     queryFn: async () => {
       const { data, error } = await supabase.from("motoristas").select("*").eq("status", "ativo").order("nome");
       if (error) throw error;
