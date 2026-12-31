@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Selo PDE: rota bronze sobre grafite, origem em pedra, destino marcado. -->
+  <rect width="64" height="64" rx="14" fill="#35322c"/>
+  <path d="M17 47c13 0 13-24 27-24" fill="none" stroke="#c08a45" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="17" cy="47" r="5.5" fill="#f2ede3"/>
+  <circle cx="46" cy="22" r="7" fill="#c08a45"/>
+  <circle cx="46" cy="22" r="3" fill="#35322c"/>
+</svg>
