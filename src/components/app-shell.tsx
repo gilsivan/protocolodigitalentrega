@@ -160,7 +160,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
           </button>
           <div className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium lg:hidden">{portalTitle}</span>
-            <span className="hidden text-[13px] text-muted-foreground lg:block">
+            <span className="hidden truncate text-[13px] text-muted-foreground lg:block">
               <span className="font-medium text-foreground">{portalTitle}</span>
               <span aria-hidden="true"> · </span>
               {items.find((it) => it.to === activeTo)?.label ?? "Operação"}
@@ -184,7 +184,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
               return (
                 <Link key={it.to} to={it.to}
                   className={cn(
-                    "relative flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium",
+                    "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium",
                     active ? "text-foreground" : "text-muted-foreground"
                   )}>
                   <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-bronze/15 text-bronze")}>

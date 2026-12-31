@@ -131,27 +131,27 @@ function ProtocoloPublico() {
       <div className="mx-auto max-w-2xl space-y-5">
         <header className="pb-2">
           <p className="micro-label flex items-center gap-2"><IconSeloPde className="h-6 w-6 text-bronze" /> PDE · Portal do Cliente</p>
-          <h1 className="mt-2 font-serif text-[32px] font-medium leading-tight">Confirmação de recebimento</h1>
+          <h1 className="mt-2 break-words font-serif text-[28px] font-medium leading-tight sm:text-[32px]">Confirmação de recebimento</h1>
           <p className="mt-1 text-sm text-muted-foreground">Loja {entrega.loja_nome ?? "—"}</p>
         </header>
 
         <section className="space-y-4 painel p-5 md:p-6" aria-label="Dados da entrega">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="micro-label">Protocolo</div>
-              <div className="mt-1 font-mono text-[15px] font-semibold tabular-nums">{entrega.protocolo}</div>
+              <div className="mt-1 break-all font-mono text-[15px] font-semibold tabular-nums">{entrega.protocolo}</div>
             </div>
             <StatusBadge status={entrega.status} />
           </div>
 
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t text-sm">
+          <dl className="grid grid-cols-1 gap-4 border-t pt-4 text-sm sm:grid-cols-2 [&>*]:min-w-0">
             <div>
               <dt className="micro-label">Pedido</dt>
-              <dd className="font-medium">{entrega.numero_pedido}</dd>
+              <dd className="break-words font-medium [overflow-wrap:anywhere]">{entrega.numero_pedido}</dd>
             </div>
             <div>
               <dt className="micro-label">Destinatário</dt>
-              <dd className="font-medium">{entrega.cliente_nome}</dd>
+              <dd className="break-words font-medium [overflow-wrap:anywhere]">{entrega.cliente_nome}</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="micro-label flex items-center gap-1"><IconLocal className="w-3 h-3" /> Endereço</dt>
@@ -166,7 +166,7 @@ function ProtocoloPublico() {
             {entrega.produtos && (
               <div className="sm:col-span-2">
                 <dt className="micro-label">Produtos</dt>
-                <dd className="whitespace-pre-wrap">{entrega.produtos}</dd>
+                <dd className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{entrega.produtos}</dd>
               </div>
             )}
             {entrega.entregue_at && (

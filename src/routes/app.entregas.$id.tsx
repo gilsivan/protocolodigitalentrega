@@ -170,20 +170,20 @@ function EntregaDetalhe() {
   return (
     <>
     <div className="space-y-5 print:hidden">
-      <div className="flex items-center gap-3">
-        <button onClick={() => router.history.back()} className="p-2 rounded-[9px] hover:bg-muted">
+      <div className="flex flex-wrap items-center gap-3">
+        <button onClick={() => router.history.back()} className="shrink-0 p-2 rounded-[9px] hover:bg-muted">
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div className="flex-1">
-          <div className="text-xs text-muted-foreground font-mono">{entrega.protocolo}</div>
-          <h1 className="font-serif text-[26px] font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
+        <div className="min-w-0 flex-1 basis-40">
+          <div className="truncate text-xs text-muted-foreground font-mono">{entrega.protocolo}</div>
+          <h1 className="truncate font-serif text-[26px] font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
         </div>
         <BotaoImprimir />
         <StatusBadge status={entrega.status} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-5">
           <div className="painel p-5">
             <h2 className="font-semibold mb-4">Destinatário</h2>
             <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
@@ -199,9 +199,9 @@ function EntregaDetalhe() {
 
           <div className="painel p-5">
             <h2 className="font-semibold mb-4">Produtos</h2>
-            <p className="text-sm whitespace-pre-wrap">{entrega.produtos || "—"}</p>
+            <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "—"}</p>
             {entrega.quantidade != null && <p className="text-sm mt-2 text-muted-foreground">Quantidade: {entrega.quantidade}</p>}
-            {entrega.observacoes && <p className="text-sm mt-3 pt-3 border-t text-muted-foreground">{entrega.observacoes}</p>}
+            {entrega.observacoes && <p className="mt-3 break-words border-t pt-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">{entrega.observacoes}</p>}
           </div>
 
           {entrega.entregue_at && (
@@ -221,16 +221,16 @@ function EntregaDetalhe() {
           <EvidenciasEGps entrega={entrega} />
         </div>
 
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
           <div className="painel p-5">
             <h3 className="font-semibold text-sm mb-3">Loja</h3>
-            <div className="text-sm">{(entrega as never as { lojas?: { nome_fantasia: string } }).lojas?.nome_fantasia}</div>
+            <div className="break-words text-sm">{(entrega as never as { lojas?: { nome_fantasia: string } }).lojas?.nome_fantasia}</div>
           </div>
           <div className="painel p-5">
             <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><IconMotorista className="w-4 h-4" /> Motorista</h3>
             {(entrega as never as { motoristas?: { nome: string; veiculo: string; placa: string } }).motoristas ? (
               <>
-                <div className="text-sm font-medium">{(entrega as never as { motoristas: { nome: string } }).motoristas.nome}</div>
+                <div className="break-words text-sm font-medium">{(entrega as never as { motoristas: { nome: string } }).motoristas.nome}</div>
                 <div className="text-xs text-muted-foreground mt-1">
                   {(entrega as never as { motoristas: { veiculo: string } }).motoristas.veiculo}
                   {" • "}
@@ -443,11 +443,11 @@ function DriverView({
             <span className="ml-auto rounded-[9px] border bg-card px-2 py-0.5 text-xs font-medium tabular-nums">Qtd: {entrega.quantidade}</span>
           )}
         </div>
-        <p className="text-sm whitespace-pre-wrap">{entrega.produtos || "—"}</p>
+        <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "—"}</p>
         {entrega.observacoes && (
           <div className="mt-4 pt-4 border-t flex gap-2">
             <IconDocumento className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{entrega.observacoes}</p>
+            <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground [overflow-wrap:anywhere]">{entrega.observacoes}</p>
           </div>
         )}
       </div>
@@ -619,13 +619,13 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
       {assinatura || foto ? (
         <div className="flex flex-wrap gap-5">
           {assinatura && (
-            <figure>
+            <figure className="min-w-0 max-w-full">
               <img src={assinatura} alt="Assinatura do recebedor" className="h-28 w-72 max-w-full rounded-[10px] border bg-white object-contain" />
               <figcaption className="mt-1 text-xs text-muted-foreground">Assinatura do recebedor</figcaption>
             </figure>
           )}
           {foto && (
-            <figure>
+            <figure className="min-w-0 max-w-full">
               <img src={foto} alt="Foto de evidência da entrega" className="h-40 w-56 max-w-full rounded-[10px] border object-cover" />
               <figcaption className="mt-1 text-xs text-muted-foreground">Foto de evidência</figcaption>
             </figure>
@@ -834,7 +834,7 @@ function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }
       {waUrl ? (
         <a
           href={waUrl} target="_blank" rel="noreferrer"
-          className="mt-3 flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          className="mt-3 flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           <MessageCircle className="h-4 w-4" /> Enviar link ao cliente
         </a>
@@ -878,9 +878,9 @@ function PosicaoAoVivo({ entrega }: { entrega: EntregaRow }) {
 
 function Info({ label, value, className }: { label: string; value: string | number | null | undefined; className?: string }) {
   return (
-    <div className={className}>
+    <div className={`min-w-0 ${className ?? ""}`}>
       <dt className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{label}</dt>
-      <dd className="mt-0.5">{value || <span className="text-muted-foreground">—</span>}</dd>
+      <dd className="mt-0.5 break-words [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">—</span>}</dd>
     </div>
   );
 }

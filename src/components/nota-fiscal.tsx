@@ -115,7 +115,7 @@ export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; c
         <button
           type="button"
           onClick={() => abrir("meudanfe")}
-          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           <ExternalLink className="h-4 w-4" /> Abrir NF
         </button>

@@ -197,12 +197,12 @@ function NovaEntrega() {
                 <button
                   type="button" key={m.id}
                   onClick={() => setForm({ ...form, motorista_id: selected ? "" : m.id })}
-                  className={`text-left p-3 rounded-lg border transition-all ${
+                  className={`min-w-0 text-left p-3 rounded-lg border transition-all ${
                     selected ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "hover:border-primary/40"
                   }`}
                 >
-                  <div className="font-medium">{m.nome}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{m.veiculo} {m.placa && `• ${m.placa}`}</div>
+                  <div className="truncate font-medium">{m.nome}</div>
+                  <div className="mt-0.5 truncate text-xs text-muted-foreground">{m.veiculo} {m.placa && `• ${m.placa}`}</div>
                   <div className="text-xs mt-1 text-muted-foreground">{m.tipo_veiculo}</div>
                 </button>
               );
@@ -216,13 +216,13 @@ function NovaEntrega() {
 
         {/* Sticky action bar */}
         <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:mx-0 lg:rounded-md lg:border lg:pb-4">
-          <button type="button" onClick={() => router.history.back()} className="h-12 campo px-5 text-sm font-medium hover:bg-muted/60">
+          <button type="button" onClick={() => router.history.back()} className="h-12 shrink-0 campo px-3 text-sm font-medium hover:bg-muted/60 sm:px-5">
             Cancelar
           </button>
           <button disabled={create.isPending} type="submit"
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-8 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60 lg:flex-none">
+            className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-3 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60 sm:px-8 lg:flex-none">
             {create.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconEnviar className="w-5 h-5" />}
-            Criar Entrega e Chamar Motorista
+            <span className="truncate">Criar Entrega e Chamar Motorista</span>
           </button>
         </div>
       </form>
@@ -234,7 +234,7 @@ function Field({ label, value, onChange, type = "text", required, className, pla
   label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; className?: string; placeholder?: string;
 }) {
   return (
-    <div className={className}>
+    <div className={`min-w-0 ${className ?? ""}`}>
       <label className="text-xs font-medium text-muted-foreground">{label}</label>
       <input
         type={type} required={required} value={value} placeholder={placeholder}
