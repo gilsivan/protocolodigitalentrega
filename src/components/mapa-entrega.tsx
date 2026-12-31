@@ -285,9 +285,9 @@ export function MapaEntrega({
           <p className="text-xs">{vazioTexto}</p>
         </div>
       ) : falhou && srcGoogle ? (
-        <iframe title={titulo} src={srcGoogle} className="h-64 w-full min-w-0 max-w-full flex-1 border-0" loading="lazy" />
+        <iframe title={titulo} src={srcGoogle} className="h-64 w-full min-w-0 max-w-full border-0" loading="lazy" />
       ) : (
-        <div ref={containerRef} role="img" aria-label={titulo} className="z-0 h-64 w-full min-w-0 max-w-full flex-1 bg-[#ece7dd]" />
+        <div ref={containerRef} role="img" aria-label={titulo} className="z-0 h-64 w-full min-w-0 max-w-full bg-[#ece7dd]" />
       )}
       {temPonto && legenda}
       {rodape}
