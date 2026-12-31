@@ -7,7 +7,7 @@ interface EntregaMapa {
   id: string;
   status: string;
   cliente_nome?: string | null;
-  numero_pedido?: string | null;
+  numero_pedido?: string | number | null;
   endereco: string | null;
   cidade: string | null;
   estado: string | null;

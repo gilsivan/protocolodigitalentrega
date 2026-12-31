@@ -1,7 +1,7 @@
 export interface EntregaRelatorio {
   id: string;
   protocolo: string;
-  numero_pedido: string;
+  numero_pedido: string | number;
   cliente_nome: string;
   status: string;
   created_at: string;

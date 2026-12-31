@@ -278,7 +278,7 @@ function ProtocoloPublico() {
 interface ProtocoloData {
   id: string;
   protocolo: string;
-  numero_pedido: string;
+  numero_pedido: string | number;
   cliente_nome: string;
   endereco: string;
   cidade: string | null;

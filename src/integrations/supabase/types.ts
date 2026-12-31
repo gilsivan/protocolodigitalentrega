@@ -179,7 +179,7 @@ export type Database = {
           lng_inicial: number | null
           loja_id: string
           motorista_id: string | null
-          numero_pedido: string
+          numero_pedido: string | number
           observacoes: string | null
           ordem_rota: number | null
           produtos: string | null
@@ -230,7 +230,7 @@ export type Database = {
           lng_inicial?: number | null
           loja_id: string
           motorista_id?: string | null
-          numero_pedido?: string | null
+          numero_pedido?: string | number | null
           observacoes?: string | null
           ordem_rota?: number | null
           produtos?: string | null
@@ -281,7 +281,7 @@ export type Database = {
           lng_inicial?: number | null
           loja_id?: string
           motorista_id?: string | null
-          numero_pedido?: string
+          numero_pedido?: string | number
           observacoes?: string | null
           ordem_rota?: number | null
           produtos?: string | null

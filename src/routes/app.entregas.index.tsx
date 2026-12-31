@@ -100,7 +100,7 @@ function EntregasPage() {
     const s = search.toLowerCase();
     return (
       e.protocolo.toLowerCase().includes(s) ||
-      e.numero_pedido.toLowerCase().includes(s) ||
+      String(e.numero_pedido ?? "").toLowerCase().includes(s) ||
       e.cliente_nome.toLowerCase().includes(s) ||
       (e.lojas?.nome_fantasia ?? "").toLowerCase().includes(s) ||
       (e.motoristas?.nome ?? "").toLowerCase().includes(s) ||

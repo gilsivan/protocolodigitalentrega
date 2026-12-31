@@ -50,7 +50,7 @@ function HistoricoMotorista() {
     if (statusFilter && e.status !== statusFilter) return false;
     if (!search) return true;
     const q = search.toLowerCase();
-    return e.protocolo.toLowerCase().includes(q) || e.numero_pedido.toLowerCase().includes(q)
+    return e.protocolo.toLowerCase().includes(q) || String(e.numero_pedido ?? "").toLowerCase().includes(q)
       || e.cliente_nome.toLowerCase().includes(q) || (e.lojas?.nome_fantasia ?? "").toLowerCase().includes(q);
   });
   const total = data?.length ?? 0;

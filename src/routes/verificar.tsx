@@ -20,7 +20,7 @@ export const Route = createFileRoute("/verificar")({
 interface Resultado {
   valido: boolean;
   protocolo?: string;
-  numero_pedido?: string;
+  numero_pedido?: string | number;
   loja_nome?: string | null;
   motorista_nome?: string | null;
   cliente_nome?: string;

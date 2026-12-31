@@ -74,7 +74,7 @@ function NovaEntrega() {
       const chaveNfe = validarChaveNfe(form.chave_nfe);
       if (!chaveNfe.ok) throw new Error(chaveNfe.erro);
       const enderecoCompleto = [form.endereco, form.numero, form.complemento, form.bairro].filter(Boolean).join(", ");
-      const pedidoInformado = form.numero_pedido.trim();
+      const pedidoInformado = String(form.numero_pedido ?? "").trim();
       if (pedidoInformado && !/^\d+$/.test(pedidoInformado.replace(/[\s.]/g, ""))) {
         throw new Error("Número do pedido deve conter só números. Ou deixe vazio para gerar automaticamente.");
       }

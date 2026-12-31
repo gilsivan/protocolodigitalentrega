@@ -13,7 +13,7 @@ export interface EntregaPlano {
   cliente_nome: string;
   endereco: string;
   cidade: string | null;
-  numero_pedido: string;
+  numero_pedido: string | number;
   protocolo: string;
   status: string;
   ordem_rota: number | null;

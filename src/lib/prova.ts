@@ -1,6 +1,6 @@
 export interface DadosProva {
   protocolo: string;
-  numero_pedido: string;
+  numero_pedido: string | number;
   loja_id: string;
   motorista_id: string | null;
   cliente_nome: string;
