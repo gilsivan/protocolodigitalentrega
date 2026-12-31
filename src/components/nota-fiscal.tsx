@@ -4,10 +4,12 @@ import { toast } from "sonner";
 import {
   abrirConsultaNfe,
   copiarChaveNfe,
+  dadosChaveNfe,
   formatarChaveNfe,
   limparChaveNfe,
   rotuloNotaFiscal,
   validarChaveNfe,
+  type DestinoConsultaNfe,
 } from "@/lib/nfe";
 
 /**
@@ -71,11 +73,13 @@ export function CampoChaveNfe({
 
 /**
  * Botões "Abrir NF" e "Copiar chave": a nota não é importada — a chave é
- * copiada e a consulta oficial do Portal Nacional da NF-e abre em nova
- * aba, onde a pessoa cola a chave e resolve a verificação do portal.
+ * copiada e a busca pela chave do Meu Danfe abre em nova aba (DANFE/XML
+ * da NF-e modelo 55), onde a pessoa cola a chave, consulta e confirma o
+ * captcha. A consulta oficial (SEFAZ) fica como link secundário discreto.
  */
 export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; compacto?: boolean }) {
   const [copiado, setCopiado] = useState(false);
+  const ehNfce = dadosChaveNfe(chave)?.modelo === "65";
 
   async function copiar() {
     if (await copiarChaveNfe(chave)) {
@@ -87,16 +91,20 @@ export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; c
     }
   }
 
-  async function abrir() {
-    const { abriu, copiou } = await abrirConsultaNfe(chave);
+  async function abrir(destino: DestinoConsultaNfe) {
+    const { abriu, copiou } = await abrirConsultaNfe(chave, destino);
+    const onde =
+      destino === "oficial"
+        ? "cole no portal oficial e resolva a verificação"
+        : "cole no Meu Danfe, clique em Consultar e confirme o captcha";
     if (abriu && copiou) {
-      toast.success("Chave copiada — cole no portal oficial e resolva a verificação.");
+      toast.success(`Chave copiada — ${onde}.`);
     } else if (abriu) {
-      toast.warning("Portal aberto. Copie a chave aqui e cole lá para consultar.");
+      toast.warning("Consulta aberta. Copie a chave aqui e cole lá para consultar.");
     } else if (copiou) {
       toast.warning("Chave copiada, mas o navegador bloqueou a nova aba. Libere pop-ups ou use Copiar chave.");
     } else {
-      toast.error("Não foi possível abrir o portal nem copiar a chave.");
+      toast.error("Não foi possível abrir a consulta nem copiar a chave.");
     }
   }
 
@@ -105,7 +113,7 @@ export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; c
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={abrir}
+          onClick={() => abrir("meudanfe")}
           className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           <ExternalLink className="h-4 w-4" /> Abrir NF
@@ -121,10 +129,18 @@ export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; c
       </div>
       {!compacto && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Abre a consulta oficial do Portal Nacional da NF-e com a chave já copiada:
-          é só colar lá e resolver a verificação de segurança.
+          {ehNfce
+            ? "Esta chave é de NFC-e (modelo 65): a busca pela chave no Meu Danfe é para NF-e modelo 55. Para esta nota, use a consulta oficial da SEFAZ abaixo."
+            : "Abre o Meu Danfe com a chave já copiada para baixar o DANFE/XML: é só colar lá, consultar e confirmar o captcha."}
         </p>
       )}
+      <button
+        type="button"
+        onClick={() => abrir("oficial")}
+        className="mt-2 text-xs font-medium text-muted-foreground underline decoration-bronze underline-offset-4 hover:text-foreground"
+      >
+        Consulta oficial (SEFAZ)
+      </button>
     </div>
   );
 }

@@ -2,13 +2,18 @@
  * Chave de acesso da NF-e (44 dígitos) — validação, formatação e consulta.
  *
  * A nota NÃO é importada para o PDE: guardamos só a chave informada pela
- * loja. "Abrir NF" copia a chave e abre a consulta oficial do Portal
- * Nacional da NF-e (Receita/SEFAZ), onde a pessoa cola a chave e resolve
- * a verificação de segurança do portal.
+ * loja. "Abrir NF" copia a chave e abre a busca pela chave do Meu Danfe
+ * (DANFE/XML da NF-e modelo 55, sem certificado), onde a pessoa cola a
+ * chave, consulta e confirma o captcha. A consulta oficial do Portal
+ * Nacional fica como caminho secundário (situação/eventos, nota antiga).
+ * A chave nunca vai na URL: copiar/colar basta.
  */
 
-/** Consulta completa oficial do Portal Nacional da NF-e. */
-export const URL_CONSULTA_NFE =
+/** Busca de NF-e pela chave no Meu Danfe (destino principal do "Abrir NF"). */
+export const URL_MEUDANFE = "https://meudanfe.com.br/buscar-nfe-pela-chave";
+
+/** Consulta completa oficial do Portal Nacional da NF-e (secundária). */
+export const URL_CONSULTA_OFICIAL_NFE =
   "https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=completa&tipoConteudo=XbSeqxE8pl8=";
 
 /** Remove espaços, pontos e qualquer caractere que não seja dígito. */
@@ -94,15 +99,20 @@ export async function copiarChaveNfe(chave: string): Promise<boolean> {
   }
 }
 
+export type DestinoConsultaNfe = "meudanfe" | "oficial";
+
 /**
- * Copia a chave e abre a consulta oficial em nova aba.
- * A aba abre primeiro (síncrono, sem cair no bloqueador de pop-up);
- * a cópia acontece em seguida. Retorna o que conseguiu fazer.
+ * Copia a chave e abre a consulta em nova aba: Meu Danfe por padrão
+ * (DANFE/XML), Portal Nacional no destino "oficial". A aba abre primeiro
+ * (síncrono, sem cair no bloqueador de pop-up); a cópia acontece em
+ * seguida. A chave não vai na URL. Retorna o que conseguiu fazer.
  */
 export async function abrirConsultaNfe(
   chave: string,
+  destino: DestinoConsultaNfe = "meudanfe",
 ): Promise<{ abriu: boolean; copiou: boolean }> {
-  const aba = window.open(URL_CONSULTA_NFE, "_blank", "noopener,noreferrer");
+  const url = destino === "oficial" ? URL_CONSULTA_OFICIAL_NFE : URL_MEUDANFE;
+  const aba = window.open(url, "_blank", "noopener,noreferrer");
   const copiou = await copiarChaveNfe(chave);
   return { abriu: aba != null, copiou };
 }

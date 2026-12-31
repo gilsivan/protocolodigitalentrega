@@ -708,7 +708,7 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
 
 /**
  * Nota fiscal da entrega (loja/admin): a loja informa/corrige a chave
- * NF-e; "Abrir NF" copia a chave e abre a consulta oficial. O motorista
+ * NF-e; "Abrir NF" copia a chave e abre o Meu Danfe. O motorista
  * não vê este card nem envia link ao cliente (LGPD — quem envia é a loja).
  */
 function NotaFiscalCard({
@@ -776,7 +776,7 @@ function NotaFiscalCard({
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Nenhuma chave informada. Informe a chave da NF-e para a loja, o admin e o
-            cliente abrirem a nota no portal oficial, sem importar PDF.
+            cliente abrirem a nota (DANFE/XML) no Meu Danfe, sem importar PDF.
           </p>
           <button
             type="button" onClick={abrirEdicao}
