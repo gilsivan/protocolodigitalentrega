@@ -8,30 +8,19 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LinksLegais } from "@/components/pagina-legal";
+import { gruposDoPapel, itensDoPapel } from "@/lib/nav-grupos";
 
-interface NavItem { to: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>>; }
-
-const NAV: Record<AppRole, NavItem[]> = {
-  admin: [
-    { to: "/app", label: "Operação", icon: IconOperacao },
-    { to: "/app/entregas", label: "Entregas", icon: IconProtocolo },
-    { to: "/app/lojas", label: "Lojas", icon: IconLoja },
-    { to: "/app/motoristas", label: "Motoristas", icon: IconMotorista },
-    { to: "/app/usuarios", label: "Usuários", icon: IconUsuarios },
-    { to: "/app/relatorios", label: "Relatórios", icon: IconRelatorio },
-    { to: "/app/configuracoes", label: "Configurações", icon: IconDocumento },
-  ],
-  loja: [
-    { to: "/app", label: "Operação", icon: IconOperacao },
-    { to: "/app/entregas", label: "Entregas", icon: IconProtocolo },
-    { to: "/app/entregas/nova", label: "Nova Entrega", icon: IconNovaEntrega },
-    { to: "/app/relatorios", label: "Relatórios", icon: IconRelatorio },
-  ],
-  motorista: [
-    { to: "/app", label: "Pendentes", icon: IconPendentes },
-    { to: "/app/mapa", label: "Rota Ativa", icon: IconRota },
-    { to: "/app/historico", label: "Histórico", icon: IconHistorico },
-  ],
+const ICONE_POR_ROTA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
+  "/app": IconOperacao,
+  "/app/entregas": IconProtocolo,
+  "/app/entregas/nova": IconNovaEntrega,
+  "/app/lojas": IconLoja,
+  "/app/motoristas": IconMotorista,
+  "/app/usuarios": IconUsuarios,
+  "/app/relatorios": IconRelatorio,
+  "/app/configuracoes": IconDocumento,
+  "/app/mapa": IconRota,
+  "/app/historico": IconHistorico,
 };
 
 export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
@@ -44,7 +33,8 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
-  const items = NAV[role];
+  const grupos = gruposDoPapel(role);
+  const items = itensDoPapel(role);
   // Item ativo: o de rota mais longa que casa (Nova Entrega não acende
   // Entregas junto). Motorista não tem item Entregas: lista/detalhe
   // pertencem ao fluxo de Pendentes.
@@ -104,27 +94,37 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
             {portalName && <div className="mt-0.5 break-words text-[13px] font-medium leading-snug text-sidebar-foreground">{portalName}</div>}
           </div>
         </div>
-        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Navegação principal">
-          {items.map((it) => {
-            const active = it.to === activeTo;
-            const Icon = it.icon;
-            return (
-              <Link
-                key={it.to}
-                to={it.to}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-150",
-                  active
-                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_0_1px_0_oklch(1_0_0/8%)]"
-                    : "text-sidebar-foreground/72 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground"
-                )}
-              >
-                <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-sidebar-primary" : "opacity-75")} />
-                {it.label}
-              </Link>
-            );
-          })}
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4" aria-label="Navegação principal">
+          {grupos.map((grupo, indice) => (
+            <div key={grupo.label} className={indice > 0 ? "mt-5" : undefined} role="group" aria-label={grupo.label}>
+              <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">
+                {grupo.label}
+              </div>
+              <div className="space-y-0.5">
+                {grupo.items.map((it) => {
+                  const active = it.to === activeTo;
+                  const Icon = it.label === "Pendentes" ? IconPendentes : ICONE_POR_ROTA[it.to] ?? IconOperacao;
+                  return (
+                    <Link
+                      key={it.to}
+                      to={it.to}
+                      onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-150",
+                        active
+                          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_0_1px_0_oklch(1_0_0/8%)]"
+                          : "text-sidebar-foreground/72 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground"
+                      )}
+                    >
+                      <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-sidebar-primary" : "opacity-75")} />
+                      {it.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
         <div className="shrink-0 border-t border-sidebar-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="px-3 py-2">
@@ -183,7 +183,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
           <div className="grid grid-cols-3">
             {items.map((it) => {
               const active = it.to === activeTo;
-              const Icon = it.icon;
+              const Icon = it.label === "Pendentes" ? IconPendentes : ICONE_POR_ROTA[it.to] ?? IconOperacao;
               return (
                 <Link key={it.to} to={it.to}
                   className={cn(
