@@ -140,7 +140,7 @@ function EntregasPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {mostrarFiltroLoja && (
-              <select aria-label="Filtrar por loja" value={lojaFilter} onChange={(e) => setLojaFilter(e.target.value)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+              <select aria-label="Filtrar por loja" value={lojaFilter} onChange={(e) => setLojaFilter(e.target.value)} className={`${selectCls} min-w-0 max-w-full flex-1 sm:max-w-56 sm:flex-none`}>
                 <option value="">Todas as lojas</option>
                 {lojas.map((l) => (
                   <option key={l.id} value={l.id}>{l.nome}</option>
@@ -148,7 +148,7 @@ function EntregasPage() {
               </select>
             )}
             {mostrarFiltroMotorista && (
-              <select aria-label="Filtrar por motorista" value={motoristaFilter} onChange={(e) => setMotoristaFilter(e.target.value)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+              <select aria-label="Filtrar por motorista" value={motoristaFilter} onChange={(e) => setMotoristaFilter(e.target.value)} className={`${selectCls} min-w-0 max-w-full flex-1 sm:max-w-56 sm:flex-none`}>
                 <option value="">Todos os motoristas</option>
                 {motoristas.map((m) => (
                   <option key={m.id} value={m.id}>{m.nome}</option>
@@ -156,7 +156,7 @@ function EntregasPage() {
                 {temSemMotorista && <option value={SEM}>Sem motorista</option>}
               </select>
             )}
-            <select aria-label="Filtrar por status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+            <select aria-label="Filtrar por status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`${selectCls} min-w-0 max-w-full flex-1 sm:max-w-56 sm:flex-none`}>
               <option value="">Todos os status</option>
               <option value="pendente">Pendente</option>
               <option value="motorista_atribuido">Motorista Atribuído</option>
@@ -167,7 +167,7 @@ function EntregasPage() {
               <option value="contestada">Contestada</option>
               <option value="cancelada">Cancelada</option>
             </select>
-            <select aria-label="Filtrar por período" value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+            <select aria-label="Filtrar por período" value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)} className={`${selectCls} min-w-0 max-w-full flex-1 sm:max-w-56 sm:flex-none`}>
               <option value="">Todo o período</option>
               <option value="hoje">Hoje</option>
               <option value="7d">Últimos 7 dias</option>
@@ -206,14 +206,14 @@ function EntregasPage() {
                   <td className="hidden whitespace-nowrap px-4 py-3 font-mono text-xs font-medium sm:table-cell">{e.protocolo}</td>
                   <td className="hidden px-4 py-3 sm:table-cell">{e.numero_pedido}</td>
                   <td className="px-3 py-3 sm:px-4">
-                    <span className="block max-w-[150px] truncate sm:max-w-[220px]">{e.cliente_nome}</span>
-                    <span className="mt-0.5 block max-w-[150px] truncate font-mono text-[11px] text-muted-foreground sm:hidden">{e.protocolo}</span>
-                    <span className="mt-0.5 block max-w-[150px] truncate text-xs text-muted-foreground sm:max-w-[220px] md:hidden">
+                    <span className="block max-w-[120px] truncate min-[400px]:max-w-[150px] sm:max-w-[160px] lg:max-w-[220px]">{e.cliente_nome}</span>
+                    <span className="mt-0.5 block max-w-[120px] truncate font-mono text-[11px] text-muted-foreground min-[400px]:max-w-[150px] sm:hidden">{e.protocolo}</span>
+                    <span className="mt-0.5 block max-w-[120px] truncate text-xs text-muted-foreground min-[400px]:max-w-[150px] sm:max-w-[160px] md:hidden">
                       {e.lojas?.nome_fantasia ?? "—"}{e.motoristas?.nome ? ` · ${e.motoristas.nome}` : " · sem motorista"}
                     </span>
                   </td>
-                  <td className="hidden max-w-[200px] truncate px-4 py-3 md:table-cell">{e.lojas?.nome_fantasia ?? "—"}</td>
-                  <td className="hidden max-w-[200px] truncate px-4 py-3 md:table-cell">{e.motoristas?.nome ?? <span className="text-muted-foreground">Sem motorista</span>}</td>
+                  <td className="hidden max-w-[120px] truncate px-4 py-3 md:table-cell xl:max-w-[200px]">{e.lojas?.nome_fantasia ?? "—"}</td>
+                  <td className="hidden max-w-[120px] truncate px-4 py-3 md:table-cell xl:max-w-[200px]">{e.motoristas?.nome ?? <span className="text-muted-foreground">Sem motorista</span>}</td>
                   <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={e.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">

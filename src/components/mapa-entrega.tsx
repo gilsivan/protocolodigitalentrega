@@ -26,13 +26,13 @@ export function MapaEntrega({
   className?: string;
 }) {
   return (
-    <section className={`flex flex-col painel overflow-hidden ${className}`} aria-label={titulo}>
+    <section className={`painel flex min-w-0 max-w-full flex-col overflow-hidden ${className}`} aria-label={titulo}>
       {cabecalho}
       {consulta ? (
         <iframe
           title={titulo}
           src={`https://www.google.com/maps?q=${encodeURIComponent(consulta)}&output=embed`}
-          className="h-64 w-full flex-1 border-0"
+          className="h-64 w-full min-w-0 max-w-full flex-1 border-0"
           loading="lazy"
         />
       ) : (

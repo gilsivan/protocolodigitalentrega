@@ -17,7 +17,7 @@ export const Route = createFileRoute("/app/")({
 
 function KPI({ label, value, loading, alert, marca }: { label: string; value: string | number; loading?: boolean; alert?: boolean; marca?: string }) {
   return (
-    <div className="group px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
+    <div className="group min-w-0 px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
       <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
         {marca && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${marca}`} />}
         {label}
@@ -101,10 +101,10 @@ function Dashboard() {
         <KPI label="Km registrados" value={kpis.km.toFixed(1)} loading={isLoading || authLoading} />
       </section>
 
-      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[7fr_5fr]">
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <MapaOperacao entregas={list} />
 
-        <section className="flex flex-col painel overflow-hidden" aria-label="Entregas recentes">
+        <section className="painel flex min-w-0 flex-col overflow-hidden" aria-label="Entregas recentes">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <h2 className="text-sm font-semibold">Entregas recentes</h2>
             <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">Ver todas</Link>

@@ -77,29 +77,29 @@ function LojasPage() {
       </div>
 
       <div className="painel overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-hidden">
           <table className="w-full text-sm">
             <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
-                <th className="text-left px-4 py-3">Nome Fantasia</th>
+                <th className="text-left px-3 py-3 sm:px-4">Nome Fantasia</th>
                 <th className="text-left px-4 py-3 hidden md:table-cell">CNPJ</th>
                 <th className="text-left px-4 py-3 hidden lg:table-cell">Cidade/UF</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-right px-4 py-3">Ações</th>
+                <th className="whitespace-nowrap text-left px-3 py-3 sm:px-4">Status</th>
+                <th className="whitespace-nowrap text-right px-3 py-3 sm:px-4">Ações</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && <TableSkeletonRows cols={5} />}
               {!isLoading && (lojas ?? []).map((l) => (
                 <tr key={l.id} className="border-t transition-colors hover:bg-accent/35">
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{l.nome_fantasia}</div>
-                    <div className="text-xs text-muted-foreground">{l.razao_social}</div>
+                  <td className="px-3 py-3 sm:px-4">
+                    <div className="max-w-[150px] truncate font-medium sm:max-w-[260px]">{l.nome_fantasia}</div>
+                    <div className="max-w-[150px] truncate text-xs text-muted-foreground sm:max-w-[260px]">{l.razao_social}</div>
                   </td>
-                  <td className="px-4 py-3 hidden md:table-cell">{l.cnpj || "—"}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-3 tabular-nums md:table-cell">{l.cnpj || "—"}</td>
                   <td className="px-4 py-3 hidden lg:table-cell">{l.cidade ? `${l.cidade}/${l.estado}` : "—"}</td>
-                  <td className="px-4 py-3"><StatusBadge status={l.status} /></td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={l.status} /></td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <button
                       onClick={() => toggleStatus.mutate({ id: l.id, status: l.status === "ativa" ? "inativa" : "ativa" })}
                       className="text-xs text-primary hover:underline"
@@ -119,7 +119,7 @@ function LojasPage() {
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="bg-card rounded-md w-full max-w-2xl shadow-md border" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-md border bg-card shadow-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b">
               <h3 className="font-semibold">Nova Loja</h3>
               <button onClick={() => setOpen(false)} className="p-1 hover:bg-muted rounded"><X className="w-4 h-4" /></button>
@@ -139,13 +139,13 @@ function LojasPage() {
                 ["cidade", "Cidade"],
                 ["estado", "Estado (UF)"],
               ] as Array<[keyof LojaForm, string, boolean?]>).map(([key, label, required]) => (
-                <div key={key} className={key === "endereco" ? "md:col-span-2" : ""}>
+                <div key={key} className={`min-w-0 ${key === "endereco" ? "md:col-span-2" : ""}`}>
                   <label className="text-xs font-medium text-muted-foreground">{label}{required && " *"}</label>
                   <input
                     required={required}
                     value={form[key]}
                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                    className="mt-1 w-full h-10 px-3 campo"
+                    className="mt-1 h-10 w-full min-w-0 px-3 campo"
                   />
                 </div>
               ))}

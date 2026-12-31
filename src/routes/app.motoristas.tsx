@@ -69,35 +69,35 @@ function MotoristasPage() {
       </div>
 
       <div className="painel overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-hidden">
           <table className="w-full text-sm">
             <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
-                <th className="text-left px-4 py-3">Nome</th>
+                <th className="text-left px-3 py-3 sm:px-4">Nome</th>
                 <th className="text-left px-4 py-3 hidden md:table-cell">Veículo</th>
                 <th className="text-left px-4 py-3 hidden md:table-cell">Placa</th>
                 <th className="text-left px-4 py-3 hidden lg:table-cell">CNH</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-right px-4 py-3">Ações</th>
+                <th className="whitespace-nowrap text-left px-3 py-3 sm:px-4">Status</th>
+                <th className="whitespace-nowrap text-right px-3 py-3 sm:px-4">Ações</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && <TableSkeletonRows cols={6} />}
               {!isLoading && (list ?? []).map((m) => (
                 <tr key={m.id} className="border-t transition-colors hover:bg-accent/35">
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{m.nome}</div>
-                    <div className="text-xs text-muted-foreground">{m.telefone}</div>
+                  <td className="px-3 py-3 sm:px-4">
+                    <div className="max-w-[130px] truncate font-medium sm:max-w-[240px]">{m.nome}</div>
+                    <div className="max-w-[130px] truncate text-xs text-muted-foreground sm:max-w-[240px]">{m.telefone}</div>
                   </td>
-                  <td className="px-4 py-3 hidden md:table-cell">{m.veiculo || "—"}</td>
+                  <td className="hidden max-w-[180px] truncate px-4 py-3 md:table-cell">{m.veiculo || "—"}</td>
                   <td className="px-4 py-3 hidden md:table-cell font-mono text-xs">{m.placa || "—"}</td>
                   <td className="px-4 py-3 hidden lg:table-cell">{m.cnh_categoria || "—"}</td>
-                  <td className="px-4 py-3"><StatusBadge status={m.status} /></td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={m.status} /></td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <select
                       value={m.status}
                       onChange={(e) => updateStatus.mutate({ id: m.id, status: e.target.value as never })}
-                      className="text-xs border rounded px-2 py-1 bg-background"
+                      className="max-w-[7.5rem] rounded border bg-background px-2 py-1 text-xs"
                     >
                       <option value="ativo">Ativo</option>
                       <option value="inativo">Inativo</option>
@@ -131,14 +131,14 @@ function MotoristasPage() {
                 ["veiculo","Veículo"],["placa","Placa"],
                 ["tipo_veiculo","Tipo do veículo"],["capacidade_carga","Capacidade de carga"],
               ] as Array<[keyof MForm, string, boolean?]>).map(([k,l,req]) => (
-                <div key={k}>
+                <div key={k} className="min-w-0">
                   <label className="text-xs font-medium text-muted-foreground">{l}{req && " *"}</label>
                   <input
                     required={req}
                     type={k === "cnh_validade" ? "date" : "text"}
                     value={form[k]}
                     onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                    className="mt-1 w-full h-10 px-3 campo"
+                    className="mt-1 h-10 w-full min-w-0 px-3 campo"
                   />
                 </div>
               ))}

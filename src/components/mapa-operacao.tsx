@@ -50,7 +50,7 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
       titulo="Mapa da operação"
       consulta={consulta}
       cabecalho={
-        <div className="flex items-center justify-between border-b px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
             <IconLocal className="h-4 w-4 text-bronze" /> Mapa da operação
           </h2>

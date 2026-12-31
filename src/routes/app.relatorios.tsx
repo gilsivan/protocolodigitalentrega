@@ -96,13 +96,13 @@ function Relatorios() {
       </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="painel p-5">
+        <div className="painel min-w-0 p-5">
           <h2 className="mb-4 text-sm font-semibold">Distribuição por status</h2>
           <div className="space-y-3">
             {distribuicao.map((d) => (
               <div key={d.label}>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-muted-foreground">{d.label}</span>
+                  <span className="min-w-0 truncate text-muted-foreground">{d.label}</span>
                   <span className="font-medium">{d.value}</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -113,11 +113,11 @@ function Relatorios() {
           </div>
         </div>
 
-        <div className="painel p-5">
+        <div className="painel min-w-0 p-5">
           <h2 className="mb-4 text-sm font-semibold">Entregas criadas — últimos 7 dias</h2>
           <div className="flex items-end gap-2 h-40">
             {dias.map((d) => (
-              <div key={d.label} className="flex-1 flex flex-col items-center gap-1">
+              <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
                 <div className="text-[11px] font-medium">{d.value}</div>
                 <div className="relative flex w-full flex-1 items-end overflow-hidden rounded-t-lg bg-muted/60">
                   <div className="w-full rounded-t-lg bg-primary transition-all duration-500" style={{ height: `${(d.value / maxDia) * 100}%` }} />
@@ -134,7 +134,7 @@ function Relatorios() {
 
 function Kpi({ label, value, hint, alert }: { label: string; value: string | number; hint?: string; alert?: boolean }) {
   return (
-    <div className="px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
+    <div className="min-w-0 px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
       <div className="micro-label truncate">{label}</div>
       <div className={`mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>{value}</div>
       {hint && <div className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{hint}</div>}
