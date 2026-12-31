@@ -38,7 +38,7 @@ BEGIN
   canonico := array_to_string(ARRAY[
     'PDE-PROVA-V1',
     replace(replace(btrim(e.protocolo), '|', '/'), E'\n', ' '),
-    replace(replace(btrim(e.numero_pedido), '|', '/'), E'\n', ' '),
+    replace(replace(btrim(e.numero_pedido::text), '|', '/'), E'\n', ' '),
     e.loja_id::text,
     COALESCE(e.motorista_id::text, ''),
     replace(replace(btrim(e.cliente_nome), '|', '/'), E'\n', ' '),

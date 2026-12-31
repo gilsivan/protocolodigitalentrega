@@ -1,5 +1,7 @@
 -- Número do pedido automático por loja.
--- numero_pedido é TEXT NOT NULL (sem unique): o trigger BEFORE INSERT
+-- numero_pedido é TEXT NOT NULL nas migrations (sem unique), mas em
+-- produção a coluna está como bigint: todo uso aqui passa por ::text
+-- para a função valer nos dois tipos. O trigger BEFORE INSERT
 -- preenche quando vem nulo/vazio/'0', então a constraint continua valendo
 -- e entregas existentes não são tocadas.
 -- Concorrência: advisory lock transacional por loja em TODOS os inserts
@@ -14,12 +16,14 @@ SET search_path = public
 AS $$
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('pde_pedido_' || NEW.loja_id::text));
-  IF NEW.numero_pedido IS NULL OR btrim(NEW.numero_pedido) IN ('', '0') THEN
-    SELECT (COALESCE(MAX(numero_pedido::bigint), 0) + 1)::text
+  IF NEW.numero_pedido IS NULL OR btrim(NEW.numero_pedido::text) IN ('', '0') THEN
+    SELECT (COALESCE(MAX(
+             CASE WHEN numero_pedido::text ~ '^[0-9]{1,18}$'
+                  THEN numero_pedido::text::bigint END
+           ), 0) + 1)::text
       INTO NEW.numero_pedido
       FROM public.entregas
-     WHERE loja_id = NEW.loja_id
-       AND numero_pedido ~ '^[0-9]{1,18}$';
+     WHERE loja_id = NEW.loja_id;
   END IF;
   RETURN NEW;
 END;
