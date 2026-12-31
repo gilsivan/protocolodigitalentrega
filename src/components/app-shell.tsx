@@ -1,5 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Package, Truck, Store, Users, LayoutDashboard, FileText, LogOut, AlertTriangle, MapPin, ClipboardList, History, Navigation } from "lucide-react";
+import { Package, Truck, Store, Users, LayoutDashboard, FileText, LogOut, ClipboardList, History, Navigation } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ interface NavItem { to: string; label: string; icon: typeof Package; }
 
 const NAV: Record<AppRole, NavItem[]> = {
   admin: [
-    { to: "/app", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/app", label: "Operação", icon: LayoutDashboard },
     { to: "/app/entregas", label: "Entregas", icon: Package },
     { to: "/app/lojas", label: "Lojas", icon: Store },
     { to: "/app/motoristas", label: "Motoristas", icon: Truck },
@@ -18,7 +18,7 @@ const NAV: Record<AppRole, NavItem[]> = {
     { to: "/app/relatorios", label: "Relatórios", icon: FileText },
   ],
   loja: [
-    { to: "/app", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/app", label: "Operação", icon: LayoutDashboard },
     { to: "/app/entregas", label: "Entregas", icon: Package },
     { to: "/app/entregas/nova", label: "Nova Entrega", icon: ClipboardList },
     { to: "/app/relatorios", label: "Relatórios", icon: FileText },
@@ -48,20 +48,16 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed lg:static inset-y-0 left-0 z-40 w-64 bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:translate-x-0",
+          "fixed lg:static inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="h-16 flex items-center gap-2 px-5 border-b border-sidebar-border">
-          <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center">
-            <Package className="w-5 h-5 text-sidebar-primary-foreground" />
-          </div>
-          <div>
-            <div className="font-semibold leading-tight">Protocolo Digital</div>
-            <div className="text-[11px] opacity-70">Gestão de Entregas</div>
-          </div>
+        <div className="border-b border-sidebar-border px-5 pb-5 pt-6">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sidebar-primary">PDE</div>
+          <div className="mt-2 font-serif text-[19px] font-medium leading-tight">Protocolo Digital<br />de Entrega</div>
+          <div className="mt-2 text-[11px] uppercase tracking-[0.14em] text-sidebar-foreground/55">Operação e rastreabilidade</div>
         </div>
-        <nav className="p-3 space-y-1">
+        <nav className="flex-1 space-y-0.5 px-3 py-4" aria-label="Navegação principal">
           {items.map((it) => {
             const active = pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to));
             const Icon = it.icon;
@@ -71,28 +67,28 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
                 to={it.to}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
+                  "relative flex min-h-10 items-center gap-3 rounded-[3px] px-3 py-2 text-sm transition-colors",
                   active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-sidebar-primary"
+                    : "text-sidebar-foreground/72 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground"
                 )}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="h-4 w-4 shrink-0 opacity-80" />
                 {it.label}
               </Link>
             );
           })}
         </nav>
-        <div className="absolute bottom-0 inset-x-0 p-3 border-t border-sidebar-border">
-          <div className="px-3 py-2 mb-2">
-            <div className="text-xs opacity-70">{roleLabel}</div>
-            <div className="text-sm truncate">{userEmail}</div>
+        <div className="border-t border-sidebar-border p-3">
+          <div className="px-3 py-2">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">{roleLabel}</div>
+            <div className="mt-0.5 truncate text-[13px] text-sidebar-foreground/90">{userEmail}</div>
           </div>
           <button
             onClick={signOut}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex min-h-10 w-full items-center gap-2 rounded-[3px] px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
-            <LogOut className="w-4 h-4" /> Sair
+            <LogOut className="h-4 w-4" /> Sair
           </button>
         </div>
       </aside>
@@ -100,9 +96,9 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
       {open && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b bg-card flex items-center gap-3 px-4 lg:px-6 sticky top-0 z-20">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4 lg:px-8">
           <button
-            className="lg:hidden p-2 rounded-md hover:bg-muted"
+            className="rounded-[3px] p-2 hover:bg-muted lg:hidden"
             onClick={() => setOpen(true)}
             aria-label="Menu"
           >
@@ -110,17 +106,23 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div className="flex-1" />
-          <div className="text-sm text-muted-foreground hidden sm:block">
-            {roleLabel}
+          <div className="min-w-0 flex-1">
+            <span className="micro-label lg:hidden">PDE</span>
+            <span className="hidden text-[13px] text-muted-foreground lg:block">
+              {items.find((it) => pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to)))?.label ?? "Operação"}
+            </span>
+          </div>
+          <div className="hidden text-right sm:block">
+            <div className="micro-label">{roleLabel}</div>
+            <div className="max-w-56 truncate text-xs text-muted-foreground">{userEmail}</div>
           </div>
         </header>
-        <main className={cn("flex-1 p-4 lg:p-6 overflow-x-hidden", role === "motorista" && "pb-24 lg:pb-6")}>{children}</main>
+        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 lg:px-8 lg:py-7", role === "motorista" && "pb-24 lg:pb-7")}>{children}</main>
       </div>
 
       {/* Bottom nav — motorista only on mobile */}
       {role === "motorista" && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur border-t lg:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card lg:hidden" aria-label="Navegação do motorista">
           <div className="grid grid-cols-3">
             {items.map((it) => {
               const active = pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to));
@@ -128,8 +130,8 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
               return (
                 <Link key={it.to} to={it.to}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-medium",
-                    active ? "text-primary" : "text-muted-foreground"
+                    "relative flex min-h-14 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium",
+                    active ? "text-foreground before:absolute before:inset-x-8 before:top-0 before:h-[2px] before:bg-bronze" : "text-muted-foreground"
                   )}>
                   <Icon className="w-5 h-5" />
                   {it.label}

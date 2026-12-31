@@ -15,19 +15,19 @@ import { Toaster } from "sonner";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+    <div className="flex min-h-screen items-center bg-background px-6">
+      <div className="mx-auto w-full max-w-md border-t-2 border-foreground pt-6">
+        <p className="micro-label">Erro 404</p>
+        <h1 className="mt-3 font-serif text-3xl font-medium text-foreground">Página não encontrada</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          O endereço acessado não existe ou foi movido.
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-10 items-center justify-center rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
           >
-            Go home
+            Voltar ao início
           </Link>
         </div>
       </div>
@@ -43,29 +43,30 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+    <div className="flex min-h-screen items-center bg-background px-6">
+      <div className="mx-auto w-full max-w-md border-t-2 border-destructive pt-6">
+        <p className="micro-label">Falha de carregamento</p>
+        <h1 className="mt-3 font-serif text-3xl font-medium text-foreground">
+          Esta página não carregou
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Ocorreu um erro interno. Tente novamente ou volte ao início.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap gap-2">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-10 items-center justify-center rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
           >
-            Try again
+            Tentar novamente
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-10 items-center justify-center rounded-[4px] border border-input bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
           >
-            Go home
+            Voltar ao início
           </a>
         </div>
       </div>
@@ -78,22 +79,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Protocolo Digital de Entregas — Gestão Logística" },
-      { name: "description", content: "Plataforma SaaS de protocolos digitais, rastreamento de entregas, gestão de motoristas e confirmação eletrônica pelo cliente." },
-      { property: "og:title", content: "Protocolo Digital de Entregas — Gestão Logística" },
-      { property: "og:description", content: "Plataforma SaaS de protocolos digitais, rastreamento de entregas, gestão de motoristas e confirmação eletrônica pelo cliente." },
+      { title: "Protocolo Digital de Entrega" },
+      { name: "description", content: "Sistema operacional de entregas: protocolo, assinatura, evidência fotográfica, GPS e confirmação do recebedor." },
+      { property: "og:title", content: "Protocolo Digital de Entrega" },
+      { property: "og:description", content: "Sistema operacional de entregas: protocolo, assinatura, evidência fotográfica, GPS e confirmação do recebedor." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Protocolo Digital de Entregas — Gestão Logística" },
-      { name: "twitter:description", content: "Plataforma SaaS de protocolos digitais, rastreamento de entregas, gestão de motoristas e confirmação eletrônica pelo cliente." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/65599406-d0f1-4f47-bd87-e9d3d9aa4ac4/id-preview-2e371f7f--57164ae1-65ce-46bd-97a9-b412df4e9e12.lovable.app-1784165432470.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/65599406-d0f1-4f47-bd87-e9d3d9aa4ac4/id-preview-2e371f7f--57164ae1-65ce-46bd-97a9-b412df4e9e12.lovable.app-1784165432470.png" },
+      { name: "twitter:title", content: "Protocolo Digital de Entrega" },
+      { name: "twitter:description", content: "Sistema operacional de entregas: protocolo, assinatura, evidência fotográfica, GPS e confirmação do recebedor." },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -105,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>
@@ -123,7 +122,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
-      <Toaster position="top-right" richColors />
+      <Toaster position="top-right" />
     </QueryClientProvider>
   );
 }

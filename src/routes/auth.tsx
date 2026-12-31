@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Package, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -37,80 +37,82 @@ function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-background">
-      <div className="hidden lg:flex flex-col justify-between bg-sidebar text-sidebar-foreground p-10">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-lg bg-sidebar-primary flex items-center justify-center">
-            <Package className="w-6 h-6 text-sidebar-primary-foreground" />
-          </div>
-          <div>
-            <div className="font-semibold text-lg leading-tight">Protocolo Digital</div>
-            <div className="text-xs opacity-70">Gestão de Entregas SaaS</div>
-          </div>
-        </div>
-        <div className="space-y-6">
-          <h1 className="text-4xl font-bold leading-tight">
-            Substitua o papel.<br />
-            <span className="text-sidebar-primary">Digitalize suas entregas.</span>
+    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(380px,5fr)_7fr]">
+      <aside className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
+        <div>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sidebar-primary">PDE</div>
+          <h1 className="mt-4 max-w-sm font-serif text-4xl font-medium leading-[1.08]">
+            Protocolo Digital de Entrega
           </h1>
-          <p className="opacity-80 max-w-md">
-            Protocolo eletrônico, assinatura digital, evidências fotográficas, rastreamento GPS
-            e confirmação segura pelo cliente — tudo em uma única plataforma.
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-sidebar-foreground/70">
+            Registro operacional de entregas, do despacho à confirmação do recebedor.
           </p>
         </div>
-        <div className="text-xs opacity-60">© Protocolo Digital de Entregas</div>
-      </div>
+        <dl className="border-t border-sidebar-border text-sm">
+          {[
+            ["Protocolo", "Identificação única por entrega"],
+            ["Assinatura", "Coleta no ato do recebimento"],
+            ["Evidência", "Foto e ocorrência registradas"],
+            ["GPS", "Posição no início e no fim da rota"],
+            ["Confirmação", "Validação pública por link ou QR"],
+          ].map(([term, desc]) => (
+            <div key={term} className="grid grid-cols-[110px_1fr] gap-4 border-b border-sidebar-border py-3">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/60">{term}</dt>
+              <dd className="text-sidebar-foreground/85">{desc}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="text-[11px] uppercase tracking-[0.14em] text-sidebar-foreground/45">Acesso interno · uso operacional</div>
+      </aside>
 
-      <div className="flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md">
-          <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <Package className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div>
-              <div className="font-semibold">Protocolo Digital</div>
-              <div className="text-xs text-muted-foreground">Gestão de Entregas</div>
-            </div>
+      <main className="flex items-center justify-center px-5 py-10 lg:px-12">
+        <div className="w-full max-w-[420px]">
+          <div className="mb-10 lg:hidden">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-bronze">PDE</div>
+            <div className="mt-2 font-serif text-2xl font-medium leading-tight">Protocolo Digital de Entrega</div>
           </div>
 
-          <h2 className="text-2xl font-bold text-foreground">Bem-vindo de volta</h2>
-          <p className="text-sm text-muted-foreground mt-1">Acesse sua conta para continuar</p>
+          <p className="micro-label">Identificação</p>
+          <h2 className="mt-2 font-serif text-3xl font-medium text-foreground">Acesso ao sistema</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Informe suas credenciais de operação.</p>
 
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <form onSubmit={submit} className="mt-8 space-y-5">
             <div>
-              <label className="text-sm font-medium text-foreground">E-mail</label>
+              <label htmlFor="auth-email" className="micro-label">E-mail</label>
               <input
-                type="email" required value={email}
+                id="auth-email"
+                type="email" required value={email} autoComplete="email"
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full h-11 px-3 rounded-md border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                className="mt-1.5 h-11 w-full rounded-[4px] border border-input bg-card px-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
                 placeholder="voce@empresa.com"
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-foreground">Senha</label>
+              <label htmlFor="auth-password" className="micro-label">Senha</label>
               <input
-                type="password" required minLength={6} value={password}
+                id="auth-password"
+                type="password" required minLength={6} value={password} autoComplete="current-password"
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full h-11 px-3 rounded-md border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                className="mt-1.5 h-11 w-full rounded-[4px] border border-input bg-card px-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
                 placeholder="••••••••"
               />
             </div>
             <button
               type="submit" disabled={loading}
-              className="w-full h-11 rounded-md bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-[4px] bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
             >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Entrar
             </button>
           </form>
 
-          <div className="mt-8 rounded-lg bg-muted p-4 text-xs text-muted-foreground">
-            <div className="font-medium text-foreground mb-1">Acesso restrito</div>
-            Este sistema é operado por convite. Novas contas de Loja ou Motorista são criadas pelo Administrador.
-            Se você precisa de acesso, entre em contato com o gestor da sua empresa.
+          <div className="mt-10 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
+            <span className="font-semibold uppercase tracking-[0.1em] text-foreground">Acesso restrito.</span>{" "}
+            Contas de loja e motorista são criadas pelo administrador. Para solicitar acesso,
+            procure o gestor da sua operação.
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

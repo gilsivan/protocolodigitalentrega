@@ -20,18 +20,16 @@ function SemAcesso() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6">
-      <div className="max-w-md text-center bg-card border rounded-xl p-8 shadow-sm">
-        <div className="mx-auto w-14 h-14 rounded-full bg-warning/20 flex items-center justify-center">
-          <AlertTriangle className="w-7 h-7 text-warning-foreground" />
-        </div>
-        <h1 className="text-xl font-semibold mt-4">Aguardando liberação</h1>
+      <div className="w-full max-w-md border-t-2 border-warning bg-card p-6">
+        <p className="micro-label flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-warning" /> Acesso pendente</p>
+        <h1 className="mt-3 font-serif text-2xl font-medium">Aguardando liberação</h1>
         <p className="text-sm text-muted-foreground mt-2">
           Sua conta foi criada, mas ainda não possui um perfil atribuído.
           Solicite ao administrador que atribua seu perfil (Loja, Motorista ou Administrador).
         </p>
         <button
           onClick={async () => { await supabase.auth.signOut(); router.navigate({ to: "/auth", replace: true }); }}
-          className="mt-6 h-10 px-4 rounded-md border hover:bg-muted text-sm"
+          className="mt-6 h-10 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60"
         >
           Sair
         </button>
