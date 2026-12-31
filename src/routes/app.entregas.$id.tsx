@@ -37,6 +37,7 @@ function EntregaDetalhe() {
   const { role, motoristaId } = useAuth();
   const qc = useQueryClient();
   const [receiver, setReceiver] = useState({ nome: "", documento: "", observacoes: "" });
+  const [acaoBusy, setAcaoBusy] = useState(false);
 
   const { data: entrega, isLoading } = useQuery({
     queryKey: ["entrega", id],
@@ -77,6 +78,7 @@ function EntregaDetalhe() {
   }
 
   async function iniciarRota() {
+    setAcaoBusy(true);
     const pos = await getPos();
     const now = new Date().toISOString();
     update.mutate({
@@ -86,11 +88,13 @@ function EntregaDetalhe() {
       lat_inicial: pos?.coords.latitude ?? null,
       lng_inicial: pos?.coords.longitude ?? null,
     });
-    toast.success("Rota iniciada");
+    toast.success(pos ? "Rota iniciada — GPS capturado" : "Rota iniciada — GPS indisponível");
+    setAcaoBusy(false);
   }
 
   async function concluirEntrega() {
     if (!receiver.nome) { toast.error("Informe o nome do recebedor"); return; }
+    setAcaoBusy(true);
     const pos = await getPos();
     const now = new Date().toISOString();
     const inicio = entrega?.data_inicio_rota ?? entrega?.rota_inicio_at;
@@ -109,7 +113,8 @@ function EntregaDetalhe() {
       lat_final: pos?.coords.latitude ?? null,
       lng_final: pos?.coords.longitude ?? null,
     });
-    toast.success("Entrega concluída");
+    toast.success(pos ? "Entrega concluída — GPS capturado" : "Entrega concluída — GPS indisponível");
+    setAcaoBusy(false);
   }
 
   if (isLoading) {
@@ -129,7 +134,7 @@ function EntregaDetalhe() {
 
   // Driver-optimized view
   if (isDriver) {
-    return <DriverView entrega={entrega} onIniciar={iniciarRota} onConcluir={concluirEntrega} receiver={receiver} setReceiver={setReceiver} pending={update.isPending} onBack={() => router.history.back()} />;
+    return <DriverView entrega={entrega} onIniciar={iniciarRota} onConcluir={concluirEntrega} receiver={receiver} setReceiver={setReceiver} pending={update.isPending || acaoBusy} onBack={() => router.history.back()} />;
   }
 
   return (
@@ -259,7 +264,10 @@ function DriverView({
   const canFinish = entrega.status === "em_rota";
   const done = ["entregue", "confirmada", "contestada"].includes(entrega.status);
 
-  const step = done ? 3 : canFinish ? 2 : 1;
+  // Fluxo do motorista: um botão grande por vez.
+  // Iniciar rota -> Cheguei -> Assinatura/Foto -> Concluir
+  const [etapa, setEtapa] = useState<"rota" | "assinatura" | "concluir">("rota");
+  const step = done ? 4 : canFinish ? (etapa === "rota" ? 2 : etapa === "assinatura" ? 3 : 4) : 1;
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-24">
@@ -278,15 +286,14 @@ function DriverView({
       {/* Stepper */}
       <div className="flex items-center gap-2">
         {[
-          { n: 1, label: "A caminho" },
-          { n: 2, label: "No local" },
-          { n: 3, label: "Entregue" },
-        ].map((s, i) => (
-          <div key={s.n} className="flex-1 flex items-center gap-2">
-            <div className={`flex-1 h-1.5 rounded-full ${step >= s.n ? "bg-primary" : "bg-muted"}`} />
-            {i === 2 && (
-              <div className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Passo {step}/3</div>
-            )}
+          { n: 1, label: "Iniciar" },
+          { n: 2, label: "Cheguei" },
+          { n: 3, label: "Assinatura" },
+          { n: 4, label: "Concluir" },
+        ].map((s) => (
+          <div key={s.n} className="flex-1">
+            <div className={`h-1.5 rounded-full ${step >= s.n ? "bg-primary" : "bg-muted"}`} />
+            <div className={`text-[11px] mt-1 ${step === s.n ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{s.label}</div>
           </div>
         ))}
       </div>
@@ -395,7 +402,7 @@ function DriverView({
       )}
 
       {/* Finish form */}
-      {canFinish && (
+      {canFinish && etapa === "assinatura" && (
         <div className="bg-card border rounded-2xl p-5 shadow-sm space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-success" /> Confirmar entrega
@@ -448,20 +455,52 @@ function DriverView({
         </div>
       )}
 
-      {canFinish && <ConfirmacaoEntrega entregaId={entrega.id} />}      {/* Sticky action bar */}
+      {canFinish && etapa === "assinatura" && <ConfirmacaoEntrega entregaId={entrega.id} />}
+
+      {/* Etapa concluir: resumo */}
+      {canFinish && etapa === "concluir" && (
+        <div className="bg-card border rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 className="font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-success" /> Pronto para concluir
+          </h2>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <Info label="Recebedor" value={receiver.nome} />
+            <Info label="Documento" value={receiver.documento} />
+            <Info label="Endereço" value={enderecoCompleto} className="col-span-2" />
+            {receiver.observacoes && <Info label="Observações" value={receiver.observacoes} className="col-span-2" />}
+          </dl>
+          <button type="button" onClick={() => setEtapa("assinatura")} className="text-sm text-primary hover:underline">
+            Voltar para assinatura/foto
+          </button>
+        </div>
+      )}      {/* Sticky action bar */}
       {(canStart || canFinish) && (
         <div className="fixed bottom-0 inset-x-0 z-30 bg-card/95 backdrop-blur border-t p-3 lg:sticky lg:rounded-2xl lg:border lg:shadow-lg">
           <div className="max-w-2xl mx-auto">
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
                 className="w-full h-14 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
-                <PlayCircle className="w-5 h-5" /> Iniciar rota
+                {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <PlayCircle className="w-5 h-5" />}
+                {pending ? "Capturando GPS..." : "Iniciar rota"}
               </button>
             )}
-            {canFinish && (
+            {canFinish && etapa === "rota" && (
+              <button onClick={() => setEtapa("assinatura")} disabled={pending}
+                className="w-full h-14 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                <MapPin className="w-5 h-5" /> Cheguei no local
+              </button>
+            )}
+            {canFinish && etapa === "assinatura" && (
+              <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome}
+                className="w-full h-14 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
+                <FileText className="w-5 h-5" /> {receiver.nome ? "Continuar para concluir" : "Informe o recebedor"}
+              </button>
+            )}
+            {canFinish && etapa === "concluir" && (
               <button onClick={onConcluir} disabled={pending || !receiver.nome}
                 className="w-full h-14 rounded-xl bg-success text-success-foreground text-base font-semibold hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-50">
-                <CheckCircle2 className="w-5 h-5" /> Concluir entrega
+                {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                {pending ? "Capturando GPS..." : "Concluir entrega"}
               </button>
             )}
           </div>
