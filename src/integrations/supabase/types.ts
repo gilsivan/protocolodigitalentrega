@@ -123,6 +123,9 @@ export type Database = {
           endereco: string
           entrega_observacoes: string | null
           entregue_at: string | null
+          gps_atualizado_em: string | null
+          gps_lat_atual: number | null
+          gps_lng_atual: number | null
           estado: string | null
           foto_fachada_url: string | null
           foto_recebedor_url: string | null
@@ -169,6 +172,9 @@ export type Database = {
           endereco: string
           entrega_observacoes?: string | null
           entregue_at?: string | null
+          gps_atualizado_em?: string | null
+          gps_lat_atual?: number | null
+          gps_lng_atual?: number | null
           estado?: string | null
           foto_fachada_url?: string | null
           foto_recebedor_url?: string | null
@@ -215,6 +221,9 @@ export type Database = {
           endereco?: string
           entrega_observacoes?: string | null
           entregue_at?: string | null
+          gps_atualizado_em?: string | null
+          gps_lat_atual?: number | null
+          gps_lng_atual?: number | null
           estado?: string | null
           foto_fachada_url?: string | null
           foto_recebedor_url?: string | null
@@ -540,10 +549,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirmar_protocolo_publico: { Args: { _token: string }; Returns: boolean }
+      contestar_protocolo_publico: {
+        Args: { _motivo: string; _token: string }
+        Returns: boolean
+      }
       current_loja_id: { Args: never; Returns: string }
       current_motorista_id: { Args: never; Returns: string }
       gen_protocolo: { Args: never; Returns: string }
       get_entrega_link: { Args: { _entrega_id: string }; Returns: string }
+      get_protocolo_publico: { Args: { _token: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
