@@ -9,7 +9,9 @@ import { MapaOperacao } from "@/components/mapa-operacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ENTREGAS_SELECT_MOTORISTA } from "@/lib/entrega-select";
+import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
+import { RotaMotorista } from "@/components/rota-motorista";
+import { ordenarPorRota } from "@/lib/rota";
 
 export const Route = createFileRoute("/app/")({
   component: Dashboard,
@@ -41,7 +43,7 @@ function Dashboard() {
     refetchInterval: (query) =>
       (query.state.data ?? []).some((e) => e.status === "em_rota") ? 15_000 : false,
     queryFn: async () => {
-      let q = supabase.from("entregas").select(ENTREGAS_SELECT_MOTORISTA).order("created_at", { ascending: false });
+      let q = supabase.from("entregas").select(ENTREGAS_SELECT_LISTA).order("created_at", { ascending: false });
       if (role === "motorista" && motoristaId) q = q.eq("motorista_id", motoristaId);
       const { data, error } = await q.limit(200);
       if (error) throw error;
@@ -101,6 +103,8 @@ function Dashboard() {
         <KPI label="Km registrados" value={kpis.km.toFixed(1)} loading={isLoading || authLoading} />
       </section>
 
+      {role === "motorista" && <RotaMotorista entregas={list} />}
+
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <MapaOperacao entregas={list} />
 
@@ -111,7 +115,7 @@ function Dashboard() {
           </div>
           <div className="max-h-[32rem] divide-y overflow-y-auto">
             {(isLoading || authLoading) && <CardSkeletonGrid count={4} />}
-            {!isLoading && !authLoading && list.slice(0, 8).map((e) => (
+            {!isLoading && !authLoading && (role === "motorista" ? ordenarPorRota(list) : list).slice(0, 8).map((e) => (
               <Link
                 key={e.id}
                 to="/app/entregas/$id"
@@ -122,7 +126,7 @@ function Dashboard() {
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
                     <div className="text-xs text-muted-foreground mt-0.5 truncate">
-                      Pedido {e.numero_pedido} • <span className="font-mono">{e.protocolo}</span>
+                      {e.ordem_rota ? `Parada ${e.ordem_rota} · ` : ""}Pedido {e.numero_pedido} • <span className="font-mono">{e.protocolo}</span>
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5 truncate">
                       {[e.endereco, e.cidade].filter(Boolean).join(", ") || "-"}

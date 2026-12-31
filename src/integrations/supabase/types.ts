@@ -142,6 +142,7 @@ export type Database = {
           motorista_id: string | null
           numero_pedido: string
           observacoes: string | null
+          ordem_rota: number | null
           produtos: string | null
           protocolo: string
           quantidade: number | null
@@ -192,6 +193,7 @@ export type Database = {
           motorista_id?: string | null
           numero_pedido?: string | null
           observacoes?: string | null
+          ordem_rota?: number | null
           produtos?: string | null
           protocolo?: string
           quantidade?: number | null
@@ -242,6 +244,7 @@ export type Database = {
           motorista_id?: string | null
           numero_pedido?: string
           observacoes?: string | null
+          ordem_rota?: number | null
           produtos?: string | null
           protocolo?: string
           quantidade?: number | null

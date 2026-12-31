@@ -13,7 +13,7 @@ import type { Database } from "@/integrations/supabase/types";
  * só infere o resultado de select literal.
  */
 const COLUNAS_BASE =
-  "id, protocolo, numero_pedido, cliente_nome, endereco, cidade, estado, cep, produtos, quantidade, observacoes, status, loja_id, motorista_id, created_by, created_at, updated_at, data_prevista, data_inicio_rota, data_fim_rota, rota_inicio_at, rota_fim_at, entregue_at, confirmado_at, contestado_at, contestacao_motivo, recebedor_nome, recebedor_documento, entrega_observacoes, tempo_conclusao_segundos, km_total, lat_inicial, lng_inicial, lat_final, lng_final, lat_entrega, lng_entrega, gps_lat_atual, gps_lng_atual, gps_atualizado_em, assinatura_url, foto_recebedor_url, foto_fachada_url, chave_nfe" as const;
+  "id, protocolo, numero_pedido, cliente_nome, endereco, cidade, estado, cep, produtos, quantidade, observacoes, ordem_rota, status, loja_id, motorista_id, created_by, created_at, updated_at, data_prevista, data_inicio_rota, data_fim_rota, rota_inicio_at, rota_fim_at, entregue_at, confirmado_at, contestado_at, contestacao_motivo, recebedor_nome, recebedor_documento, entrega_observacoes, tempo_conclusao_segundos, km_total, lat_inicial, lng_inicial, lat_final, lng_final, lat_entrega, lng_entrega, gps_lat_atual, gps_lng_atual, gps_atualizado_em, assinatura_url, foto_recebedor_url, foto_fachada_url, chave_nfe" as const;
 
 /** Motorista: sem telefone, e-mail nem documento do cliente. */
 export const ENTREGAS_SELECT_MOTORISTA = COLUNAS_BASE;

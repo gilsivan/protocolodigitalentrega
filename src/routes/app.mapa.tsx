@@ -24,7 +24,8 @@ function RotaAtiva() {
         .select("id")
         .eq("motorista_id", motoristaId!)
         .eq("status", "em_rota")
-        .order("data_inicio_rota", { ascending: false })
+        .order("ordem_rota", { ascending: true, nullsFirst: false })
+        .order("data_inicio_rota", { ascending: true })
         .limit(1)
         .maybeSingle();
       if (error) throw error;

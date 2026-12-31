@@ -58,6 +58,8 @@ function ProtocoloPublico() {
         gps_lng_atual: null,
         gps_atualizado_em: null,
         chave_nfe: null,
+        ordem_rota: null,
+        paradas_antes: 0,
       };
     },
   });
@@ -288,6 +290,8 @@ interface ProtocoloData {
   gps_lng_atual: number | null;
   gps_atualizado_em: string | null;
   chave_nfe: string | null;
+  ordem_rota: number | null;
+  paradas_antes: number;
 }
 
 /** Cliente vendo onde o motorista está, ao vivo, durante a rota dele. */
@@ -316,6 +320,9 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
             {entrega.motorista_nome ? `${entrega.motorista_nome} saiu com o seu pedido` : "Seu pedido saiu para entrega"}
             {entrega.data_inicio_rota &&
               ` às ${new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
+            {entrega.paradas_antes > 0
+              ? ` · antes de você, ${entrega.paradas_antes} ${entrega.paradas_antes === 1 ? "entrega" : "entregas"}`
+              : " · você é a próxima parada"}
             {consulta ? (
               <>
                 {" · posição "}

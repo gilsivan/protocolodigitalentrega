@@ -15,6 +15,7 @@ import { BotoesNotaFiscal, CampoChaveNfe, ResumoNotaFiscal } from "@/components/
 import { MapaEntrega } from "@/components/mapa-entrega";
 import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";
 import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type EntregaSemTelefone } from "@/lib/entrega-select";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
+import { posicaoNaRota, proximaDaRota } from "@/lib/rota";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -45,6 +46,19 @@ function EntregaDetalhe() {
         cliente_documento: ("cliente_documento" in data ? data.cliente_documento : null) as string | null,
         cliente_email: ("cliente_email" in data ? data.cliente_email : null) as string | null,
       };
+    },
+  });
+
+  const { data: rotaIrmaos } = useQuery({
+    queryKey: ["rota-irmaos", entrega?.motorista_id],
+    enabled: role === "motorista" && !!entrega?.motorista_id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("entregas")
+        .select("id, status, ordem_rota, created_at, cliente_nome, endereco, cidade")
+        .eq("motorista_id", entrega!.motorista_id!)
+        .in("status", ["em_rota", "pendente", "motorista_atribuido", "em_preparacao"]);
+      if (error) throw error;
+      return data ?? [];
     },
   });
 
@@ -123,7 +137,9 @@ function EntregaDetalhe() {
     const now = new Date().toISOString();
     const inicio = entrega?.data_inicio_rota ?? entrega?.rota_inicio_at;
     const tempo = inicio ? Math.max(0, Math.round((Date.now() - new Date(inicio).getTime()) / 1000)) : null;
-    update.mutate({
+    const proxima = proximaDaRota(rotaIrmaos ?? [], id);
+    try {
+      await update.mutateAsync({
       status: "entregue",
       entregue_at: now,
       rota_fim_at: now,
@@ -139,9 +155,16 @@ function EntregaDetalhe() {
       gps_lat_atual: pos?.coords.latitude ?? entrega?.gps_lat_atual ?? null,
       gps_lng_atual: pos?.coords.longitude ?? entrega?.gps_lng_atual ?? null,
       gps_atualizado_em: pos ? now : entrega?.gps_atualizado_em ?? null,
-    });
-    toast.success(pos ? "Entrega concluída. Comprovante enviado para a loja." : "Entrega concluída. GPS indisponível neste aparelho.");
+      });
+    } catch {
+      setAcaoBusy(false);
+      return;
+    }
+    toast.success(proxima ? "Entrega concluída. Abrindo a próxima parada." : pos ? "Entrega concluída. Comprovante enviado para a loja." : "Entrega concluída. GPS indisponível neste aparelho.");
     setAcaoBusy(false);
+    qc.invalidateQueries({ queryKey: ["rota-irmaos"] });
+    qc.invalidateQueries({ queryKey: ["entregas-dash"] });
+    if (proxima) router.navigate({ to: "/app/entregas/$id", params: { id: proxima.id } });
   }
 
   if (isLoading) {
@@ -161,7 +184,7 @@ function EntregaDetalhe() {
 
   // Driver-optimized view
   if (isDriver) {
-    return <DriverView entrega={entrega} onIniciar={iniciarRota} onConcluir={concluirEntrega} receiver={receiver} setReceiver={setReceiver} pending={update.isPending || acaoBusy} onBack={() => router.history.back()} />;
+    return <DriverView entrega={entrega} rotaInfo={posicaoNaRota(rotaIrmaos ?? [], id)} proximaNome={proximaDaRota(rotaIrmaos ?? [], id)?.cliente_nome ?? null} onIniciar={iniciarRota} onConcluir={concluirEntrega} receiver={receiver} setReceiver={setReceiver} pending={update.isPending || acaoBusy} onBack={() => router.history.back()} />;
   }
 
   const loja = (entrega as never as { lojas?: { nome_fantasia: string } }).lojas;
@@ -238,6 +261,7 @@ function EntregaDetalhe() {
                 </div>
               </>
             ) : <div className="text-sm text-muted-foreground">Não atribuído</div>}
+            {entrega.ordem_rota != null && <div className="mt-2 text-xs font-medium">Parada {entrega.ordem_rota} da rota do motorista</div>}
             {entrega.status === "em_rota" && <PosicaoAoVivo entrega={entrega} />}
           </div>
           {(role === "admin" || role === "loja") && (
@@ -277,6 +301,8 @@ type EntregaRow = EntregaSemTelefone;
 
 function DriverView({
   entrega,
+  rotaInfo,
+  proximaNome,
   onIniciar,
   onConcluir,
   receiver,
@@ -285,6 +311,8 @@ function DriverView({
   onBack,
 }: {
   entrega: EntregaRow;
+  rotaInfo: { parada: number; total: number; antes: number } | null;
+  proximaNome: string | null;
   onIniciar: () => void;
   onConcluir: () => void;
   receiver: { nome: string; documento: string; observacoes: string };
@@ -324,6 +352,16 @@ function DriverView({
         <BotaoImprimir className="h-9 px-3" />
         <StatusBadge status={entrega.status} />
       </div>
+
+      {rotaInfo && rotaInfo.total > 1 && (
+        <div className="border bg-card px-4 py-3 text-sm" role="status">
+          <strong>Parada {rotaInfo.parada} de {rotaInfo.total}</strong>
+          {rotaInfo.antes > 0
+            ? <span className="text-muted-foreground">. Antes desta, {rotaInfo.antes} {rotaInfo.antes === 1 ? "entrega" : "entregas"} na sua rota.</span>
+            : <span className="text-muted-foreground">. Esta é a próxima entrega da sua rota.</span>}
+          {proximaNome && <span className="text-muted-foreground"> Depois: {proximaNome}.</span>}
+        </div>
+      )}
 
       {/* Passos da entrega: onde estou, o que faço agora e o que vem depois */}
       {!done && entrega.status !== "cancelada" && (

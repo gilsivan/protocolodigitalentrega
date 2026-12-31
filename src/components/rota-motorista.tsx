@@ -1,0 +1,167 @@
+import { Link, useRouter } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { IconRota } from "@/components/icones";
+import { StatusBadge } from "@/components/status-badge";
+import { STATUS_ANTES_DA_ROTA, atribuirOrdens, moverNaRota, ordenarPorRota } from "@/lib/rota";
+
+export interface EntregaPlano {
+  id: string;
+  cliente_nome: string;
+  endereco: string;
+  cidade: string | null;
+  numero_pedido: string;
+  protocolo: string;
+  status: string;
+  ordem_rota: number | null;
+  created_at: string;
+  lojas?: { nome_fantasia: string } | null;
+}
+
+/**
+ * Montagem da rota do motorista. Ele pega entregas de uma ou de varias
+ * lojas, coloca na ordem que quer entregar e inicia tudo de uma vez.
+ * A ordem fica gravada em ordem_rota e vale para loja, admin e cliente.
+ */
+export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const relevantes = useMemo(
+    () => entregas.filter((e) => e.status === "em_rota" || (STATUS_ANTES_DA_ROTA as readonly string[]).includes(e.status)),
+    [entregas],
+  );
+  const assinatura = relevantes.map((e) => `${e.id}:${e.status}:${e.ordem_rota ?? ""}`).join("|");
+  const [ordem, setOrdem] = useState<EntregaPlano[]>(() => atribuirOrdens(ordenarPorRota(relevantes)));
+  const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
+  const [iniciando, setIniciando] = useState(false);
+
+  useEffect(() => {
+    const lista = atribuirOrdens(ordenarPorRota(relevantes));
+    setOrdem(lista);
+    setSelecionadas(new Set(lista.filter((e) => e.status !== "em_rota").map((e) => e.id)));
+    // assinatura resume id, status e ordem vindos do servidor
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assinatura]);
+
+  const salvarOrdem = useMutation({
+    mutationFn: async (lista: EntregaPlano[]) => {
+      for (const e of lista) {
+        const { error } = await supabase.from("entregas").update({ ordem_rota: e.ordem_rota }).eq("id", e.id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["entregas-dash"] }),
+    onError: (e: Error) => toast.error(`Não foi possível salvar a ordem. ${e.message}`),
+  });
+
+  if (relevantes.length === 0) return null;
+  const emRota = ordem.filter((e) => e.status === "em_rota");
+  const aguardando = ordem.filter((e) => e.status !== "em_rota");
+  const escolhidas = ordem.filter((e) => e.status !== "em_rota" && selecionadas.has(e.id));
+  const proxima = emRota[0] ?? escolhidas[0] ?? null;
+
+  function mover(id: string, direcao: -1 | 1) {
+    const nova = moverNaRota(ordem, id, direcao);
+    setOrdem(nova);
+    salvarOrdem.mutate(nova);
+  }
+
+  async function iniciarRota() {
+    if (escolhidas.length === 0) return;
+    setIniciando(true);
+    const pos = await new Promise<GeolocationPosition | null>((res) => {
+      if (!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition((p) => res(p), () => res(null), { enableHighAccuracy: true, timeout: 8000 });
+    });
+    const agora = new Date().toISOString();
+    let ok = 0;
+    for (const e of escolhidas) {
+      const { error } = await supabase.from("entregas").update({
+        status: "em_rota",
+        ordem_rota: e.ordem_rota,
+        rota_inicio_at: agora,
+        data_inicio_rota: agora,
+        lat_inicial: pos?.coords.latitude ?? null,
+        lng_inicial: pos?.coords.longitude ?? null,
+        gps_lat_atual: pos?.coords.latitude ?? null,
+        gps_lng_atual: pos?.coords.longitude ?? null,
+        gps_atualizado_em: pos ? agora : null,
+      }).eq("id", e.id);
+      if (!error) ok += 1;
+    }
+    setIniciando(false);
+    await qc.invalidateQueries({ queryKey: ["entregas-dash"] });
+    if (ok === 0) { toast.error("Não foi possível iniciar a rota. Tente de novo."); return; }
+    toast.success(ok === 1 ? "Rota iniciada com 1 entrega." : `Rota iniciada com ${ok} entregas.`);
+    const primeira = emRota[0] ?? escolhidas[0];
+    if (primeira) router.navigate({ to: "/app/entregas/$id", params: { id: primeira.id } });
+  }
+
+  return (
+    <section className="painel overflow-hidden" aria-label="Minha rota">
+      <div className="border-b px-4 py-4 sm:px-5">
+        <p className="micro-label flex items-center gap-2"><IconRota className="h-4 w-4 text-bronze" /> Minha rota</p>
+        <h2 className="mt-1 font-serif text-[24px] font-medium leading-tight">
+          {emRota.length > 0 ? `Rota em andamento com ${emRota.length} ${emRota.length === 1 ? "entrega" : "entregas"}` : "Monte a ordem das entregas"}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Use as setas para dizer qual entrega vai primeiro. Pode misturar lojas na mesma rota.
+        </p>
+      </div>
+      <ol className="divide-y">
+        {ordem.map((e, i) => {
+          const ativa = e.status === "em_rota";
+          return (
+            <li key={e.id} className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold tabular-nums text-primary-foreground">{i + 1}</span>
+              {!ativa && (
+                <input
+                  type="checkbox"
+                  aria-label={`Incluir ${e.cliente_nome} nesta rota`}
+                  checked={selecionadas.has(e.id)}
+                  onChange={(ev) => setSelecionadas((s) => { const n = new Set(s); if (ev.target.checked) n.add(e.id); else n.delete(e.id); return n; })}
+                  className="h-5 w-5 shrink-0 accent-[#6f5836]"
+                />
+              )}
+              <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <strong className="truncate text-sm">{e.cliente_nome}</strong>
+                  {proxima?.id === e.id && <span className="rounded-full bg-bronze/15 px-2 py-0.5 text-[11px] font-semibold text-bronze">Próxima parada</span>}
+                  <StatusBadge status={e.status} />
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                  {e.lojas?.nome_fantasia ? `${e.lojas.nome_fantasia} · ` : ""}Pedido {e.numero_pedido} · {[e.endereco, e.cidade].filter(Boolean).join(", ")}
+                </span>
+              </Link>
+              <span className="flex shrink-0 flex-col gap-1">
+                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-9 w-10 items-center justify-center campo disabled:opacity-35"><ArrowUp className="h-4 w-4" /></button>
+                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-9 w-10 items-center justify-center campo disabled:opacity-35"><ArrowDown className="h-4 w-4" /></button>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-col gap-2 border-t px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+        <p className="flex-1 text-sm text-muted-foreground" role="status">
+          {aguardando.length === 0
+            ? "Todas as entregas desta rota já saíram."
+            : escolhidas.length === 0
+              ? "Marque pelo menos uma entrega para iniciar."
+              : `${escolhidas.length} ${escolhidas.length === 1 ? "entrega marcada" : "entregas marcadas"} para sair agora.`}
+        </p>
+        {proxima && emRota.length > 0 && (
+          <Link to="/app/entregas/$id" params={{ id: proxima.id }} className="flex h-12 items-center justify-center rounded-[11px] border px-5 font-semibold hover:bg-muted/60">Abrir próxima parada</Link>
+        )}
+        {aguardando.length > 0 && (
+          <button type="button" disabled={iniciando || escolhidas.length === 0} onClick={iniciarRota} className="flex h-12 items-center justify-center gap-2 rounded-[11px] bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
+            {iniciando ? <Loader2 className="h-5 w-5 animate-spin" /> : <IconRota className="h-5 w-5" />}
+            {iniciando ? "Iniciando..." : escolhidas.length > 1 ? `Iniciar rota com ${escolhidas.length} entregas` : "Iniciar rota"}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

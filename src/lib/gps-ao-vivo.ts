@@ -77,14 +77,20 @@ export function useGpsAoVivo(entregaId: string, ativo: boolean): GpsAoVivo {
       gravando.current = true;
       const agora = new Date();
       // Posição atual (lida por Operação/Mapa/link do cliente).
-      const { error } = await supabase
-        .from("entregas")
-        .update({
-          gps_lat_atual: lat,
-          gps_lng_atual: lng,
-          gps_atualizado_em: agora.toISOString(),
-        })
-        .eq("id", entregaId);
+      // Numa rota com varias entregas, todas as entregas em rota do
+      // mesmo motorista recebem a mesma posicao: cada cliente acompanha
+      // a sua, sem ver dados das outras.
+      const { data: atual } = await supabase
+        .from("entregas").select("motorista_id").eq("id", entregaId).maybeSingle();
+      let q = supabase.from("entregas").update({
+        gps_lat_atual: lat,
+        gps_lng_atual: lng,
+        gps_atualizado_em: agora.toISOString(),
+      });
+      q = atual?.motorista_id
+        ? q.eq("motorista_id", atual.motorista_id).eq("status", "em_rota")
+        : q.eq("id", entregaId);
+      const { error } = await q;
       gravando.current = false;
       if (cancelado) return;
       if (error) {
