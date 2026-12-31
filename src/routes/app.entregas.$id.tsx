@@ -21,6 +21,8 @@ import {
   User,
   FileText,
   Clock,
+  Check,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
@@ -208,6 +210,8 @@ function EntregaDetalhe() {
               </dl>
             </div>
           )}
+
+          <EvidenciasEGps entrega={entrega} />
         </div>
 
         <aside className="space-y-5">
@@ -229,20 +233,7 @@ function EntregaDetalhe() {
             ) : <div className="text-sm text-muted-foreground">Não atribuído</div>}
             {entrega.status === "em_rota" && <PosicaoAoVivo entrega={entrega} />}
           </div>
-          <div className="bg-card border rounded-md p-5">
-            <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
-            <p className="text-xs text-muted-foreground mb-2">Envie este link para o cliente confirmar o recebimento:</p>
-            <div className="flex gap-2">
-              <input readOnly value={publicLink} className="flex-1 h-9 px-2 rounded border bg-muted text-xs font-mono" />
-              <button
-                onClick={() => { if (publicLink) { navigator.clipboard.writeText(publicLink); toast.success("Copiado"); } }}
-                className="h-9 w-9 flex items-center justify-center rounded border hover:bg-muted"
-                disabled={!publicLink}
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          <EnviarLinkCliente entrega={entrega} lojaNome={loja?.nome_fantasia} publicLink={publicLink} />
 
           {entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
             <button
@@ -561,6 +552,199 @@ function DriverView({
     </div>
     <ComprovanteImpressao entrega={entrega} />
     </>
+  );
+}
+
+/**
+ * Evidências e pontos de GPS no detalhe (admin/loja): assinatura e foto
+ * registradas pelo motorista, ocorrências e os pontos de início, posição
+ * atual em rota e entrega — sem precisar imprimir para ver.
+ */
+function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
+  const { data: evidencias } = useQuery({
+    queryKey: ["evidencias", e.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("evidencias")
+        .select("tipo, url, created_at")
+        .eq("entrega_id", e.id)
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+  const { data: ocorrencias } = useQuery({
+    queryKey: ["ocorrencias", e.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("ocorrencias")
+        .select("numero, motivo, observacoes, status, created_at")
+        .eq("entrega_id", e.id)
+        .order("created_at", { ascending: true });
+      return data ?? [];
+    },
+  });
+
+  const assinatura = evidencias?.find((v) => v.tipo === "assinatura")?.url ?? e.assinatura_url;
+  const foto = evidencias?.find((v) => v.tipo === "foto")?.url ?? e.foto_recebedor_url ?? e.foto_fachada_url;
+
+  const pontos = [
+    { rotulo: "Início da rota", lat: e.lat_inicial, lng: e.lng_inicial, quando: e.data_inicio_rota ?? e.rota_inicio_at },
+    ...(e.status === "em_rota"
+      ? [{ rotulo: "Posição atual do motorista", lat: e.gps_lat_atual, lng: e.gps_lng_atual, quando: e.gps_atualizado_em }]
+      : []),
+    { rotulo: "Entrega", lat: e.lat_entrega ?? e.lat_final, lng: e.lng_entrega ?? e.lng_final, quando: e.entregue_at },
+  ].filter((pt) => pt.lat != null && pt.lng != null);
+  const foco = pontos[pontos.length - 1];
+  const r4 = (n: number) => Math.round(n * 10000) / 10000;
+  const mapaSrc = foco
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${r4(Number(foco.lng) - 0.015)},${r4(Number(foco.lat) - 0.015)},${r4(Number(foco.lng) + 0.015)},${r4(Number(foco.lat) + 0.015)}&layer=mapnik&marker=${r4(Number(foco.lat))},${r4(Number(foco.lng))}`
+    : null;
+
+  return (
+    <div className="bg-card border rounded-md p-5">
+      <h2 className="font-semibold mb-4">Evidências e GPS</h2>
+
+      {assinatura || foto ? (
+        <div className="flex flex-wrap gap-5">
+          {assinatura && (
+            <figure>
+              <img src={assinatura} alt="Assinatura do recebedor" className="h-28 w-72 max-w-full rounded-[4px] border bg-white object-contain" />
+              <figcaption className="mt-1 text-xs text-muted-foreground">Assinatura do recebedor</figcaption>
+            </figure>
+          )}
+          {foto && (
+            <figure>
+              <img src={foto} alt="Foto de evidência da entrega" className="h-40 w-56 max-w-full rounded-[4px] border object-cover" />
+              <figcaption className="mt-1 text-xs text-muted-foreground">Foto de evidência</figcaption>
+            </figure>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Assinatura e foto ainda não registradas — aparecem aqui quando o motorista concluir a entrega.
+        </p>
+      )}
+
+      <div className="mt-5 border-t pt-4">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" /> Pontos de GPS</h3>
+        {pontos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhum ponto de GPS registrado ainda.</p>
+        ) : (
+          <>
+            <ul className="space-y-2 text-sm">
+              {pontos.map((pt) => (
+                <li key={pt.rotulo} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <span className="font-medium">{pt.rotulo}</span>
+                  <span className="tabular-nums text-muted-foreground">{Number(pt.lat).toFixed(5)}, {Number(pt.lng).toFixed(5)}</span>
+                  {pt.quando && <span className="tabular-nums text-xs text-muted-foreground">{new Date(pt.quando).toLocaleString("pt-BR")}</span>}
+                  <a
+                    href={`https://www.google.com/maps?q=${pt.lat},${pt.lng}`}
+                    target="_blank" rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium underline decoration-bronze underline-offset-4 hover:decoration-2"
+                  >
+                    ver no mapa <ExternalLink className="h-3 w-3" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {mapaSrc && (
+              <iframe title={`Mapa — ${foco.rotulo}`} src={mapaSrc} className="mt-3 h-64 w-full rounded-[4px] border" loading="lazy" />
+            )}
+          </>
+        )}
+      </div>
+
+      {ocorrencias && ocorrencias.length > 0 && (
+        <div className="mt-5 border-t pt-4">
+          <h3 className="mb-3 text-sm font-semibold">Ocorrências</h3>
+          <ul className="space-y-2 text-sm">
+            {ocorrencias.map((o) => (
+              <li key={o.numero}>
+                <span className="font-medium">{o.numero}</span>
+                <span className="tabular-nums text-xs text-muted-foreground"> · {new Date(o.created_at).toLocaleString("pt-BR")}</span>
+                <span className="block text-muted-foreground">{[o.motivo, o.observacoes].filter(Boolean).join(" — ")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Como o cliente recebe o link: a loja/admin envia pelo WhatsApp com
+ * mensagem pronta (nada é enviado automaticamente — a pessoa confirma
+ * no WhatsApp) ou copia o link para mandar por onde quiser.
+ */
+function EnviarLinkCliente({ entrega: e, lojaNome, publicLink }: { entrega: EntregaRow; lojaNome?: string | null; publicLink: string }) {
+  const [copiado, setCopiado] = useState(false);
+  const digitos = (e.cliente_telefone ?? "").replace(/\D/g, "");
+  const numeroWa = digitos.length >= 12 && digitos.startsWith("55") ? digitos : digitos.length >= 10 ? `55${digitos}` : "";
+  const primeiroNome = e.cliente_nome?.trim().split(/\s+/)[0];
+  const situacao =
+    e.status === "em_rota"
+      ? "O motorista já saiu e está a caminho. Você pode acompanhar a posição dele ao vivo neste link:"
+      : ["entregue", "confirmada", "contestada"].includes(e.status)
+        ? "Sua entrega foi concluída. Você pode ver os detalhes e confirmar o recebimento neste link:"
+        : "Você pode acompanhar sua entrega e, quando o motorista sair, ver a posição dele ao vivo neste link:";
+  const mensagem = [
+    `Olá${primeiroNome ? `, ${primeiroNome}` : ""}!${lojaNome ? ` Aqui é da ${lojaNome}.` : ""}`,
+    `Sobre a sua entrega ${e.protocolo} (pedido ${e.numero_pedido}):`,
+    situacao,
+    publicLink,
+  ].join("\n");
+  const waUrl = numeroWa && publicLink ? `https://wa.me/${numeroWa}?text=${encodeURIComponent(mensagem)}` : "";
+
+  async function copiar() {
+    if (!publicLink) return;
+    try {
+      await navigator.clipboard.writeText(publicLink);
+      setCopiado(true);
+      toast.success("Link copiado");
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      toast.error("Não foi possível copiar — selecione o link e copie manualmente.");
+    }
+  }
+
+  return (
+    <div className="bg-card border rounded-md p-5">
+      <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
+      <p className="text-xs text-muted-foreground mb-3">
+        É por este link que o cliente acompanha o motorista ao vivo e confirma o recebimento.
+        Envie pelo WhatsApp com a mensagem pronta ou copie e mande por onde preferir.
+      </p>
+      <div className="flex gap-2">
+        <input readOnly value={publicLink} placeholder="Gerando link…" className="flex-1 min-w-0 h-9 px-2 rounded border bg-muted text-xs font-mono" />
+        <button
+          type="button" onClick={copiar} disabled={!publicLink}
+          aria-label="Copiar link do cliente"
+          className="h-9 w-9 shrink-0 flex items-center justify-center rounded border hover:bg-muted disabled:opacity-50"
+        >
+          {copiado ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
+        </button>
+      </div>
+      {waUrl ? (
+        <a
+          href={waUrl} target="_blank" rel="noreferrer"
+          className="mt-3 flex h-11 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        >
+          <MessageCircle className="h-4 w-4" /> Enviar link ao cliente
+        </a>
+      ) : (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {publicLink
+            ? "Sem telefone do cliente cadastrado — copie o link acima e envie manualmente."
+            : "Link ainda não disponível para esta entrega."}
+        </p>
+      )}
+      {waUrl && (
+        <button type="button" onClick={copiar} className="mt-2 w-full text-center text-xs font-medium text-muted-foreground underline decoration-bronze underline-offset-4 hover:text-foreground">
+          {copiado ? "Link copiado" : "Copiar link"}
+        </button>
+      )}
+    </div>
   );
 }
 
