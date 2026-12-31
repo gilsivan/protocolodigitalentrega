@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { IconLocal, IconRota } from "@/components/icones";
+import { chaveMapa, montarSrcMapa } from "@/lib/mapa-src";
 
 /**
  * Mapa único do PDE: Google Maps embutido, mesma apresentação em
@@ -34,6 +35,7 @@ export function MapaEntrega({
   rotuloDestino = "Destino",
   cabecalho,
   rodape,
+  identidade,
   vazioTitulo = "Nenhuma rota ativa",
   vazioTexto = "Quando um motorista iniciar uma rota, a posição aparece aqui.",
   className = "",
@@ -51,22 +53,18 @@ export function MapaEntrega({
   rotuloDestino?: string;
   cabecalho?: ReactNode;
   rodape?: ReactNode;
+  /** Id da entrega exibida: trocar remonta o iframe e carrega a rota nova. */
+  identidade?: string | null;
   vazioTitulo?: string;
   vazioTexto?: string;
   className?: string;
 }) {
   const temPonto = Boolean(origem || destino || consulta);
 
-  const src =
-    origem && destino
-      ? `https://www.google.com/maps?saddr=${encodeURIComponent(origem)}&daddr=${encodeURIComponent(destino)}&output=embed`
-      : destino
-        ? `https://www.google.com/maps?q=${encodeURIComponent(destino)}&output=embed`
-        : origem
-          ? `https://www.google.com/maps?q=${encodeURIComponent(origem)}&output=embed`
-          : consulta
-            ? `https://www.google.com/maps?q=${encodeURIComponent(consulta)}&output=embed`
-            : null;
+  const src = montarSrcMapa({ origem, destino, consulta });
+  // Key nova a cada rota selecionada: sem isso o iframe reaproveitado
+  // podia seguir mostrando a rota anterior ao trocar no seletor.
+  const chaveIframe = chaveMapa(identidade, { origem, destino, consulta });
 
   const legenda =
     origem && destino ? (
@@ -112,10 +110,11 @@ export function MapaEntrega({
         </div>
       ) : (
         <iframe
+          key={chaveIframe}
           title={titulo}
           src={src}
           className="h-64 w-full min-w-0 max-w-full shrink-0 border-0"
-          loading="lazy"
+          loading="eager"
           referrerPolicy="no-referrer-when-downgrade"
         />
       )}

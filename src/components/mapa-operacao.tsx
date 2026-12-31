@@ -73,7 +73,7 @@ export function MapaOperacao({
   const seletor =
     emRota.length > 0 ? (
       <div
-        className="flex gap-2 overflow-x-auto border-b px-4 py-3"
+        className="flex flex-wrap gap-2 border-b px-4 py-3"
         role="group"
         aria-label="Escolher rota exibida no mapa"
       >
@@ -86,7 +86,7 @@ export function MapaOperacao({
               type="button"
               aria-pressed={ativa}
               onClick={() => setSelecionadaId(e.id)}
-              className={`min-h-11 max-w-60 shrink-0 rounded-[11px] border px-3 py-2 text-left transition-colors ${
+              className={`min-h-11 min-w-40 flex-1 basis-40 rounded-[11px] border px-3 py-2 text-left transition-colors sm:max-w-64 ${
                 ativa
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card hover:bg-muted/50"
@@ -97,18 +97,18 @@ export function MapaOperacao({
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${antiga ? "bg-warning" : "bg-success"}`}
                 />
-                <span className="truncate">{rotuloDe(e, i)}</span>
+                <span className="truncate">
+                  {[e.cliente_nome, e.numero_pedido ? `Pedido ${e.numero_pedido}` : null]
+                    .filter(Boolean)
+                    .join(" · ") || rotuloDe(e, i)}
+                </span>
               </span>
               <span
                 className={`mt-0.5 block truncate text-[11px] leading-tight tabular-nums ${
                   ativa ? "text-primary-foreground/80" : "text-muted-foreground"
                 }`}
               >
-                {[
-                  mostrarLoja ? e.lojas?.nome_fantasia : null,
-                  e.cliente_nome,
-                  e.numero_pedido ? `Pedido ${e.numero_pedido}` : null,
-                ]
+                {[rotuloDe(e, i), mostrarLoja ? e.lojas?.nome_fantasia : null, e.endereco]
                   .filter(Boolean)
                   .join(" · ") || "Entrega em rota"}
               </span>
@@ -135,6 +135,7 @@ export function MapaOperacao({
 
   return (
     <MapaEntrega
+      identidade={selecionada?.id ?? focoSemRota?.id ?? null}
       titulo="Mapa da operação"
       consulta={consulta}
       rotuloConsulta="Último ponto registrado"
@@ -159,6 +160,17 @@ export function MapaOperacao({
             </span>
           </div>
           {seletor}
+          {emRota.length > 1 && selecionada && (
+            <p className="border-b bg-muted/40 px-4 py-2 text-xs tabular-nums text-muted-foreground" aria-live="polite">
+              Mostrando agora:{" "}
+              <span className="font-medium text-foreground">
+                {[selecionada.cliente_nome, selecionada.numero_pedido ? `Pedido ${selecionada.numero_pedido}` : null]
+                  .filter(Boolean)
+                  .join(" · ") || "entrega em rota"}
+              </span>
+              {destino ? ` · destino ${destino}` : ""}
+            </p>
+          )}
         </>
       }
       rodape={
