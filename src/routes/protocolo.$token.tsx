@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CheckCircle2, AlertTriangle, Loader2, MapPin, Calendar } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Loader2, MapPin, Calendar, Truck } from "lucide-react";
+import { useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { StatusBadge } from "@/components/status-badge";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,24 +26,51 @@ function ProtocoloPublico() {
 
   const { data: entrega, isLoading } = useQuery({
     queryKey: ["protocolo", token],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    // Cliente acompanha ao vivo: atualiza sozinho enquanto a entrega não
+    // resolve (saída do motorista, posição em rota, entrega concluída).
+    refetchInterval: (query) => {
+      const st = query.state.data?.status;
+      if (st === "em_rota") return 10_000;
+      if (st === "confirmada" || st === "contestada" || st === "cancelada") return false;
+      return 15_000;
+    },
+    queryFn: async (): Promise<ProtocoloData | null> => {
+      const { data, error } = await supabase.rpc("get_protocolo_publico", { _token: token });
+      if (!error) return (data as ProtocoloData | null) ?? null;
+      // Fallback se a migration do GPS ainda não foi aplicada: leitura
+      // direta antiga (sem posição ao vivo), para o link não quebrar.
+      const legado = await supabase
         .from("entregas")
         .select("id, protocolo, numero_pedido, cliente_nome, endereco, cidade, estado, produtos, quantidade, status, entregue_at, recebedor_nome, contestado_at, contestacao_motivo, data_prevista, lojas(nome_fantasia)")
         .eq("token_publico", token).maybeSingle();
-      if (error) throw error;
-      return data;
+      if (legado.error) throw legado.error;
+      if (!legado.data) return null;
+      const { lojas, ...resto } = legado.data as never as Record<string, unknown> & { lojas?: { nome_fantasia: string } };
+      return {
+        ...(resto as unknown as ProtocoloData),
+        loja_nome: lojas?.nome_fantasia ?? null,
+        motorista_nome: null,
+        data_inicio_rota: null,
+        gps_lat_atual: null,
+        gps_lng_atual: null,
+        gps_atualizado_em: null,
+      };
     },
   });
 
   const confirmar = useMutation({
     mutationFn: async () => {
       if (!entrega) return;
-      const { error } = await supabase.from("entregas").update({
+      const { data, error } = await supabase.rpc("confirmar_protocolo_publico", { _token: token });
+      if (!error) {
+        if (!data) throw new Error("Esta entrega não está aguardando confirmação.");
+        return;
+      }
+      const legado = await supabase.from("entregas").update({
         status: "confirmada",
         confirmado_at: new Date().toISOString(),
       }).eq("id", entrega.id);
-      if (error) throw error;
+      if (legado.error) throw legado.error;
     },
     onSuccess: () => { toast.success("Recebimento confirmado."); qc.invalidateQueries({ queryKey: ["protocolo", token] }); },
     onError: (e: Error) => toast.error(e.message),
@@ -52,12 +80,17 @@ function ProtocoloPublico() {
     mutationFn: async () => {
       if (!entrega) return;
       if (!motivo.trim()) throw new Error("Descreva o motivo da contestação");
-      const { error } = await supabase.from("entregas").update({
+      const { data, error } = await supabase.rpc("contestar_protocolo_publico", { _token: token, _motivo: motivo });
+      if (!error) {
+        if (!data) throw new Error("Esta entrega não está aguardando confirmação.");
+        return;
+      }
+      const legado = await supabase.from("entregas").update({
         status: "contestada",
         contestado_at: new Date().toISOString(),
         contestacao_motivo: motivo,
       }).eq("id", entrega.id);
-      if (error) throw error;
+      if (legado.error) throw legado.error;
     },
     onSuccess: () => { toast.success("Contestação registrada"); setContestOpen(false); qc.invalidateQueries({ queryKey: ["protocolo", token] }); },
     onError: (e: Error) => toast.error(e.message),
@@ -88,7 +121,7 @@ function ProtocoloPublico() {
         <header className="border-b-2 border-foreground pb-5">
           <p className="micro-label">PDE · Protocolo Digital de Entrega</p>
           <h1 className="mt-2 font-serif text-[32px] font-medium leading-tight">Confirmação de recebimento</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Loja {(entrega as never as { lojas?: { nome_fantasia: string } }).lojas?.nome_fantasia}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Loja {entrega.loja_nome ?? "—"}</p>
         </header>
 
         <section className="space-y-4 rounded-md border bg-card p-5 md:p-6" aria-label="Dados da entrega">
@@ -134,6 +167,8 @@ function ProtocoloPublico() {
           </dl>
         </section>
 
+        {entrega.status === "em_rota" && <MotoristaACaminho entrega={entrega} />}
+
         {alreadyResolved && (
           <div className={`rounded-md border border-l-2 bg-card p-5 ${entrega.status === "confirmada" ? "border-l-success" : "border-l-warning"}`}>
             <h2 className="font-semibold flex items-center gap-2">
@@ -167,7 +202,11 @@ function ProtocoloPublico() {
 
         {!canConfirm && !alreadyResolved && (
           <div className="rounded-md border bg-card p-6 text-center">
-            <p className="text-sm text-muted-foreground">Aguardando finalização da entrega pelo motorista. Você poderá confirmar aqui assim que o pedido for entregue.</p>
+            <p className="text-sm text-muted-foreground">
+              {entrega.status === "cancelada"
+                ? "Esta entrega foi cancelada pela loja."
+                : "Aguardando a saída do motorista. Assim que ele iniciar a rota, você acompanha a posição dele aqui, ao vivo."}
+            </p>
           </div>
         )}
 
@@ -201,5 +240,79 @@ function ProtocoloPublico() {
         </footer>
       </div>
     </div>
+  );
+}
+
+interface ProtocoloData {
+  id: string;
+  protocolo: string;
+  numero_pedido: string;
+  cliente_nome: string;
+  endereco: string;
+  cidade: string | null;
+  estado: string | null;
+  produtos: string | null;
+  quantidade: number | null;
+  status: string;
+  entregue_at: string | null;
+  recebedor_nome: string | null;
+  contestado_at: string | null;
+  contestacao_motivo: string | null;
+  data_prevista: string | null;
+  data_inicio_rota: string | null;
+  loja_nome: string | null;
+  motorista_nome: string | null;
+  gps_lat_atual: number | null;
+  gps_lng_atual: number | null;
+  gps_atualizado_em: string | null;
+}
+
+/** Cliente vendo onde o motorista está, ao vivo, durante a rota dele. */
+function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
+  const agora = useAgora(true);
+  const lat = entrega.gps_lat_atual != null ? Number(entrega.gps_lat_atual) : null;
+  const lng = entrega.gps_lng_atual != null ? Number(entrega.gps_lng_atual) : null;
+  const ha = formatHa(entrega.gps_atualizado_em, agora);
+  const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
+  const mapaSrc =
+    lat != null && lng != null
+      ? `https://www.openstreetmap.org/export/embed.html?bbox=${r4(lng - 0.015)},${r4(lat - 0.015)},${r4(lng + 0.015)},${r4(lat + 0.015)}&layer=mapnik&marker=${r4(lat)},${r4(lng)}`
+      : null;
+
+  return (
+    <section className="overflow-hidden rounded-md border bg-card" aria-label="Motorista a caminho">
+      <div className="border-b px-5 py-4 md:px-6">
+        <p className="micro-label flex items-center gap-2">
+          <Truck className="h-3.5 w-3.5 text-bronze" /> Entrega em andamento
+        </p>
+        <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Motorista a caminho</h2>
+        <p className="mt-1 text-sm text-muted-foreground" role="status">
+          {entrega.motorista_nome ? `${entrega.motorista_nome} saiu com o seu pedido` : "Seu pedido saiu para entrega"}
+          {entrega.data_inicio_rota &&
+            ` às ${new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
+          {mapaSrc ? (
+            <>
+              {" · posição "}
+              <span className="tabular-nums">{ha ?? "—"}</span>
+            </>
+          ) : (
+            " · aguardando posição do motorista"
+          )}
+        </p>
+      </div>
+      {mapaSrc ? (
+        <iframe title="Posição atual do motorista" src={mapaSrc} className="h-72 w-full border-0" loading="lazy" />
+      ) : (
+        <div className="flex min-h-36 flex-col items-center justify-center gap-1.5 bg-muted/30 p-4 text-center text-muted-foreground">
+          <MapPin className="h-6 w-6" />
+          <p className="text-sm font-medium text-foreground">Aguardando posição do motorista</p>
+          <p className="text-xs">A posição aparece aqui assim que o GPS dele responder. Esta página atualiza sozinha.</p>
+        </div>
+      )}
+      <p className="border-t px-5 py-3 text-xs text-muted-foreground md:px-6">
+        Destino: {entrega.endereco}
+        {entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}
+      </p>
+    </section>
   );
 }
