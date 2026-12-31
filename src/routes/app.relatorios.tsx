@@ -18,10 +18,11 @@ function formatDuration(seconds: number): string {
 }
 
 function Relatorios() {
-  const { role, lojaId } = useAuth();
+  const { role, lojaId, loading: authLoading } = useAuth();
 
   const { data: entregas, isLoading } = useQuery({
     queryKey: ["relatorios", role, lojaId],
+    enabled: !authLoading,
     queryFn: async () => {
       let q = supabase.from("entregas").select("id, status, created_at, entregue_at, tempo_conclusao_segundos, motorista_id, loja_id");
       if (role === "loja" && lojaId) q = q.eq("loja_id", lojaId);
@@ -52,17 +53,28 @@ function Relatorios() {
   ];
   const max = Math.max(1, ...distribuicao.map((d) => d.value));
 
-  // Últimos 7 dias
+  // Últimos 7 dias, agrupados pela data local de criação.
+  // (Comparar a string UTC de created_at com a data local jogava entregas
+  // criadas à noite para o dia seguinte e zerava o gráfico.)
+  const chaveLocal = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const porDia = new Map<string, number>();
+  for (const e of list) {
+    if (!e.created_at) continue;
+    const chave = chaveLocal(new Date(e.created_at));
+    porDia.set(chave, (porDia.get(chave) ?? 0) + 1);
+  }
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   const dias = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date(hoje); d.setDate(d.getDate() - (6 - i));
-    const iso = d.toISOString().slice(0, 10);
-    const count = list.filter((e) => e.created_at?.startsWith(iso)).length;
-    return { label: d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" }), value: count };
+    return {
+      label: d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" }),
+      value: porDia.get(chaveLocal(d)) ?? 0,
+    };
   });
   const maxDia = Math.max(1, ...dias.map(d => d.value));
 
-  if (isLoading) return <div className="text-muted-foreground">Carregando relatórios...</div>;
+  if (isLoading || authLoading) return <div className="text-muted-foreground">Carregando relatórios...</div>;
 
   return (
     <div className="space-y-6">
@@ -75,11 +87,11 @@ function Relatorios() {
         <Kpi icon={Package} label="Total" value={total} tint="bg-primary/10 text-primary" />
         <Kpi icon={CheckCircle2} label="Entregues" value={entregues} tint="bg-success/20 text-success-foreground" />
         <Kpi icon={AlertTriangle} label="Contestadas" value={contestadas} tint="bg-destructive/15 text-destructive" />
-        <Kpi icon={TrendingUp} label="Taxa Conf." value={`${taxaConf}%`} tint="bg-primary/10 text-primary" />
+        <Kpi icon={TrendingUp} label="Taxa Conf." value={`${taxaConf}%`} tint="bg-primary/10 text-primary" hint={`${confirmadas} de ${entregues} entregues confirmadas pelo cliente`} />
         <Kpi icon={Clock} label="Pendentes" value={pendentes} tint="bg-warning/25 text-warning-foreground" />
         <Kpi icon={Truck} label="Em Rota" value={emRota} tint="bg-accent text-accent-foreground" />
         <Kpi icon={Clock} label="Tempo médio rota" value={formatDuration(tempoMedio)} tint="bg-primary/10 text-primary" />
-        <Kpi icon={CheckCircle2} label="Confirmadas" value={confirmadas} tint="bg-success text-success-foreground" />
+        <Kpi icon={CheckCircle2} label="Confirmadas" value={confirmadas} tint="bg-success text-success-foreground" hint="pelo link do cliente" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -119,7 +131,7 @@ function Relatorios() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, tint }: { icon: typeof Package; label: string; value: string | number; tint: string }) {
+function Kpi({ icon: Icon, label, value, tint, hint }: { icon: typeof Package; label: string; value: string | number; tint: string; hint?: string }) {
   return (
     <div className="bg-card border rounded-xl p-4 flex items-start gap-3">
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${tint}`}>
@@ -128,6 +140,7 @@ function Kpi({ icon: Icon, label, value, tint }: { icon: typeof Package; label: 
       <div className="min-w-0">
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium truncate">{label}</div>
         <div className="text-xl font-bold mt-0.5">{value}</div>
+        {hint && <div className="text-[11px] text-muted-foreground mt-0.5">{hint}</div>}
       </div>
     </div>
   );
