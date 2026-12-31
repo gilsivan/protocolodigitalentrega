@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Search, X } from "lucide-react";
 import { IconLocal, IconRota } from "@/components/icones";
+import { filtrarRotas } from "@/lib/mapa-seletor";
 import { MapaEntrega } from "@/components/mapa-entrega";
 import { useAgora, formatHa } from "@/lib/gps-ao-vivo";
 
@@ -8,6 +10,7 @@ interface EntregaMapa {
   status: string;
   cliente_nome?: string | null;
   numero_pedido?: string | number | null;
+  protocolo?: string | null;
   endereco: string | null;
   cidade: string | null;
   estado: string | null;
@@ -29,11 +32,14 @@ const POSICAO_ANTIGA_MS = 5 * 60 * 1000;
  * motorista (MapaEntrega). O alcance vem da RLS da consulta: a loja
  * recebe só as entregas dela, o admin recebe as de todas as lojas.
  *
- * Com mais de uma entrega em rota, um seletor acima do mapa troca a
- * rota exibida (o embed do Google desenha uma rota por vez: A é o
- * motorista selecionado, B é o destino dele). A seleção fica estável
- * nas atualizações em tempo real; se a entrega selecionada sair de
- * rota, o mapa passa para a próxima.
+ * Com mais de uma entrega em rota, um seletor compacto acima do
+ * mapa troca a rota exibida (o embed do Google desenha uma rota por
+ * vez: A é o motorista selecionado, B é o destino dele). A busca
+ * filtra por motorista, loja, cliente, pedido, protocolo ou
+ * destino e a lista mostra poucas linhas por vez, com rolagem, para
+ * funcionar com muitas rotas sem empurrar o mapa. A seleção fica
+ * estável nas atualizações em tempo real e não muda ao filtrar; se
+ * a entrega selecionada sair de rota, o mapa passa para a próxima.
  */
 export function MapaOperacao({
   entregas,
@@ -46,6 +52,8 @@ export function MapaOperacao({
   const emRota = entregas.filter((e) => e.status === "em_rota");
   const agora = useAgora(emRota.length > 0);
   const [selecionadaId, setSelecionadaId] = useState<string | null>(null);
+  const [busca, setBusca] = useState("");
+  const filtradas = filtrarRotas(emRota, busca);
 
   const pontoDe = (e: EntregaMapa) => {
     const lat = e.status === "em_rota" ? e.gps_lat_atual ?? e.lat_inicial : e.lat_entrega ?? e.lat_inicial;
@@ -72,64 +80,106 @@ export function MapaOperacao({
 
   const seletor =
     emRota.length > 0 ? (
-      <div
-        className="flex flex-wrap gap-2 border-b px-4 py-3"
-        role="group"
-        aria-label="Escolher rota exibida no mapa"
-      >
-        {emRota.map((e, i) => {
-          const ativa = selecionada?.id === e.id;
-          const antiga = posicaoAntiga(e);
-          return (
+      <div className="border-b px-4 py-3" role="group" aria-label="Escolher rota exibida no mapa">
+        {emRota.length > 1 && (
+          <div className="mb-2 flex items-center gap-3">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                aria-hidden="true"
+                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                type="search"
+                value={busca}
+                onChange={(ev) => setBusca(ev.target.value)}
+                placeholder="Buscar motorista, loja, cliente, pedido..."
+                aria-label="Buscar rota em andamento"
+                className="h-11 w-full min-w-0 rounded-[11px] border border-border bg-card pl-9 pr-9 text-sm outline-none placeholder:text-muted-foreground focus:border-primary"
+              />
+              {busca && (
+                <button
+                  type="button"
+                  aria-label="Limpar busca"
+                  onClick={() => setBusca("")}
+                  className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/60"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              {busca.trim()
+                ? `${filtradas.length} de ${emRota.length} em rota`
+                : `${emRota.length} em rota`}
+            </span>
+          </div>
+        )}
+        {filtradas.length === 0 ? (
+          <p className="py-2 text-sm text-muted-foreground">
+            Nenhuma rota encontrada para essa busca.{" "}
             <button
-              key={e.id}
               type="button"
-              aria-pressed={ativa}
-              onClick={() => setSelecionadaId(e.id)}
-              className={`min-h-11 min-w-40 flex-1 basis-40 rounded-[11px] border px-3 py-2 text-left transition-colors sm:max-w-64 ${
-                ativa
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card hover:bg-muted/50"
-              }`}
+              onClick={() => setBusca("")}
+              className="font-medium text-foreground underline underline-offset-2"
             >
-              <span className="flex items-center gap-1.5 text-[13px] font-medium leading-tight">
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${antiga ? "bg-warning" : "bg-success"}`}
-                />
-                <span className="truncate">
-                  {[e.cliente_nome, e.numero_pedido ? `Pedido ${e.numero_pedido}` : null]
-                    .filter(Boolean)
-                    .join(" · ") || rotuloDe(e, i)}
-                </span>
-              </span>
-              <span
-                className={`mt-0.5 block truncate text-[11px] leading-tight tabular-nums ${
-                  ativa ? "text-primary-foreground/80" : "text-muted-foreground"
-                }`}
-              >
-                {[rotuloDe(e, i), mostrarLoja ? e.lojas?.nome_fantasia : null, e.endereco]
-                  .filter(Boolean)
-                  .join(" · ") || "Entrega em rota"}
-              </span>
-              <span
-                className={`mt-0.5 block text-[11px] leading-tight tabular-nums ${
-                  antiga
-                    ? ativa
-                      ? "font-medium text-warning"
-                      : "font-medium text-warning"
-                    : ativa
-                      ? "text-primary-foreground/80"
-                      : "text-muted-foreground"
-                }`}
-              >
-                {e.gps_atualizado_em
-                  ? `posição ${formatHa(e.gps_atualizado_em, agora)}${antiga ? ", posição antiga" : ""}`
-                  : "aguardando posição"}
-              </span>
+              Limpar busca
             </button>
-          );
-        })}
+          </p>
+        ) : (
+          <ul className="max-h-60 divide-y overflow-y-auto rounded-[11px] border border-border">
+            {filtradas.map((e) => {
+              const i = emRota.indexOf(e);
+              const ativa = selecionada?.id === e.id;
+              const antiga = posicaoAntiga(e);
+              return (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    aria-pressed={ativa}
+                    onClick={() => setSelecionadaId(e.id)}
+                    className={`flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left transition-colors ${
+                      ativa ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted/50"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${antiga ? "bg-warning" : "bg-success"}`}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium leading-tight">
+                        {[e.cliente_nome, e.numero_pedido ? `Pedido ${e.numero_pedido}` : null]
+                          .filter(Boolean)
+                          .join(" · ") || rotuloDe(e, i)}
+                      </span>
+                      <span
+                        className={`mt-0.5 block truncate text-[11px] leading-tight tabular-nums ${
+                          ativa ? "text-primary-foreground/80" : "text-muted-foreground"
+                        }`}
+                      >
+                        {[rotuloDe(e, i), mostrarLoja ? e.lojas?.nome_fantasia : null, e.endereco]
+                          .filter(Boolean)
+                          .join(" · ") || "Entrega em rota"}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 text-[11px] leading-tight tabular-nums ${
+                        antiga
+                          ? "font-medium text-warning"
+                          : ativa
+                            ? "text-primary-foreground/80"
+                            : "text-muted-foreground"
+                      }`}
+                    >
+                      {e.gps_atualizado_em
+                        ? `posição ${formatHa(e.gps_atualizado_em, agora)}${antiga ? ", antiga" : ""}`
+                        : "aguardando posição"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     ) : null;
 
@@ -172,52 +222,6 @@ export function MapaOperacao({
             </p>
           )}
         </>
-      }
-      rodape={
-        emRota.length > 1 ? (
-          <ul className="divide-y border-t text-xs text-muted-foreground">
-            {emRota.map((e, i) => {
-              const p = pontoDe(e);
-              const ativa = selecionada?.id === e.id;
-              const antiga = posicaoAntiga(e);
-              return (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    aria-pressed={ativa}
-                    onClick={() => setSelecionadaId(e.id)}
-                    className={`flex min-h-11 w-full flex-wrap items-baseline gap-x-3 px-4 py-2 text-left transition-colors hover:bg-muted/40 ${
-                      ativa ? "bg-muted/50" : ""
-                    }`}
-                  >
-                    <span className="font-medium text-foreground">
-                      {rotuloDe(e, i)}
-                      {ativa ? " · no mapa" : ""}
-                    </span>
-                    {mostrarLoja && e.lojas?.nome_fantasia && <span>{e.lojas.nome_fantasia}</span>}
-                    {(e.cliente_nome || e.numero_pedido) && (
-                      <span className="tabular-nums">
-                        {[e.cliente_nome, e.numero_pedido ? `Pedido ${e.numero_pedido}` : null]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    )}
-                    <span className="tabular-nums">
-                      {p ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : "aguardando posição"}
-                    </span>
-                    {e.gps_atualizado_em && (
-                      <span className={`tabular-nums ${antiga ? "font-medium text-warning" : ""}`}>
-                        posição {formatHa(e.gps_atualizado_em, agora)}
-                        {antiga ? ", posição antiga" : ""}
-                      </span>
-                    )}
-                    {e.endereco && <span className="min-w-0 truncate">destino: {e.endereco}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : undefined
       }
     />
   );
