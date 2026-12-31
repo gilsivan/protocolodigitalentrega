@@ -162,3 +162,23 @@
   line-height: 1.25;
   white-space: nowrap;
 }
+
+/* Impressão: comprovante A4 (detalhe da entrega -> Imprimir / PDF) */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .folha-impressao {
+    color: #1c1a17;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .folha-impressao section,
+  .folha-impressao figure {
+    break-inside: avoid;
+  }
+}

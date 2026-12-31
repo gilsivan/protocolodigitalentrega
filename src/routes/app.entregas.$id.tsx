@@ -24,7 +24,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
+import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";
+import { BotaoImprimir, ComprovanteImpressao } from "@/components/comprovante-impressao";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -154,8 +155,12 @@ function EntregaDetalhe() {
     return <DriverView entrega={entrega} onIniciar={iniciarRota} onConcluir={concluirEntrega} receiver={receiver} setReceiver={setReceiver} pending={update.isPending || acaoBusy} onBack={() => router.history.back()} />;
   }
 
+  const loja = (entrega as never as { lojas?: { nome_fantasia: string } }).lojas;
+  const motorista = (entrega as never as { motoristas?: { nome: string; veiculo: string; placa: string } }).motoristas;
+
   return (
-    <div className="space-y-5">
+    <>
+    <div className="space-y-5 print:hidden">
       <div className="flex items-center gap-3">
         <button onClick={() => router.history.back()} className="p-2 rounded-[3px] hover:bg-muted">
           <ArrowLeft className="w-4 h-4" />
@@ -164,6 +169,7 @@ function EntregaDetalhe() {
           <div className="text-xs text-muted-foreground font-mono">{entrega.protocolo}</div>
           <h1 className="font-serif text-[26px] font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
         </div>
+        <BotaoImprimir />
         <StatusBadge status={entrega.status} />
       </div>
 
@@ -249,6 +255,15 @@ function EntregaDetalhe() {
         </aside>
       </div>
     </div>
+    <ComprovanteImpressao
+      entrega={entrega}
+      lojaNome={loja?.nome_fantasia}
+      motoristaNome={motorista?.nome}
+      motoristaVeiculo={motorista?.veiculo}
+      motoristaPlaca={motorista?.placa}
+      publicLink={publicLink || undefined}
+    />
+    </>
   );
 }
 
@@ -290,7 +305,8 @@ function DriverView({
   const step = done ? 4 : canFinish ? (etapa === "rota" ? 2 : etapa === "assinatura" ? 3 : 4) : 1;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-24">
+    <>
+    <div className="mx-auto max-w-2xl space-y-5 pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-24 print:hidden">
       {/* Header */}
       <div className="flex items-center gap-3">
         <button onClick={onBack} className="p-2 -ml-2 rounded-[3px] hover:bg-muted">
@@ -300,6 +316,7 @@ function DriverView({
           <div className="text-[11px] text-muted-foreground font-mono truncate">{entrega.protocolo}</div>
           <h1 className="truncate font-serif text-[22px] font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
         </div>
+        <BotaoImprimir className="h-9 px-3" />
         <StatusBadge status={entrega.status} />
       </div>
 
@@ -542,6 +559,8 @@ function DriverView({
         </div>
       )}
     </div>
+    <ComprovanteImpressao entrega={entrega} />
+    </>
   );
 }
 

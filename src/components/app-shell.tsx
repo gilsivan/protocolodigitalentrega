@@ -44,11 +44,11 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
   const roleLabel = { admin: "Administrador", loja: "Loja", motorista: "Motorista" }[role];
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="min-h-screen flex bg-background print:block print:min-h-0">
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex h-dvh w-60 max-w-[85vw] shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0",
+          "print:hidden fixed inset-y-0 left-0 z-50 flex h-dvh w-60 max-w-[85vw] shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -93,10 +93,10 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
         </div>
       </aside>
 
-      {open && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && <div className="print:hidden fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4 lg:px-8">
+        <header className="print:hidden sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4 lg:px-8">
           <button
             className="rounded-[3px] p-2 hover:bg-muted lg:hidden"
             onClick={() => setOpen(true)}
@@ -117,12 +117,12 @@ export function AppShell({ role, userEmail, children }: { role: AppRole; userEma
             <div className="max-w-56 truncate text-xs text-muted-foreground">{userEmail}</div>
           </div>
         </header>
-        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 lg:px-8 lg:py-7", role === "motorista" && "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-7")}>{children}</main>
+        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 lg:px-8 lg:py-7 print:max-w-none print:overflow-visible print:p-0", role === "motorista" && "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-7")}>{children}</main>
       </div>
 
       {/* Bottom nav — motorista only on mobile */}
       {role === "motorista" && (
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação do motorista">
+        <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação do motorista">
           <div className="grid grid-cols-3">
             {items.map((it) => {
               const active = pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to));
