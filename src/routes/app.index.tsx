@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Package, Truck, CheckCircle2, AlertTriangle, Clock, MapPin, TrendingUp } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
-import { TableSkeletonRows } from "@/components/loading";
+import { CardSkeletonGrid } from "@/components/loading";
+import { MapaOperacao } from "@/components/mapa-operacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -26,6 +27,17 @@ function KPI({ icon: Icon, label, value, tint, loading }: { icon: typeof Package
     </div>
   );
 }
+
+const STATUS_BORDER: Record<string, string> = {
+  pendente: "border-l-muted-foreground/40",
+  motorista_atribuido: "border-l-accent",
+  em_preparacao: "border-l-warning",
+  em_rota: "border-l-primary",
+  entregue: "border-l-success",
+  confirmada: "border-l-success",
+  contestada: "border-l-destructive",
+  cancelada: "border-l-muted-foreground/40",
+};
 
 function Dashboard() {
   const { role, lojaId, motoristaId, loading: authLoading } = useAuth();
@@ -90,38 +102,46 @@ function Dashboard() {
         <KPI icon={MapPin} label="KM Totais" value={kpis.km.toFixed(1)} tint="bg-primary/10 text-primary" loading={isLoading || authLoading} />
       </div>
 
-      <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
-        <div className="p-4 border-b flex items-center justify-between">
-          <h2 className="font-semibold">Entregas recentes</h2>
-          <Link to="/app/entregas" className="text-sm text-primary hover:underline">Ver todas</Link>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="text-left px-4 py-3">Protocolo</th>
-                <th className="text-left px-4 py-3">Pedido</th>
-                <th className="text-left px-4 py-3">Cliente</th>
-                <th className="text-left px-4 py-3 hidden md:table-cell">Data</th>
-                <th className="text-left px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(isLoading || authLoading) && <TableSkeletonRows cols={5} rows={4} />}
-              {!isLoading && !authLoading && list.slice(0, 8).map((e) => (
-                <tr key={e.id} className="border-t hover:bg-muted/30">
-                  <td className="px-4 py-3 font-mono text-xs">{e.protocolo}</td>
-                  <td className="px-4 py-3">{e.numero_pedido}</td>
-                  <td className="px-4 py-3">{e.cliente_nome}</td>
-                  <td className="px-4 py-3 hidden md:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
-                  <td className="px-4 py-3"><StatusBadge status={e.status} /></td>
-                </tr>
-              ))}
-              {!isLoading && !authLoading && list.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Nenhuma entrega registrada ainda.</td></tr>
-              )}
-            </tbody>
-          </table>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <MapaOperacao entregas={list} />
+
+        <div className="bg-card border rounded-xl overflow-hidden shadow-sm flex flex-col">
+          <div className="p-4 border-b flex items-center justify-between">
+            <h2 className="font-semibold">Entregas recentes</h2>
+            <Link to="/app/entregas" className="text-sm text-primary hover:underline">Ver todas</Link>
+          </div>
+          <div className="p-4 space-y-3 overflow-y-auto max-h-[32rem]">
+            {(isLoading || authLoading) && <CardSkeletonGrid count={4} />}
+            {!isLoading && !authLoading && list.slice(0, 8).map((e) => (
+              <Link
+                key={e.id}
+                to="/app/entregas/$id"
+                params={{ id: e.id }}
+                className={`block rounded-lg border border-l-4 ${STATUS_BORDER[e.status] ?? "border-l-muted"} p-3 hover:bg-muted/30 transition-colors`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">{e.cliente_nome}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5 truncate">
+                      Pedido {e.numero_pedido} • <span className="font-mono">{e.protocolo}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5 truncate">
+                      {[e.endereco, e.cidade].filter(Boolean).join(", ") || "—"}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 space-y-1">
+                    <StatusBadge status={e.status} />
+                    <div className="text-[11px] text-muted-foreground">
+                      {new Date(e.created_at).toLocaleDateString("pt-BR")}
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+            {!isLoading && !authLoading && list.length === 0 && (
+              <div className="py-8 text-center text-muted-foreground text-sm">Nenhuma entrega registrada ainda.</div>
+            )}
+          </div>
         </div>
       </div>
     </div>
