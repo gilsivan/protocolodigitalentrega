@@ -2,7 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { IconHistorico, IconLoja, IconMotorista, IconNovaEntrega, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
 import type { ComponentType, SVGProps } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { AppRole } from "@/lib/auth";
+import { signOut as authSignOut, type AppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -52,7 +52,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
     ?? (role === "motorista" && pathname.startsWith("/app/entregas") ? "/app" : undefined);
 
   async function signOut() {
-    await supabase.auth.signOut();
+    await authSignOut();
     router.navigate({ to: "/auth", replace: true });
   }
 

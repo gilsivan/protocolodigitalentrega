@@ -1,8 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useAuth } from "@/lib/auth";
+import { signOut, useAuth } from "@/lib/auth";
 import { IconAlerta } from "@/components/icones";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/sem-acesso")({
   component: SemAcesso,
@@ -28,7 +27,7 @@ function SemAcesso() {
           Solicite ao administrador que atribua seu perfil (Loja, Motorista ou Administrador).
         </p>
         <button
-          onClick={async () => { await supabase.auth.signOut(); router.navigate({ to: "/auth", replace: true }); }}
+          onClick={async () => { await signOut(); router.navigate({ to: "/auth", replace: true }); }}
           className="mt-6 h-10 campo px-4 text-sm font-medium hover:bg-muted/60"
         >
           Sair

@@ -39,8 +39,14 @@ async function loadRole(userId: string) {
   return data;
 }
 
-async function applySession(session: Session | null) {
+let applySeq = 0;
+
+async function applySession(session: Session | null, allowClear = false) {
+  const seq = ++applySeq;
   if (!session?.user) {
+    // Leitura atrasada (getSession/INITIAL_SESSION de antes do login) não
+    // pode apagar uma sessão recém-estabelecida. Só SIGNED_OUT limpa.
+    if (!allowClear && state.session) return;
     setState({ session: null, user: null, role: null, lojaId: null, motoristaId: null, loading: false });
     return;
   }
@@ -50,8 +56,9 @@ async function applySession(session: Session | null) {
     setState({ ...state, session, user: session.user, loading: true });
   }
   const roleRow = await loadRole(session.user.id);
-  // Ignora resposta atrasada se o usuário trocou/deslogou no meio.
-  if (state.user?.id !== session.user.id) return;
+  // Ignora resposta atrasada se outra transição de auth começou no meio
+  // (troca de usuário, logout ou novo login).
+  if (seq !== applySeq || state.user?.id !== session.user.id) return;
   setState({
     session,
     user: session.user,
@@ -65,9 +72,9 @@ async function applySession(session: Session | null) {
 function start() {
   if (started || typeof window === "undefined") return;
   started = true;
-  supabase.auth.onAuthStateChange((_e, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
     // Defer: chamar o Supabase dentro do callback pode travar o lock de auth.
-    setTimeout(() => { void applySession(session); }, 0);
+    setTimeout(() => { void applySession(session, event === "SIGNED_OUT"); }, 0);
   });
   supabase.auth.getSession().then(({ data: { session } }) => {
     void applySession(session);
@@ -94,3 +101,34 @@ export const STATUS_ENTREGA: Record<string, { label: string; color: string }> = 
   contestada: { label: "Contestada", color: "bg-destructive/15 text-destructive" },
   cancelada: { label: "Cancelada", color: "bg-muted text-muted-foreground" },
 };
+
+/**
+ * Login aguardando a sessão + papel estarem no estado compartilhado.
+ *
+ * Antes a tela chamava signInWithPassword e navegava na hora: o estado
+ * ainda era { loading: false, session: null } (resolvido no carregamento
+ * inicial) porque o onAuthStateChange é adiado com setTimeout. A rota "/"
+ * via "sem sessão" e devolvia para /auth, remontando o formulário (flash
+ * + e-mail resetado). Na segunda tentativa a sessão já estava no estado
+ * e entrava. Aqui loading=true durante a transição faz as guardas
+ * esperarem, e só retornamos com sessão e papel aplicados.
+ */
+export async function signIn(email: string, password: string) {
+  start();
+  const prev = state;
+  setState({ ...state, loading: true });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    setState({ ...prev, loading: false });
+    throw error;
+  }
+  await applySession(data.session);
+  return data.session;
+}
+
+/** Logout limpando o estado antes de navegar (sem flash de volta). */
+export async function signOut() {
+  applySeq++;
+  setState({ session: null, user: null, role: null, lojaId: null, motoristaId: null, loading: false });
+  await supabase.auth.signOut();
+}

@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+import { signIn, useAuth } from "@/lib/auth";
 import { Loader2 } from "lucide-react";
 import { IconSeloPde } from "@/components/icones";
 import { toast } from "sonner";
@@ -18,21 +18,41 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const { loading: authLoading, session } = useAuth();
+  // E-mail sobrevive a remontagem da tela (nunca a senha).
+  const [email, setEmail] = useState(() =>
+    typeof window === "undefined" ? "" : (sessionStorage.getItem("pde:auth-email") ?? ""),
+  );
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Já autenticado (ex.: voltou para /auth com sessão válida): entra direto,
+  // sem exigir um segundo clique.
+  useEffect(() => {
+    if (!authLoading && session && !loading) {
+      router.navigate({ to: "/", replace: true });
+    }
+  }, [authLoading, session, loading, router]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
+    sessionStorage.setItem("pde:auth-email", email.trim());
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      router.navigate({ to: "/", replace: true });
+      // Aguarda sessão + papel no estado compartilhado antes de navegar:
+      // navegar antes fazia "/" devolver para /auth (flash, form resetado)
+      // e só o segundo clique entrava.
+      await signIn(email.trim(), password);
+      await router.navigate({ to: "/", replace: true });
+      // Mantém o botão desabilitado até a tela sair (sem flash de volta).
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro ao autenticar";
-      toast.error(msg);
-    } finally {
+      const raw = err instanceof Error ? err.message : "";
+      toast.error(
+        /invalid login credentials/i.test(raw)
+          ? "E-mail ou senha incorretos."
+          : raw || "Erro ao autenticar. Tente novamente.",
+      );
       setLoading(false);
     }
   }
@@ -82,8 +102,8 @@ function AuthPage() {
               <label htmlFor="auth-email" className="micro-label">E-mail</label>
               <input
                 id="auth-email"
-                type="email" required value={email} autoComplete="email"
-                onChange={(e) => setEmail(e.target.value)}
+                type="email" required value={email} autoComplete="email" disabled={loading}
+                onChange={(e) => { setEmail(e.target.value); sessionStorage.setItem("pde:auth-email", e.target.value); }}
                 className="campo mt-1.5 h-11 w-full px-3"
                 placeholder="voce@empresa.com"
               />
@@ -92,7 +112,7 @@ function AuthPage() {
               <label htmlFor="auth-password" className="micro-label">Senha</label>
               <input
                 id="auth-password"
-                type="password" required minLength={6} value={password} autoComplete="current-password"
+                type="password" required minLength={6} value={password} autoComplete="current-password" disabled={loading}
                 onChange={(e) => setPassword(e.target.value)}
                 className="campo mt-1.5 h-11 w-full px-3"
                 placeholder="••••••••"
@@ -103,7 +123,7 @@ function AuthPage() {
               className="flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-primary font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Entrar
+              {loading ? "Entrando…" : "Entrar"}
             </button>
           </form>
 
