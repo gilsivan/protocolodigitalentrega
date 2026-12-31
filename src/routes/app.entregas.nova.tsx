@@ -70,7 +70,7 @@ function NovaEntrega() {
       const enderecoCompleto = [form.endereco, form.numero, form.complemento, form.bairro].filter(Boolean).join(", ");
       const payload = {
         loja_id: lojaId,
-        numero_pedido: form.numero_pedido,
+        numero_pedido: form.numero_pedido ? Number(form.numero_pedido.replace(/\D/g, "")) : null,
         cliente_nome: form.cliente_nome,
         cliente_documento: form.cliente_documento || null,
         cliente_telefone: form.cliente_telefone || null,
