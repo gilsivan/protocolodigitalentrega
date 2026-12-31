@@ -22,7 +22,7 @@ import {
   Clock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState } from "react";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -438,7 +438,7 @@ function DriverView({
         </div>
       )}
 
-      {/* Sticky action bar */}
+      {canFinish && <ConfirmacaoEntrega entregaId={entrega.id} />}      {/* Sticky action bar */}
       {(canStart || canFinish) && (
         <div className="fixed bottom-0 inset-x-0 z-30 bg-card/95 backdrop-blur border-t p-3 lg:sticky lg:rounded-2xl lg:border lg:shadow-lg">
           <div className="max-w-2xl mx-auto">
