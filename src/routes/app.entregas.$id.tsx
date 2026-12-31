@@ -112,7 +112,7 @@ function EntregaDetalhe() {
       gps_lng_atual: pos?.coords.longitude ?? null,
       gps_atualizado_em: pos ? now : null,
     });
-    toast.success(pos ? "Rota iniciada — GPS capturado" : "Rota iniciada — GPS indisponível");
+    toast.success(pos ? "Rota iniciada. O cliente já vê sua posição." : "Rota iniciada. GPS indisponível neste aparelho.");
     setAcaoBusy(false);
   }
 
@@ -140,7 +140,7 @@ function EntregaDetalhe() {
       gps_lng_atual: pos?.coords.longitude ?? entrega?.gps_lng_atual ?? null,
       gps_atualizado_em: pos ? now : entrega?.gps_atualizado_em ?? null,
     });
-    toast.success(pos ? "Entrega concluída — GPS capturado" : "Entrega concluída — GPS indisponível");
+    toast.success(pos ? "Entrega concluída. Comprovante enviado para a loja." : "Entrega concluída. GPS indisponível neste aparelho.");
     setAcaoBusy(false);
   }
 
@@ -304,8 +304,10 @@ function DriverView({
 
   // Fluxo do motorista: um botão grande por vez.
   // Iniciar rota -> Cheguei -> Assinatura/Foto -> Concluir
-  const [etapa, setEtapa] = useState<"rota" | "assinatura" | "concluir">("rota");
-  const step = done ? 4 : canFinish ? (etapa === "rota" ? 2 : etapa === "assinatura" ? 3 : 4) : 1;
+  const [etapa, setEtapa] = useState<"rota" | "cheguei" | "assinatura" | "concluir">("rota");
+  const [assinaturaSalva, setAssinaturaSalva] = useState(false);
+  const [fotoSalva, setFotoSalva] = useState(false);
+  const step = done ? 5 : canFinish ? (etapa === "rota" ? 2 : etapa === "cheguei" ? 3 : etapa === "assinatura" ? 4 : 5) : 1;
 
   return (
     <>
@@ -323,20 +325,74 @@ function DriverView({
         <StatusBadge status={entrega.status} />
       </div>
 
-      {/* Stepper */}
-      <div className="flex items-center gap-2">
-        {[
-          { n: 1, label: "Iniciar" },
-          { n: 2, label: "Cheguei" },
-          { n: 3, label: "Assinatura" },
-          { n: 4, label: "Concluir" },
-        ].map((s) => (
-          <div key={s.n} className="flex-1">
-            <div className={`h-1.5 rounded-full ${step >= s.n ? "bg-primary" : "bg-muted"}`} />
-            <div className={`text-[11px] mt-1 ${step === s.n ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{s.label}</div>
+      {/* Passos da entrega: onde estou, o que faço agora e o que vem depois */}
+      {!done && entrega.status !== "cancelada" && (
+        <div className="painel p-4" aria-label={`Passo ${step} de 5`}>
+          <ol className="flex items-start">
+            {[
+              { n: 1, label: "Iniciar" },
+              { n: 2, label: "Em rota" },
+              { n: 3, label: "Cheguei" },
+              { n: 4, label: "Assinatura" },
+              { n: 5, label: "Concluir" },
+            ].map((item, i) => (
+              <li key={item.n} className="relative flex flex-1 flex-col items-center text-center" aria-current={step === item.n ? "step" : undefined}>
+                {i > 0 && (
+                  <span aria-hidden="true" className={`absolute right-1/2 top-4 h-0.5 w-full ${step > item.n - 1 ? "bg-success" : "bg-muted"}`} />
+                )}
+                <span
+                  aria-hidden="true"
+                  className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+                    step > item.n
+                      ? "bg-success text-success-foreground"
+                      : step === item.n
+                        ? "bg-primary text-primary-foreground ring-4 ring-bronze/25"
+                        : "border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {step > item.n ? <Check className="h-4 w-4" /> : item.n}
+                </span>
+                <span className={`mt-1.5 px-0.5 text-[11px] leading-tight ${step === item.n ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                  {item.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 border-t pt-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-bronze">Passo {step} de 5</p>
+            <h2 className="mt-0.5 text-base font-semibold leading-snug">
+              {step === 1 && "Confira o endereço e saia para a entrega"}
+              {step === 2 && "Você está em rota"}
+              {step === 3 && "Você chegou no endereço"}
+              {step === 4 && "Pegue a assinatura de quem recebeu"}
+              {step === 5 && "Confira e conclua a entrega"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {step === 1 && "Quando sair, toque em Iniciar rota no botão abaixo. O cliente passa a ver a sua posição no mapa."}
+              {step === 2 && "Siga até o endereço abaixo. Quando chegar, toque em Cheguei."}
+              {step === 3 && "Entregue o pacote para a pessoa. Depois toque em Pegar assinatura."}
+              {step === 4 && "Preencha o nome de quem recebeu e peça a assinatura no quadro. Foto e ocorrência são opcionais, só se precisar."}
+              {step === 5 && "Se estiver tudo certo, toque em Concluir entrega. A loja recebe o comprovante na hora."}
+            </p>
+            {step === 3 && (
+              <button type="button" onClick={() => setEtapa("rota")} className="mt-2 text-sm font-medium text-primary underline decoration-bronze underline-offset-4">
+                Ainda não cheguei, voltar para Em rota
+              </button>
+            )}
+            {step === 4 && (
+              <button type="button" onClick={() => setEtapa("cheguei")} className="mt-2 text-sm font-medium text-primary underline decoration-bronze underline-offset-4">
+                Voltar
+              </button>
+            )}
           </div>
-        ))}
-      </div>
+        </div>
+      )}
+      {entrega.status === "cancelada" && (
+        <div className="painel p-4 text-sm">
+          <p className="font-semibold">Entrega cancelada</p>
+          <p className="mt-1 text-muted-foreground">Não precisa ir até o endereço. Se tiver dúvida, fale com a loja.</p>
+        </div>
+      )}
 
       {/* Live map when em_rota */}
       {canFinish && enderecoCompleto && (
@@ -364,16 +420,16 @@ function DriverView({
           {gps.status === "ao-vivo" ? (
             <span>GPS ao vivo · posição enviada ao cliente <span className="tabular-nums text-muted-foreground">{formatHa(gps.atualizadoEm, agora)}</span></span>
           ) : gps.status === "negado" ? (
-            <span>Localização negada — permita a localização deste site no navegador para o cliente acompanhar você. A entrega pode continuar.</span>
+            <span>Localização negada. Permita a localização deste site no navegador para o cliente acompanhar você. A entrega pode continuar.</span>
           ) : gps.status === "indisponivel" ? (
-            <span>GPS indisponível neste aparelho — o cliente não vê sua posição.</span>
+            <span>GPS indisponível neste aparelho. O cliente não vê sua posição, mas a entrega continua.</span>
           ) : gps.status === "timeout" ? (
-            <span>Sem sinal de GPS ainda — mantenha esta tela aberta e, se puder, chegue perto de uma janela ou área aberta.</span>
+            <span>Sem sinal de GPS ainda. Mantenha esta tela aberta e, se puder, chegue perto de uma janela ou área aberta.</span>
           ) : gps.status === "sem-sinal" ? (
-            <span>Sem sinal de GPS ainda — mantenha esta tela aberta; estamos tentando de novo.</span>
+            <span>Sem sinal de GPS ainda. Mantenha esta tela aberta, estamos tentando de novo.</span>
           ) : (
             <span className="text-muted-foreground">
-              GPS aguardando posição — se o navegador pedir, permita a localização para o cliente acompanhar.
+              Procurando sua posição. Se o navegador pedir, permita a localização para o cliente acompanhar.
               {gps.aguardandoDesde != null && agora - gps.aguardandoDesde > 15_000
                 ? " Ainda sem sinal: mantenha esta tela aberta."
                 : ""}
@@ -433,7 +489,7 @@ function DriverView({
           </div>
         </div>
         <div className="border-t px-5 py-3 text-sm text-muted-foreground">
-          Precisa falar com o cliente? Fale com a loja — o contato do cliente fica com a loja.
+          Precisa falar com o cliente? Fale com a loja. O contato do cliente fica com a loja.
         </div>
       </div>
 
@@ -467,8 +523,9 @@ function DriverView({
       {canFinish && etapa === "assinatura" && (
         <div className="painel p-5 space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
-            <IconConfirmado className="w-5 h-5 text-success" /> Confirmar entrega
+            <IconConfirmado className="w-5 h-5 text-success" /> Quem recebeu a entrega?
           </h2>
+          <p className="text-sm text-muted-foreground">O nome é obrigatório para concluir. Documento e observações são opcionais.</p>
           <div className="space-y-3">
             <div>
               <label className="text-xs font-medium text-muted-foreground">Nome do recebedor *</label>
@@ -489,7 +546,7 @@ function DriverView({
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Observações</label>
+              <label className="text-xs font-medium text-muted-foreground">Observações (opcional)</label>
               <textarea
                 placeholder="Alguma observação sobre a entrega?"
                 value={receiver.observacoes}
@@ -499,6 +556,14 @@ function DriverView({
             </div>
           </div>
         </div>
+      )}
+
+      {canFinish && etapa === "assinatura" && (
+        <ConfirmacaoEntrega
+          entregaId={entrega.id}
+          onAssinaturaSalva={() => setAssinaturaSalva(true)}
+          onFotoSalva={() => setFotoSalva(true)}
+        />
       )}
 
       {/* Confirmation summary */}
@@ -517,28 +582,51 @@ function DriverView({
         </div>
       )}
 
-      {canFinish && etapa === "assinatura" && <ConfirmacaoEntrega entregaId={entrega.id} />}
-
       {/* Etapa concluir: resumo */}
       {canFinish && etapa === "concluir" && (
         <div className="painel p-5 space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
             <IconConfirmado className="w-5 h-5 text-success" /> Pronto para concluir
           </h2>
+          <ul className="space-y-1.5 text-sm">
+            <li className="flex items-center gap-2">
+              <Check className="h-4 w-4 shrink-0 text-success" /> Nome de quem recebeu: <strong>{receiver.nome}</strong>
+            </li>
+            <li className="flex items-center gap-2">
+              {assinaturaSalva
+                ? <><Check className="h-4 w-4 shrink-0 text-success" /> Assinatura registrada</>
+                : <span className="text-muted-foreground">Assinatura não registrada. Você pode concluir só com o nome, ou voltar e pegar a assinatura.</span>}
+            </li>
+            <li className="flex items-center gap-2">
+              {fotoSalva
+                ? <><Check className="h-4 w-4 shrink-0 text-success" /> Foto registrada</>
+                : <span className="text-muted-foreground">Sem foto. É opcional.</span>}
+            </li>
+          </ul>
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            <Info label="Recebedor" value={receiver.nome} />
             <Info label="Documento" value={receiver.documento} />
             <Info label="Endereço" value={enderecoCompleto} className="col-span-2" />
             {receiver.observacoes && <Info label="Observações" value={receiver.observacoes} className="col-span-2" />}
           </dl>
           <button type="button" onClick={() => setEtapa("assinatura")} className="text-sm text-primary hover:underline">
-            Voltar para assinatura/foto
+            Voltar para a assinatura
           </button>
         </div>
       )}      {/* Sticky action bar */}
       {(canStart || canFinish) && (
         <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/92 px-3 py-3 shadow-[0_-10px_28px_-16px_oklch(0.32_0.03_70/40%)] backdrop-blur-sm lg:sticky lg:bottom-4 lg:rounded-2xl lg:border lg:bg-card lg:shadow-md">
           <div className="max-w-2xl mx-auto">
+            <p className="mb-2 text-center text-xs text-muted-foreground" role="status">
+              {canStart && "Passo 1 de 5. Ao iniciar, o cliente acompanha você no mapa."}
+              {canFinish && etapa === "rota" && "Passo 2 de 5, em rota. Chegou no endereço? Toque em Cheguei."}
+              {canFinish && etapa === "cheguei" && "Passo 3 de 5. Entregou o pacote? Toque em Pegar assinatura."}
+              {canFinish && etapa === "assinatura" && (receiver.nome
+                ? assinaturaSalva
+                  ? "Passo 4 de 5. Assinatura salva. Pode continuar."
+                  : "Passo 4 de 5. Sem assinatura também dá para continuar, só com o nome."
+                : "Falta o nome de quem recebeu para continuar.")}
+              {canFinish && etapa === "concluir" && "Passo 5 de 5. Depois de concluir, a entrega sai da sua lista."}
+            </p>
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
                 className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
@@ -547,15 +635,21 @@ function DriverView({
               </button>
             )}
             {canFinish && etapa === "rota" && (
+              <button onClick={() => setEtapa("cheguei")} disabled={pending}
+                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                <IconLocal className="w-5 h-5" /> Cheguei
+              </button>
+            )}
+            {canFinish && etapa === "cheguei" && (
               <button onClick={() => setEtapa("assinatura")} disabled={pending}
                 className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
-                <IconLocal className="w-5 h-5" /> Cheguei no local
+                <IconDocumento className="w-5 h-5" /> Pegar assinatura
               </button>
             )}
             {canFinish && etapa === "assinatura" && (
               <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome}
                 className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
-                <IconDocumento className="w-5 h-5" /> {receiver.nome ? "Continuar para concluir" : "Informe o recebedor"}
+                <IconDocumento className="w-5 h-5" /> {receiver.nome ? "Continuar para concluir" : "Falta o nome do recebedor"}
               </button>
             )}
             {canFinish && etapa === "concluir" && (
