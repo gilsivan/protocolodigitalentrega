@@ -270,7 +270,7 @@ function DriverView({
   const step = done ? 4 : canFinish ? (etapa === "rota" ? 2 : etapa === "assinatura" ? 3 : 4) : 1;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 pb-24">
+    <div className="mx-auto max-w-2xl space-y-5 pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-24">
       {/* Header */}
       <div className="flex items-center gap-3">
         <button onClick={onBack} className="p-2 -ml-2 rounded-[3px] hover:bg-muted">
@@ -475,7 +475,7 @@ function DriverView({
         </div>
       )}      {/* Sticky action bar */}
       {(canStart || canFinish) && (
-        <div className="fixed bottom-0 inset-x-0 z-30 bg-card border-t p-3 lg:sticky lg:border">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-card p-3 lg:sticky lg:bottom-4 lg:border">
           <div className="max-w-2xl mx-auto">
             {canStart && (
               <button onClick={onIniciar} disabled={pending}

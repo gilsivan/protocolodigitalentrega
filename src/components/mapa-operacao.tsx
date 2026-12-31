@@ -61,11 +61,11 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
         <iframe
           title="Mapa da operação"
           src={src}
-          className="w-full flex-1 min-h-72 border-0"
+          className="min-h-56 w-full flex-1 border-0 lg:min-h-72"
           loading="lazy"
         />
       ) : (
-        <div className="flex min-h-72 flex-1 flex-col items-center justify-center gap-2 bg-muted/30 p-6 text-center text-muted-foreground">
+        <div className="flex min-h-36 flex-1 flex-col items-center justify-center gap-1.5 bg-muted/30 p-4 text-center text-muted-foreground sm:min-h-48 lg:min-h-72 lg:gap-2 lg:p-6">
           <MapPin className="h-6 w-6" />
           <p className="text-sm font-medium text-foreground">Nenhuma rota ativa</p>
           <p className="text-xs">Quando um motorista iniciar uma rota, a posição aparece aqui.</p>

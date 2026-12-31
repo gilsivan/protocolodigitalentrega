@@ -206,7 +206,7 @@ function NovaEntrega() {
         </section>
 
         {/* Sticky action bar */}
-        <div className="sticky bottom-0 -mx-4 lg:mx-0 bg-background border-t lg:border lg:rounded-md p-4 flex items-center justify-between gap-3">
+        <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:mx-0 lg:rounded-md lg:border lg:pb-4">
           <button type="button" onClick={() => router.history.back()} className="h-12 rounded-[4px] border border-input bg-card px-5 text-sm font-medium hover:bg-muted/60">
             Cancelar
           </button>
