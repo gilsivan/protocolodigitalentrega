@@ -12,7 +12,7 @@ export const Route = createFileRoute("/app/historico")({
 });
 
 function formatDuration(seconds: number | null | undefined): string {
-  if (!seconds) return "—";
+  if (!seconds) return "-";
   const m = Math.floor(seconds / 60);
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
@@ -109,7 +109,7 @@ function HistoricoMotorista() {
                   <div className="text-[11px] font-mono text-muted-foreground truncate">{e.protocolo}</div>
                   <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
-                    <IconLoja className="w-3 h-3 shrink-0" /> {e.lojas?.nome_fantasia ?? "—"}
+                    <IconLoja className="w-3 h-3 shrink-0" /> {e.lojas?.nome_fantasia ?? "-"}
                   </div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
                     <IconLocal className="w-3 h-3 shrink-0" /> {e.endereco}
@@ -118,7 +118,7 @@ function HistoricoMotorista() {
                 <StatusBadge status={e.status} />
               </div>
               <div className="flex items-center justify-between mt-3 pt-3 border-t text-xs text-muted-foreground">
-                <span>{e.entregue_at ? new Date(e.entregue_at).toLocaleString("pt-BR") : "—"}</span>
+                <span>{e.entregue_at ? new Date(e.entregue_at).toLocaleString("pt-BR") : "-"}</span>
                 <span className="flex items-center gap-1"><IconTempo className="w-3 h-3" /> {formatDuration(e.tempo_conclusao_segundos)}</span>
               </div>
             </Link>

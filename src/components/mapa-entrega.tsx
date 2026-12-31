@@ -3,7 +3,7 @@ import { IconLocal, IconRota } from "@/components/icones";
 import "leaflet/dist/leaflet.css";
 
 /**
- * Mapa único do PDE — mesma apresentação em todas as superfícies
+ * Mapa único do PDE: mesma apresentação em todas as superfícies
  * (motorista, admin, loja e cliente), com pinos desenhados e bem
  * diferentes entre si (o embed do Google só dá pinos A/B idênticos):
  *
@@ -15,7 +15,7 @@ import "leaflet/dist/leaflet.css";
  * bronze ligando motorista → destino (trajeto direto, não é rota de
  * rua). O endereço do destino é geocodificado no Nominatim (cache em
  * memória/localStorage); se geocode ou Leaflet falharem, cai para o
- * embed de direções do Google — nunca mapa em branco.
+ * embed de direções do Google: nunca mapa em branco.
  */
 
 type LatLng = { lat: number; lng: number };
@@ -93,10 +93,10 @@ export function MapaEntrega({
   consulta?: string | null;
   rotuloConsulta?: string;
   tipoConsulta?: "motorista" | "destino" | "registro";
-  /** Posição do motorista, "lat,lng" — círculo bronze pulsante. */
+  /** Posição do motorista, "lat,lng": círculo bronze pulsante. */
   origem?: string | null;
   rotuloOrigem?: string;
-  /** Endereço do cliente — pino grafite com bandeira. */
+  /** Endereço do cliente: pino grafite com bandeira. */
   destino?: string | null;
   rotuloDestino?: string;
   cabecalho?: ReactNode;
@@ -249,7 +249,7 @@ export function MapaEntrega({
       <div className="flex flex-wrap gap-x-5 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1.5">
           {miniMotorista}
-          <span className="truncate"><span className="font-medium text-foreground">{rotuloOrigem}</span> — posição ao vivo</span>
+          <span className="truncate"><span className="font-medium text-foreground">{rotuloOrigem}</span>, posição ao vivo</span>
         </span>
         <span className="flex min-w-0 items-center gap-1.5">
           {miniDestino}
@@ -270,7 +270,7 @@ export function MapaEntrega({
         {origem || tipoConsulta === "motorista" ? miniMotorista : tipoConsulta === "destino" ? miniDestino : <IconLocal className="h-3.5 w-3.5 shrink-0 text-foreground" />}
         <span className="truncate">
           <span className="font-medium text-foreground">{origem ? rotuloOrigem : rotuloConsulta}</span>
-          {origem ? " — posição ao vivo" : ""}
+          {origem ? ", posição ao vivo" : ""}
         </span>
       </p>
     ) : null;

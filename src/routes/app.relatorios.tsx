@@ -9,7 +9,7 @@ export const Route = createFileRoute("/app/relatorios")({
 });
 
 function formatDuration(seconds: number): string {
-  if (!seconds) return "—";
+  if (!seconds) return "-";
   const m = Math.round(seconds / 60);
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
@@ -114,7 +114,7 @@ function Relatorios() {
         </div>
 
         <div className="painel min-w-0 p-5">
-          <h2 className="mb-4 text-sm font-semibold">Entregas criadas — últimos 7 dias</h2>
+          <h2 className="mb-4 text-sm font-semibold">Entregas criadas nos últimos 7 dias</h2>
           <div className="flex items-end gap-2 h-40">
             {dias.map((d) => (
               <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">

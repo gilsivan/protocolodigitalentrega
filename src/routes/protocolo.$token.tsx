@@ -13,7 +13,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/protocolo/$token")({
   head: () => ({
     meta: [
-      { title: "Portal do Cliente — Confirmação de Entrega" },
+      { title: "Portal do Cliente · Confirmação de Entrega" },
       { name: "description", content: "Confirme ou conteste o recebimento da sua entrega." },
       { name: "robots", content: "noindex" },
     ],
@@ -132,7 +132,7 @@ function ProtocoloPublico() {
         <header className="pb-2">
           <p className="micro-label flex items-center gap-2"><IconSeloPde className="h-6 w-6 text-bronze" /> PDE · Portal do Cliente</p>
           <h1 className="mt-2 break-words font-serif text-[28px] font-medium leading-tight sm:text-[32px]">Confirmação de recebimento</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Loja {entrega.loja_nome ?? "—"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Loja {entrega.loja_nome ?? "-"}</p>
         </header>
 
         <section className="space-y-4 painel p-5 md:p-6" aria-label="Dados da entrega">
@@ -304,7 +304,7 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
       titulo="Motorista a caminho"
       origem={consulta}
       destino={destino}
-      vazioTitulo="Motorista já saiu — aguardando a primeira posição"
+      vazioTitulo="Motorista já saiu. Aguardando a primeira posição"
       vazioTexto="A posição aparece aqui assim que o GPS dele responder. Esta página atualiza sozinha."
       cabecalho={
         <div className="border-b px-5 py-4 md:px-6">
@@ -319,7 +319,7 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
             {consulta ? (
               <>
                 {" · posição "}
-                <span className="tabular-nums">{ha ?? "—"}</span>
+                <span className="tabular-nums">{ha ?? "-"}</span>
               </>
             ) : (
               " · aguardando a primeira posição"

@@ -35,7 +35,7 @@ export function CampoChaveNfe({
   return (
     <div>
       <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
-        Chave NF-e <span className="font-normal">(opcional — 44 dígitos do DANFE)</span>
+        Chave NF-e <span className="font-normal">(opcional, 44 dígitos do DANFE)</span>
       </label>
       <input
         id={id}
@@ -58,7 +58,7 @@ export function CampoChaveNfe({
         {mostrarErro ? (
           <span className="text-destructive" role="alert">{!validacao.ok && validacao.erro}</span>
         ) : rotulo ? (
-          <span className="font-medium text-success">{rotulo} — chave válida</span>
+          <span className="font-medium text-success">{rotulo}: chave válida</span>
         ) : (
           <span className="text-muted-foreground">
             Cole a chave como estiver no DANFE, com ou sem espaços. Sem nota, deixe em branco.
@@ -73,7 +73,7 @@ export function CampoChaveNfe({
 }
 
 /**
- * Botões "Abrir NF" e "Copiar chave": a nota não é importada — a chave é
+ * Botões "Abrir NF" e "Copiar chave": a nota não é importada: a chave é
  * copiada e a busca pela chave do Meu Danfe abre em nova aba (DANFE/XML
  * da NF-e modelo 55), onde a pessoa cola a chave, consulta e confirma o
  * captcha. A consulta oficial (SEFAZ) fica como link secundário discreto.
@@ -88,7 +88,7 @@ export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; c
       toast.success("Chave NF-e copiada");
       setTimeout(() => setCopiado(false), 2500);
     } else {
-      toast.error("Não foi possível copiar — selecione a chave e copie manualmente.");
+      toast.error("Não foi possível copiar. Selecione a chave e copie manualmente.");
     }
   }
 
@@ -96,10 +96,10 @@ export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; c
     const { abriu, copiou } = await abrirConsultaNfe(chave, destino);
     const onde =
       destino === "oficial"
-        ? "cole no portal oficial e resolva a verificação"
-        : "cole no Meu Danfe, clique em Consultar e confirme o captcha";
+        ? "Cole no portal oficial e resolva a verificação"
+        : "Cole no Meu Danfe, clique em Consultar e confirme o captcha";
     if (abriu && copiou) {
-      toast.success(`Chave copiada — ${onde}.`);
+      toast.success(`Chave copiada. ${onde}`);
     } else if (abriu) {
       toast.warning("Consulta aberta. Copie a chave aqui e cole lá para consultar.");
     } else if (copiou) {

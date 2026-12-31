@@ -125,7 +125,7 @@ function Dashboard() {
                       Pedido {e.numero_pedido} • <span className="font-mono">{e.protocolo}</span>
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5 truncate">
-                      {[e.endereco, e.cidade].filter(Boolean).join(", ") || "—"}
+                      {[e.endereco, e.cidade].filter(Boolean).join(", ") || "-"}
                     </div>
                   </div>
                   <div className="text-right shrink-0 space-y-1">

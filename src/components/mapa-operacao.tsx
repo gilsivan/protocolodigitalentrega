@@ -18,7 +18,7 @@ interface EntregaMapa {
 }
 
 /**
- * Mapa da operação (admin/loja) — mesma apresentação do mapa do
+ * Mapa da operação (admin/loja): mesma apresentação do mapa do
  * motorista (MapaEntrega). Em rota usa a posição ao vivo
  * (gps_*_atual via Realtime); sem coordenadas, o endereço da primeira
  * entrega em rota; sem rota ativa, estado vazio honesto. Com várias

@@ -1,12 +1,12 @@
 import type { ReactNode, SVGProps } from "react";
 
 /**
- * Ícones próprios do PDE — desenhados para o domínio (protocolo, rota,
+ * Ícones próprios do PDE: desenhados para o domínio (protocolo, rota,
  * assinatura, selo), no lugar dos pictogramas genéricos de biblioteca
  * (caixa, caminhão, loja de toldo) que davam cara de template.
  *
  * Linguagem: traço 1.7 com pontas redondas, formas do instrumento
- * operacional — folha de protocolo com carimbo, trajeto com origem e
+ * operacional: folha de protocolo com carimbo, trajeto com origem e
  * destino, volante, assinatura. Um ponto cheio marca origem/registro.
  */
 function base(children: ReactNode) {
@@ -29,7 +29,7 @@ function base(children: ReactNode) {
   };
 }
 
-/** Folha de protocolo com linhas e carimbo — Entregas. */
+/** Folha de protocolo com linhas e carimbo: Entregas. */
 export const IconProtocolo = base(
   <>
     <path d="M6.5 3.5h7L18 8v12.5h-11.5z" />
@@ -40,7 +40,7 @@ export const IconProtocolo = base(
   </>,
 );
 
-/** Protocolos aguardando despacho: folhas empilhadas com ponto de registro — Pendentes. */
+/** Protocolos aguardando despacho: folhas empilhadas com ponto de registro: Pendentes. */
 export const IconPendentes = base(
   <>
     <path d="M8.5 5.5h9v13h-9z" />
@@ -50,7 +50,7 @@ export const IconPendentes = base(
   </>,
 );
 
-/** Novo protocolo: folha com sinal de abertura — Nova Entrega. */
+/** Novo protocolo: folha com sinal de abertura: Nova Entrega. */
 export const IconNovaEntrega = base(
   <>
     <path d="M6.5 3.5h7L18 8v12.5h-11.5z" />
@@ -59,7 +59,7 @@ export const IconNovaEntrega = base(
   </>,
 );
 
-/** Trajeto: origem cheia, caminho curvo, destino em anel — Rota Ativa / em rota. */
+/** Trajeto: origem cheia, caminho curvo, destino em anel: Rota Ativa / em rota. */
 export const IconRota = base(
   <>
     <circle cx="5.5" cy="18.5" r="1.6" fill="currentColor" stroke="none" />
@@ -69,7 +69,7 @@ export const IconRota = base(
   </>,
 );
 
-/** Mostrador de operação: arco de instrumento com ponteiro — Operação. */
+/** Mostrador de operação: arco de instrumento com ponteiro: Operação. */
 export const IconOperacao = base(
   <>
     <path d="M4 16.5a8.5 8.5 0 1 1 16 0" />
@@ -79,7 +79,7 @@ export const IconOperacao = base(
   </>,
 );
 
-/** Etiqueta de balcão com furo — Lojas (sem toldo de pictograma). */
+/** Etiqueta de balcão com furo: Lojas (sem toldo de pictograma). */
 export const IconLoja = base(
   <>
     <path d="M4 4.5h7.2L20 13.3a2 2 0 0 1 0 2.8l-3.9 3.9a2 2 0 0 1-2.8 0L4.5 11.2z" />
@@ -87,7 +87,7 @@ export const IconLoja = base(
   </>,
 );
 
-/** Volante — Motoristas. */
+/** Volante: Motoristas. */
 export const IconMotorista = base(
   <>
     <circle cx="12" cy="12" r="8.3" />
@@ -96,7 +96,7 @@ export const IconMotorista = base(
   </>,
 );
 
-/** Duas presenças, uma atrás da outra — Usuários. */
+/** Duas presenças, uma atrás da outra: Usuários. */
 export const IconUsuarios = base(
   <>
     <circle cx="9.2" cy="8.6" r="3.1" />
@@ -105,7 +105,7 @@ export const IconUsuarios = base(
   </>,
 );
 
-/** Destinatário: presença com linha de assinatura embaixo — Cliente. */
+/** Destinatário: presença com linha de assinatura embaixo: Cliente. */
 export const IconCliente = base(
   <>
     <circle cx="12" cy="7.8" r="3.3" />
@@ -114,7 +114,7 @@ export const IconCliente = base(
   </>,
 );
 
-/** Colunas sobre linha de base com ponto de leitura — Relatórios. */
+/** Colunas sobre linha de base com ponto de leitura: Relatórios. */
 export const IconRelatorio = base(
   <>
     <path d="M4.5 4v15.5h15" />
@@ -123,7 +123,7 @@ export const IconRelatorio = base(
   </>,
 );
 
-/** Documento fiscal com dobra e linhas — Nota fiscal / documento. */
+/** Documento fiscal com dobra e linhas: Nota fiscal / documento. */
 export const IconDocumento = base(
   <>
     <path d="M6.5 3.5h7L18 8v12.5h-11.5z" />
@@ -132,7 +132,7 @@ export const IconDocumento = base(
   </>,
 );
 
-/** Arco de retorno com ponteiro — Histórico. */
+/** Arco de retorno com ponteiro: Histórico. */
 export const IconHistorico = base(
   <>
     <path d="M4.6 9.2A8 8 0 1 1 4 14.5" />
@@ -141,7 +141,7 @@ export const IconHistorico = base(
   </>,
 );
 
-/** Saída: porta entreaberta com seta — Sair. */
+/** Saída: porta entreaberta com seta: Sair. */
 export const IconSair = base(
   <>
     <path d="M13.5 4.5H6.8v15h6.7" />
@@ -149,7 +149,7 @@ export const IconSair = base(
   </>,
 );
 
-/** Ponto de endereço: gota desenhada com centro cheio — Local/GPS. */
+/** Ponto de endereço: gota desenhada com centro cheio: Local/GPS. */
 export const IconLocal = base(
   <>
     <path d="M12 21s-6.4-5.3-6.4-10.2a6.4 6.4 0 1 1 12.8 0C18.4 15.7 12 21 12 21Z" />
@@ -157,7 +157,7 @@ export const IconLocal = base(
   </>,
 );
 
-/** Relógio de operação com marca de registro — Tempo/duração. */
+/** Relógio de operação com marca de registro: Tempo/duração. */
 export const IconTempo = base(
   <>
     <circle cx="12" cy="12.6" r="7.6" />
@@ -166,7 +166,7 @@ export const IconTempo = base(
   </>,
 );
 
-/** Selo de confirmação: anel serrilhado simplificado com visto — Confirmado. */
+/** Selo de confirmação: anel serrilhado simplificado com visto: Confirmado. */
 export const IconConfirmado = base(
   <>
     <circle cx="12" cy="12" r="8.2" />
@@ -175,7 +175,7 @@ export const IconConfirmado = base(
   </>,
 );
 
-/** Alerta: triângulo de cantos suaves com ponto — Contestação/atenção. */
+/** Alerta: triângulo de cantos suaves com ponto: Contestação/atenção. */
 export const IconAlerta = base(
   <>
     <path d="M12 4.2 20.6 19a1.6 1.6 0 0 1-1.4 2.4H4.8A1.6 1.6 0 0 1 3.4 19Z" />
@@ -184,7 +184,7 @@ export const IconAlerta = base(
   </>,
 );
 
-/** Folha de data com anéis — Data prevista. */
+/** Folha de data com anéis: Data prevista. */
 export const IconData = base(
   <>
     <rect x="4.5" y="5.5" width="15" height="14.5" rx="2" />
@@ -193,7 +193,7 @@ export const IconData = base(
   </>,
 );
 
-/** Enviar: seta de despacho sobre linha de base — enviar/criar. */
+/** Enviar: seta de despacho sobre linha de base: enviar/criar. */
 export const IconEnviar = base(
   <>
     <path d="M4.5 12h13M13.5 6.5 19 12l-5.5 5.5" />
@@ -201,7 +201,7 @@ export const IconEnviar = base(
   </>,
 );
 
-/** Assinatura: traço cursivo sobre linha — evidência/assinatura. */
+/** Assinatura: traço cursivo sobre linha: evidência/assinatura. */
 export const IconAssinatura = base(
   <>
     <path d="M4 16.5c2.6.4 3-6.8 4.6-6.8 1.4 0 .8 5.4 2.4 5.4 1.8 0 2.4-4.6 4-4.6 1.2 0 1.4 2.4 3 2.4" />
@@ -218,7 +218,7 @@ export const IconSeloPde = base(
   </>,
 );
 
-/** Imprimir: folha saindo do aparelho — comprovante. */
+/** Imprimir: folha saindo do aparelho: comprovante. */
 export const IconImprimir = base(
   <>
     <path d="M7 8V3.8h10V8" />

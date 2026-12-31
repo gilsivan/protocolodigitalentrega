@@ -75,7 +75,7 @@ function NovaEntrega() {
       const enderecoCompleto = [form.endereco, form.numero, form.complemento, form.bairro].filter(Boolean).join(", ");
       const pedidoInformado = form.numero_pedido.trim();
       if (pedidoInformado && !/^\d+$/.test(pedidoInformado.replace(/[\s.]/g, ""))) {
-        throw new Error("Número do pedido deve conter só números — ou deixe vazio para gerar automaticamente.");
+        throw new Error("Número do pedido deve conter só números. Ou deixe vazio para gerar automaticamente.");
       }
       const payload = {
         loja_id: lojaId,
@@ -103,7 +103,7 @@ function NovaEntrega() {
       return data;
     },
     onSuccess: (d) => {
-      toast.success(`Entrega criada — pedido ${d.numero_pedido} · ${d.protocolo}`);
+      toast.success(`Entrega criada. Pedido ${d.numero_pedido}, ${d.protocolo}`);
       router.navigate({ to: "/app/entregas/$id", params: { id: d.id } });
     },
     onError: (e: Error) => toast.error(e.message),

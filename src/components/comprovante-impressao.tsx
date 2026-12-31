@@ -15,8 +15,8 @@ export interface ComprovanteDados {
   /** Link público do cliente (só admin/loja têm acesso ao token). */
   publicLink?: string;
   /**
-   * Telefone do cliente (só admin/loja, via RPC). Quando undefined —
-   * comprovante impresso pelo motorista — o campo nem aparece (LGPD).
+   * Telefone do cliente (só admin/loja, via RPC). Quando undefined :
+   * comprovante impresso pelo motorista: o campo nem aparece (LGPD).
    */
   clienteTelefone?: string | null;
 }
@@ -33,13 +33,13 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 function fmtDataHora(v: string | null | undefined): string {
-  return v ? new Date(v).toLocaleString("pt-BR") : "—";
+  return v ? new Date(v).toLocaleString("pt-BR") : "-";
 }
 function fmtCoord(lat: number | null, lng: number | null): string {
-  return lat != null && lng != null ? `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}` : "—";
+  return lat != null && lng != null ? `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}` : "-";
 }
 function fmtDuracao(seg: number | null): string {
-  if (!seg) return "—";
+  if (!seg) return "-";
   if (seg < 60) return `${seg}s`;
   const m = Math.floor(seg / 60);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}min`;
@@ -91,7 +91,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
   const foto = evidencias?.find((v) => v.tipo === "foto")?.url ?? e.foto_recebedor_url ?? e.foto_fachada_url;
   const endereco = [e.endereco, e.cidade && `${e.cidade}/${e.estado ?? ""}`, e.cep && `CEP ${e.cep}`]
     .filter(Boolean)
-    .join(" — ");
+    .join(", ");
 
   return (
     <article className="folha-impressao hidden print:block" aria-hidden="true">
@@ -144,7 +144,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
         <Campo label="Entregue em" valor={fmtDataHora(e.entregue_at)} />
         <Campo label="Confirmado pelo cliente em" valor={fmtDataHora(e.confirmado_at)} />
         <Campo label="Observações da entrega" valor={e.entrega_observacoes} largo />
-        {e.contestado_at && <Campo label="Contestação" valor={`${fmtDataHora(e.contestado_at)} — ${e.contestacao_motivo ?? ""}`} largo />}
+        {e.contestado_at && <Campo label="Contestação" valor={`${fmtDataHora(e.contestado_at)}. ${e.contestacao_motivo ?? ""}`} largo />}
       </Secao>
 
       {(assinatura || foto) && (
@@ -174,7 +174,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
             <Campo
               key={o.numero}
               label={`${o.numero} · ${fmtDataHora(o.created_at)}`}
-              valor={[o.motivo, o.observacoes].filter(Boolean).join(" — ")}
+              valor={[o.motivo, o.observacoes].filter(Boolean).join(", ")}
               largo
             />
           ))}
@@ -209,7 +209,7 @@ function Campo({ label, valor, largo }: { label: string; valor: string | null | 
   return (
     <div className={largo ? "col-span-2" : undefined}>
       <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6b6257]">{label}</dt>
-      <dd className="mt-0.5 whitespace-pre-wrap tabular-nums">{valor || "—"}</dd>
+      <dd className="mt-0.5 whitespace-pre-wrap tabular-nums">{valor || "-"}</dd>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Protocolo Digital de Entregas" },
+      { title: "Entrar · Protocolo Digital de Entregas" },
       { name: "description", content: "Acesse sua conta no Protocolo Digital de Entregas." },
       { name: "robots", content: "noindex" },
     ],

@@ -96,8 +96,8 @@ function LojasPage() {
                     <div className="truncate font-medium">{l.nome_fantasia}</div>
                     <div className="truncate text-xs text-muted-foreground">{l.razao_social}</div>
                   </td>
-                  <td className="hidden truncate whitespace-nowrap px-4 py-3 tabular-nums @[560px]:table-cell">{l.cnpj || "—"}</td>
-                  <td className="hidden truncate px-4 py-3 @[760px]:table-cell">{l.cidade ? `${l.cidade}/${l.estado}` : "—"}</td>
+                  <td className="hidden truncate whitespace-nowrap px-4 py-3 tabular-nums @[560px]:table-cell">{l.cnpj || "-"}</td>
+                  <td className="hidden truncate px-4 py-3 @[760px]:table-cell">{l.cidade ? `${l.cidade}/${l.estado}` : "-"}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={l.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <button

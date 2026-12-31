@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
  * parado). A primeira posição grava na hora.
  *
  * Limitação honesta: navegador não rastreia em segundo plano de forma
- * confiável — se o motorista fechar a tela/app, a posição congela na
+ * confiável: se o motorista fechar a tela/app, a posição congela na
  * última gravada e quem acompanha vê isso pelo "atualizado há Xs".
  */
 
@@ -89,7 +89,7 @@ export function useGpsAoVivo(entregaId: string, ativo: boolean): GpsAoVivo {
       if (cancelado) return;
       if (error) {
         // Falha ao gravar (rede/banco): tenta de novo em 5s com a mesma
-        // coordenada — se o aparelho estiver parado, o watchPosition pode
+        // coordenada: se o aparelho estiver parado, o watchPosition pode
         // não disparar outra vez e a primeira posição nunca gravaria.
         setTimeout(() => { if (!cancelado) void gravar(lat, lng); }, 5_000);
         return;

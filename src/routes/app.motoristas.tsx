@@ -89,9 +89,9 @@ function MotoristasPage() {
                     <div className="truncate font-medium">{m.nome}</div>
                     <div className="truncate text-xs text-muted-foreground">{m.telefone}</div>
                   </td>
-                  <td className="hidden truncate px-4 py-3 @[640px]:table-cell">{m.veiculo || "—"}</td>
-                  <td className="hidden truncate px-4 py-3 font-mono text-xs @[520px]:table-cell">{m.placa || "—"}</td>
-                  <td className="hidden truncate px-4 py-3 @[820px]:table-cell">{m.cnh_categoria || "—"}</td>
+                  <td className="hidden truncate px-4 py-3 @[640px]:table-cell">{m.veiculo || "-"}</td>
+                  <td className="hidden truncate px-4 py-3 font-mono text-xs @[520px]:table-cell">{m.placa || "-"}</td>
+                  <td className="hidden truncate px-4 py-3 @[820px]:table-cell">{m.cnh_categoria || "-"}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={m.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <select

@@ -33,7 +33,7 @@ function EntregaDetalhe() {
   const { data: entrega, isLoading } = useQuery({
     queryKey: ["entrega", id],
     queryFn: async () => {
-      // LGPD: nunca trazer cliente_telefone nesta query — o motorista não
+      // LGPD: nunca trazer cliente_telefone nesta query: o motorista não
       // vê o número do cliente. Loja/admin buscam pela RPC abaixo.
       const { data, error } = role === "motorista"
         ? await supabase.from("entregas").select(ENTREGAS_SELECT_DETALHE_MOTORISTA).eq("id", id).single()
@@ -199,7 +199,7 @@ function EntregaDetalhe() {
 
           <div className="painel p-5">
             <h2 className="font-semibold mb-4">Produtos</h2>
-            <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "—"}</p>
+            <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "-"}</p>
             {entrega.quantidade != null && <p className="text-sm mt-2 text-muted-foreground">Quantidade: {entrega.quantidade}</p>}
             {entrega.observacoes && <p className="mt-3 break-words border-t pt-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">{entrega.observacoes}</p>}
           </div>
@@ -456,7 +456,7 @@ function DriverView({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Endereço de entrega</div>
-              <div className="text-base font-semibold leading-snug mt-0.5 break-words">{entrega.endereco || "—"}</div>
+              <div className="text-base font-semibold leading-snug mt-0.5 break-words">{entrega.endereco || "-"}</div>
               {(entrega.cidade || entrega.estado) && (
                 <div className="text-sm text-muted-foreground mt-0.5">{entrega.cidade}{entrega.estado ? ` / ${entrega.estado}` : ""}</div>
               )}
@@ -502,7 +502,7 @@ function DriverView({
             <span className="ml-auto rounded-[9px] border bg-card px-2 py-0.5 text-xs font-medium tabular-nums">Qtd: {entrega.quantidade}</span>
           )}
         </div>
-        <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "—"}</p>
+        <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "-"}</p>
         {entrega.observacoes && (
           <div className="mt-4 pt-4 border-t flex gap-2">
             <IconDocumento className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
@@ -671,7 +671,7 @@ function DriverView({
 /**
  * Evidências e pontos de GPS no detalhe (admin/loja): assinatura e foto
  * registradas pelo motorista, ocorrências e os pontos de início, posição
- * atual em rota e entrega — sem precisar imprimir para ver.
+ * atual em rota e entrega: sem precisar imprimir para ver.
  */
 function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
   const { data: evidencias } = useQuery({
@@ -730,7 +730,7 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Assinatura e foto ainda não registradas — aparecem aqui quando o motorista concluir a entrega.
+          Assinatura e foto ainda não registradas. Elas aparecem aqui quando o motorista concluir a entrega.
         </p>
       )}
 
@@ -758,14 +758,14 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
             </ul>
             {foco && (e.status === "em_rota" && foco.rotulo === "Posição atual do motorista" ? (
                 <MapaEntrega
-                  titulo="Mapa — motorista e destino"
+                  titulo="Mapa do motorista e do destino"
                   origem={`${Number(foco.lat).toFixed(4)},${Number(foco.lng).toFixed(4)}`}
                   destino={[e.endereco, e.cidade, e.estado].filter(Boolean).join(", ") || null}
                   className="mt-3"
                 />
               ) : (
                 <MapaEntrega
-                  titulo={`Mapa — ${foco.rotulo}`}
+                  titulo={`Mapa: ${foco.rotulo}`}
                   consulta={`${Number(foco.lat)},${Number(foco.lng)}`}
                   rotuloConsulta={foco.rotulo}
                   tipoConsulta={foco.rotulo === "Entrega" ? "destino" : "registro"}
@@ -790,7 +790,7 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
               <li key={o.numero}>
                 <span className="font-medium">{o.numero}</span>
                 <span className="tabular-nums text-xs text-muted-foreground"> · {new Date(o.created_at).toLocaleString("pt-BR")}</span>
-                <span className="block text-muted-foreground">{[o.motivo, o.observacoes].filter(Boolean).join(" — ")}</span>
+                <span className="block text-muted-foreground">{[o.motivo, o.observacoes].filter(Boolean).join(", ")}</span>
               </li>
             ))}
           </ul>
@@ -804,7 +804,7 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
 /**
  * Nota fiscal da entrega (loja/admin): a loja informa/corrige a chave
  * NF-e; "Abrir NF" copia a chave e abre o Meu Danfe. O motorista
- * não vê este card nem envia link ao cliente (LGPD — quem envia é a loja).
+ * não vê este card nem envia link ao cliente (LGPD: quem envia é a loja).
  */
 function NotaFiscalCard({
   chaveAtual,
@@ -887,7 +887,7 @@ function NotaFiscalCard({
 
 /**
  * Como o cliente recebe o link: a loja/admin envia pelo WhatsApp com
- * mensagem pronta (nada é enviado automaticamente — a pessoa confirma
+ * mensagem pronta (nada é enviado automaticamente: a pessoa confirma
  * no WhatsApp) ou copia o link para mandar por onde quiser.
  */
 function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }: { entrega: EntregaRow; lojaNome?: string | null; publicLink: string; clienteTelefone?: string | null }) {
@@ -917,7 +917,7 @@ function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }
       toast.success("Link copiado");
       setTimeout(() => setCopiado(false), 2500);
     } catch {
-      toast.error("Não foi possível copiar — selecione o link e copie manualmente.");
+      toast.error("Não foi possível copiar. Selecione o link e copie manualmente.");
     }
   }
 
@@ -948,7 +948,7 @@ function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
           {publicLink
-            ? "Sem telefone do cliente cadastrado — copie o link acima e envie manualmente."
+            ? "Sem telefone do cliente cadastrado. Copie o link acima e envie manualmente."
             : "Link ainda não disponível para esta entrega."}
         </p>
       )}
@@ -970,7 +970,7 @@ function PosicaoAoVivo({ entrega }: { entrega: EntregaRow }) {
         <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${entrega.gps_lat_atual != null ? "bg-success" : "bg-warning"}`} />
         {entrega.gps_lat_atual != null && entrega.gps_lng_atual != null ? (
           <span>
-            Motorista a caminho · posição <span className="tabular-nums">{ha ?? "—"}</span>
+            Motorista a caminho · posição <span className="tabular-nums">{ha ?? "-"}</span>
             <span className="block text-xs tabular-nums text-muted-foreground">
               {Number(entrega.gps_lat_atual).toFixed(5)}, {Number(entrega.gps_lng_atual).toFixed(5)}
             </span>
@@ -987,7 +987,7 @@ function Info({ label, value, className }: { label: string; value: string | numb
   return (
     <div className={`min-w-0 ${className ?? ""}`}>
       <dt className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{label}</dt>
-      <dd className="mt-0.5 break-words [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">—</span>}</dd>
+      <dd className="mt-0.5 break-words [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">-</span>}</dd>
     </div>
   );
 }

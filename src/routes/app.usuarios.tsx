@@ -131,18 +131,18 @@ function UsuariosPage() {
               {(users ?? []).map((u) => {
                 const vinc =
                   u.role === "loja" ? (lojas ?? []).find((l) => l.id === u.loja_id)?.nome_fantasia :
-                  u.role === "motorista" ? (motoristas ?? []).find((m) => m.id === u.motorista_id)?.nome : "—";
+                  u.role === "motorista" ? (motoristas ?? []).find((m) => m.id === u.motorista_id)?.nome : "-";
                 return (
                   <tr key={u.user_id} className="border-t">
                     <td className="min-w-0 px-3 py-3 sm:px-4">
-                      <span className="block truncate">{u.nome ?? "—"}</span>
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground @[620px]:hidden">{u.email ?? "—"}</span>
+                      <span className="block truncate">{u.nome ?? "-"}</span>
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground @[620px]:hidden">{u.email ?? "-"}</span>
                     </td>
-                    <td className="hidden truncate px-4 py-3 @[620px]:table-cell" title={u.email ?? undefined}>{u.email ?? "—"}</td>
+                    <td className="hidden truncate px-4 py-3 @[620px]:table-cell" title={u.email ?? undefined}>{u.email ?? "-"}</td>
                     <td className="whitespace-nowrap px-3 py-3 sm:px-4">
                       <span className="px-2 py-0.5 rounded text-xs bg-muted">{roleLabel(u.role)}</span>
                     </td>
-                    <td className="hidden truncate px-4 py-3 text-muted-foreground @[860px]:table-cell">{vinc ?? "—"}</td>
+                    <td className="hidden truncate px-4 py-3 text-muted-foreground @[860px]:table-cell">{vinc ?? "-"}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                       <button
                         onClick={() => {
@@ -200,7 +200,7 @@ function UsuariosPage() {
                 <Field label="Vincular à loja">
                   <select value={form.loja_id} onChange={(e) => setForm({ ...form, loja_id: e.target.value })}
                     className="w-full h-10 px-3 campo">
-                    <option value="">— nenhum —</option>
+                    <option value="">Nenhum</option>
                     {(lojas ?? []).map((l) => <option key={l.id} value={l.id}>{l.nome_fantasia}</option>)}
                   </select>
                 </Field>
@@ -209,7 +209,7 @@ function UsuariosPage() {
                 <Field label="Vincular ao motorista">
                   <select value={form.motorista_id} onChange={(e) => setForm({ ...form, motorista_id: e.target.value })}
                     className="w-full h-10 px-3 campo">
-                    <option value="">— nenhum —</option>
+                    <option value="">Nenhum</option>
                     {(motoristas ?? []).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
                   </select>
                 </Field>

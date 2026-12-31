@@ -209,13 +209,13 @@ function EntregasPage() {
                     <span className="block truncate">{e.cliente_nome}</span>
                     <span className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground @[540px]:hidden">{e.protocolo}</span>
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground @[820px]:hidden">
-                      {e.lojas?.nome_fantasia ?? "—"}{e.motoristas?.nome ? ` · ${e.motoristas.nome}` : " · sem motorista"}
+                      {e.lojas?.nome_fantasia ?? "-"}{e.motoristas?.nome ? ` · ${e.motoristas.nome}` : " · sem motorista"}
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground @[1000px]:hidden">
                       Pedido {e.numero_pedido} · {new Date(e.created_at).toLocaleDateString("pt-BR")}
                     </span>
                   </td>
-                  <td className="hidden truncate px-4 py-3 @[680px]:table-cell">{e.lojas?.nome_fantasia ?? "—"}</td>
+                  <td className="hidden truncate px-4 py-3 @[680px]:table-cell">{e.lojas?.nome_fantasia ?? "-"}</td>
                   <td className="hidden truncate px-4 py-3 @[820px]:table-cell">{e.motoristas?.nome ?? <span className="text-muted-foreground">Sem motorista</span>}</td>
                   <td className="hidden truncate px-4 py-3 text-muted-foreground @[920px]:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={e.status} /></td>

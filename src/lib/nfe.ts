@@ -1,5 +1,5 @@
 /**
- * Chave de acesso da NF-e (44 dígitos) — validação, formatação e consulta.
+ * Chave de acesso da NF-e (44 dígitos): validação, formatação e consulta.
  *
  * A nota NÃO é importada para o PDE: guardamos só a chave informada pela
  * loja. "Abrir NF" copia a chave e abre a busca pela chave do Meu Danfe
@@ -21,7 +21,7 @@ export function limparChaveNfe(valor: string): string {
   return valor.replace(/\D/g, "");
 }
 
-/** Dígito verificador da chave NF-e: módulo 11, pesos 2–9 da direita p/ esquerda. */
+/** Dígito verificador da chave NF-e: módulo 11, pesos de 2 a 9 da direita p/ esquerda. */
 function digitoVerificadorOk(chave: string): boolean {
   let soma = 0;
   let peso = 2;
@@ -48,7 +48,7 @@ export function validarChaveNfe(valor: string): ValidacaoChaveNfe {
   if (chave.length !== 44) {
     return {
       ok: false,
-      erro: `A chave da NF-e tem 44 dígitos — foram informados ${chave.length}. Confira a chave no DANFE e tente de novo.`,
+      erro: `A chave da NF-e tem 44 dígitos, mas foram informados ${chave.length}. Confira a chave no DANFE e tente de novo.`,
     };
   }
   if (!digitoVerificadorOk(chave)) {
@@ -60,7 +60,7 @@ export function validarChaveNfe(valor: string): ValidacaoChaveNfe {
   return { ok: true, chave };
 }
 
-/** "3526 1234 ..." — grupos de 4, como impresso no DANFE. */
+/** "3526 1234 ...": grupos de 4, como impresso no DANFE. */
 export function formatarChaveNfe(chave: string): string {
   return limparChaveNfe(chave).replace(/(\d{4})(?=\d)/g, "$1 ");
 }

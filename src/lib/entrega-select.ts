@@ -3,7 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 /**
  * Colunas da entrega que podem ir para o navegador de qualquer papel.
  *
- * LGPD: `cliente_telefone` NÃO entra aqui — o motorista não vê o número
+ * LGPD: `cliente_telefone` NÃO entra aqui: o motorista não vê o número
  * do cliente. Loja/admin buscam o telefone pela RPC
  * `get_entrega_telefone` (SECURITY DEFINER, só loja dona/admin), e a
  * leitura direta da coluna é fechada no banco (grant coluna a coluna,

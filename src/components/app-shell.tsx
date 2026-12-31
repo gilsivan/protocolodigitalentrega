@@ -81,7 +81,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = `${portalTitle} — PDE`;
+    document.title = `${portalTitle} · PDE`;
     return () => { document.title = previous; };
   }, [portalTitle]);
 
@@ -174,7 +174,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
         <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 lg:px-8 lg:py-7 print:max-w-none print:overflow-visible print:p-0", role === "motorista" && "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-7")}>{children}</main>
       </div>
 
-      {/* Bottom nav — motorista only on mobile */}
+      {/* Bottom nav: motorista only on mobile */}
       {role === "motorista" && (
         <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 shadow-[0_-6px_20px_-12px_oklch(0.32_0.03_70/35%)] backdrop-blur-sm pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação do motorista">
           <div className="grid grid-cols-3">
