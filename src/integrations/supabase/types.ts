@@ -107,6 +107,7 @@ export type Database = {
         Row: {
           assinatura_url: string | null
           cep: string | null
+          chave_nfe: string | null
           cidade: string | null
           cliente_documento: string | null
           cliente_email: string | null
@@ -156,6 +157,7 @@ export type Database = {
         Insert: {
           assinatura_url?: string | null
           cep?: string | null
+          chave_nfe?: string | null
           cidade?: string | null
           cliente_documento?: string | null
           cliente_email?: string | null
@@ -205,6 +207,7 @@ export type Database = {
         Update: {
           assinatura_url?: string | null
           cep?: string | null
+          chave_nfe?: string | null
           cidade?: string | null
           cliente_documento?: string | null
           cliente_email?: string | null
