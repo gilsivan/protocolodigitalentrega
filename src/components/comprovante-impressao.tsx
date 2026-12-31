@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { formatarChaveNfe, rotuloNotaFiscal } from "@/lib/nfe";
 
 type EntregaRow = Database["public"]["Tables"]["entregas"]["Row"];
 
@@ -105,6 +106,13 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
         <Campo label="Telefone" valor={e.cliente_telefone} />
         <Campo label="Endereço" valor={endereco} largo />
         <Campo label="Produtos" valor={e.produtos} largo />
+        {e.chave_nfe && (
+          <Campo
+            label={`Chave NF-e${rotuloNotaFiscal(e.chave_nfe) ? ` · ${rotuloNotaFiscal(e.chave_nfe)}` : ""}`}
+            valor={formatarChaveNfe(e.chave_nfe)}
+            largo
+          />
+        )}
         <Campo label="Quantidade" valor={e.quantidade != null ? String(e.quantidade) : null} />
         <Campo label="Observações" valor={e.observacoes} largo />
       </Secao>

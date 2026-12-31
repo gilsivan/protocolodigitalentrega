@@ -5,6 +5,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Package, Loader2, User, Truck, MapPin, FileText, Send, Search } from "lucide-react";
 import { toast } from "sonner";
+import { CampoChaveNfe } from "@/components/nota-fiscal";
+import { validarChaveNfe } from "@/lib/nfe";
 
 export const Route = createFileRoute("/app/entregas/nova")({
   component: NovaEntrega,
@@ -15,14 +17,14 @@ interface Form {
   cliente_telefone: string; cliente_email: string;
   endereco: string; numero: string; complemento: string; bairro: string;
   cidade: string; estado: string; cep: string;
-  produtos: string; quantidade: string; valor: string; observacoes: string;
+  produtos: string; quantidade: string; valor: string; observacoes: string; chave_nfe: string;
   data_prevista: string; motorista_id: string;
 }
 const empty: Form = {
   numero_pedido:"", cliente_nome:"", cliente_documento:"", cliente_telefone:"", cliente_email:"",
   endereco:"", numero:"", complemento:"", bairro:"",
   cidade:"", estado:"", cep:"",
-  produtos:"", quantidade:"", valor:"", observacoes:"", data_prevista:"", motorista_id:"",
+  produtos:"", quantidade:"", valor:"", observacoes:"", chave_nfe:"", data_prevista:"", motorista_id:"",
 };
 
 function NovaEntrega() {
@@ -67,6 +69,8 @@ function NovaEntrega() {
   const create = useMutation({
     mutationFn: async () => {
       if (!lojaId) throw new Error("Loja não identificada. Solicite ao administrador.");
+      const chaveNfe = validarChaveNfe(form.chave_nfe);
+      if (!chaveNfe.ok) throw new Error(chaveNfe.erro);
       const enderecoCompleto = [form.endereco, form.numero, form.complemento, form.bairro].filter(Boolean).join(", ");
       const payload = {
         loja_id: lojaId,
@@ -83,6 +87,7 @@ function NovaEntrega() {
         quantidade: form.quantidade ? Number(form.quantidade) : null,
         observacoes: [form.valor ? `Valor: R$ ${form.valor}` : "", form.observacoes].filter(Boolean).join(" | ") || null,
         
+        ...(chaveNfe.chave ? { chave_nfe: chaveNfe.chave } : {}),
         data_prevista: form.data_prevista || null,
         motorista_id: form.motorista_id || null,
         status: form.motorista_id ? "motorista_atribuido" as const : "pendente" as const,
@@ -171,6 +176,9 @@ function NovaEntrega() {
             <Field label="Quantidade" type="number" value={form.quantidade} onChange={(v) => setForm({ ...form, quantidade: v })} />
             <Field label="Valor total (R$)" value={form.valor} onChange={(v) => setForm({ ...form, valor: v })} placeholder="0,00" />
             <Field label="Observações" value={form.observacoes} onChange={(v) => setForm({ ...form, observacoes: v })} className="md:col-span-2" />
+            <div className="md:col-span-2">
+              <CampoChaveNfe value={form.chave_nfe} onChange={(v) => setForm({ ...form, chave_nfe: v })} />
+            </div>
           </div>
         </section>
 

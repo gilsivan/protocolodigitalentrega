@@ -27,7 +27,9 @@ import {
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";
-import { BotaoImprimir, ComprovanteImpressao } from "@/components/comprovante-impressao";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
+import { BotaoImprimir, ComprovanteImpressao } from "@/components/comprovante-impressao";
+import { BotoesNotaFiscal, CampoChaveNfe, ResumoNotaFiscal } from "@/components/nota-fiscal";
+import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -233,6 +235,13 @@ function EntregaDetalhe() {
             ) : <div className="text-sm text-muted-foreground">Não atribuído</div>}
             {entrega.status === "em_rota" && <PosicaoAoVivo entrega={entrega} />}
           </div>
+          {(role === "admin" || role === "loja") && (
+            <NotaFiscalCard
+              chaveAtual={entrega.chave_nfe}
+              salvando={update.isPending}
+              onSalvar={(chave) => update.mutateAsync({ chave_nfe: chave })}
+            />
+          )}
           <EnviarLinkCliente entrega={entrega} lojaNome={loja?.nome_fantasia} publicLink={publicLink} />
 
           {entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
@@ -666,6 +675,91 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+/**
+ * Nota fiscal da entrega (loja/admin): a loja informa/corrige a chave
+ * NF-e; "Abrir NF" copia a chave e abre a consulta oficial. O motorista
+ * não vê este card nem envia link ao cliente (LGPD — quem envia é a loja).
+ */
+function NotaFiscalCard({
+  chaveAtual,
+  salvando,
+  onSalvar,
+}: {
+  chaveAtual: string | null;
+  salvando: boolean;
+  onSalvar: (chave: string | null) => Promise<unknown>;
+}) {
+  const [editando, setEditando] = useState(false);
+  const [valor, setValor] = useState("");
+
+  function abrirEdicao() {
+    setValor(chaveAtual ? formatarChaveNfe(chaveAtual) : "");
+    setEditando(true);
+  }
+
+  async function salvar() {
+    const v = validarChaveNfe(valor);
+    if (!v.ok) { toast.error(v.erro); return; }
+    try {
+      await onSalvar(v.chave);
+      toast.success(v.chave ? "Chave NF-e salva" : "Chave NF-e removida");
+      setEditando(false);
+    } catch {
+      // erro já mostrado pelo onError da mutation
+    }
+  }
+
+  return (
+    <div className="bg-card border rounded-md p-5">
+      <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><FileText className="w-4 h-4" /> Nota fiscal (NF-e)</h3>
+      {editando ? (
+        <div className="space-y-3">
+          <CampoChaveNfe id="chave-nfe-detalhe" value={valor} onChange={setValor} />
+          <div className="flex gap-2">
+            <button
+              type="button" onClick={salvar} disabled={salvando}
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+            >
+              {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Salvar chave
+            </button>
+            <button
+              type="button" onClick={() => setEditando(false)} disabled={salvando}
+              className="h-11 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60 disabled:opacity-60"
+            >
+              Cancelar
+            </button>
+          </div>
+          {chaveAtual && (
+            <p className="text-xs text-muted-foreground">Para remover a nota desta entrega, apague a chave e salve.</p>
+          )}
+        </div>
+      ) : chaveAtual ? (
+        <div className="space-y-3">
+          <ResumoNotaFiscal chave={chaveAtual} />
+          <BotoesNotaFiscal chave={chaveAtual} />
+          <button type="button" onClick={abrirEdicao} className="text-xs font-medium text-muted-foreground underline decoration-bronze underline-offset-4 hover:text-foreground">
+            Corrigir chave
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Nenhuma chave informada. Informe a chave da NF-e para a loja, o admin e o
+            cliente abrirem a nota no portal oficial, sem importar PDF.
+          </p>
+          <button
+            type="button" onClick={abrirEdicao}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60"
+          >
+            <FileText className="h-4 w-4" /> Informar chave NF-e
+          </button>
         </div>
       )}
     </div>

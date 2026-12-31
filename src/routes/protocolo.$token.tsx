@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, AlertTriangle, Loader2, MapPin, Calendar, Truck } from "lucide-react";
 import { useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { StatusBadge } from "@/components/status-badge";
+import { BotoesNotaFiscal, ResumoNotaFiscal } from "@/components/nota-fiscal";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -54,6 +55,7 @@ function ProtocoloPublico() {
         gps_lat_atual: null,
         gps_lng_atual: null,
         gps_atualizado_em: null,
+        chave_nfe: null,
       };
     },
   });
@@ -169,6 +171,17 @@ function ProtocoloPublico() {
 
         {entrega.status === "em_rota" && <MotoristaACaminho entrega={entrega} />}
 
+        {entrega.chave_nfe && (
+          <section className="space-y-3 rounded-md border bg-card p-5 md:p-6" aria-label="Nota fiscal">
+            <div>
+              <p className="micro-label">Nota fiscal da sua compra</p>
+              <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Abrir a NF-e</h2>
+            </div>
+            <ResumoNotaFiscal chave={entrega.chave_nfe} />
+            <BotoesNotaFiscal chave={entrega.chave_nfe} />
+          </section>
+        )}
+
         {alreadyResolved && (
           <div className={`rounded-md border border-l-2 bg-card p-5 ${entrega.status === "confirmada" ? "border-l-success" : "border-l-warning"}`}>
             <h2 className="font-semibold flex items-center gap-2">
@@ -265,6 +278,7 @@ interface ProtocoloData {
   gps_lat_atual: number | null;
   gps_lng_atual: number | null;
   gps_atualizado_em: string | null;
+  chave_nfe: string | null;
 }
 
 /** Cliente vendo onde o motorista está, ao vivo, durante a rota dele. */

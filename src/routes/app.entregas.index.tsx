@@ -102,7 +102,8 @@ function EntregasPage() {
       e.numero_pedido.toLowerCase().includes(s) ||
       e.cliente_nome.toLowerCase().includes(s) ||
       (e.lojas?.nome_fantasia ?? "").toLowerCase().includes(s) ||
-      (e.motoristas?.nome ?? "").toLowerCase().includes(s)
+      (e.motoristas?.nome ?? "").toLowerCase().includes(s) ||
+      (e.chave_nfe ?? "").includes(s.replace(/\D/g, "") || "\u0000")
     );
   });
 
@@ -132,7 +133,7 @@ function EntregasPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por protocolo, pedido, cliente, loja ou motorista..."
+              placeholder="Buscar por protocolo, pedido, cliente, loja, motorista ou chave NF-e..."
               className="h-10 w-full rounded-[4px] border border-input bg-card pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
             />
           </div>
