@@ -117,6 +117,13 @@ function ProtocoloPublico() {
 
   const alreadyResolved = entrega.status === "confirmada" || entrega.status === "contestada";
   const canConfirm = entrega.status === "entregue";
+  // "Aguardando a saída" só antes da rota: em_rota já tem o painel
+  // Motorista a caminho, entregue tem confirmar/contestar.
+  const aguardandoSaida =
+    entrega.status === "pendente" ||
+    entrega.status === "motorista_atribuido" ||
+    entrega.status === "em_preparacao";
+  const cancelada = entrega.status === "cancelada";
 
   return (
     <div className="min-h-screen bg-background px-4 py-8 md:py-12">
@@ -214,10 +221,10 @@ function ProtocoloPublico() {
           </section>
         )}
 
-        {!canConfirm && !alreadyResolved && (
+        {(aguardandoSaida || cancelada) && (
           <div className="painel p-6 text-center">
             <p className="text-sm text-muted-foreground">
-              {entrega.status === "cancelada"
+              {cancelada
                 ? "Esta entrega foi cancelada pela loja."
                 : "Aguardando a saída do motorista. Assim que ele iniciar a rota, você acompanha a posição dele aqui, ao vivo."}
             </p>
@@ -320,7 +327,7 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
       ) : (
         <div className="flex min-h-36 flex-col items-center justify-center gap-1.5 bg-muted/30 p-4 text-center text-muted-foreground">
           <IconLocal className="h-6 w-6" />
-          <p className="text-sm font-medium text-foreground">Aguardando posição do motorista</p>
+          <p className="text-sm font-medium text-foreground">Motorista já saiu — aguardando a primeira posição</p>
           <p className="text-xs">A posição aparece aqui assim que o GPS dele responder. Esta página atualiza sozinha.</p>
         </div>
       )}
