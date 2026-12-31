@@ -43,6 +43,13 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const items = NAV[role];
+  // Item ativo: o de rota mais longa que casa (Nova Entrega não acende
+  // Entregas junto). Motorista não tem item Entregas: lista/detalhe
+  // pertencem ao fluxo de Pendentes.
+  const activeTo = items
+    .filter((it) => pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to)))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to
+    ?? (role === "motorista" && pathname.startsWith("/app/entregas") ? "/app" : undefined);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -97,7 +104,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
         </div>
         <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Navegação principal">
           {items.map((it) => {
-            const active = pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to));
+            const active = it.to === activeTo;
             const Icon = it.icon;
             return (
               <Link
@@ -120,7 +127,14 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
         <div className="shrink-0 border-t border-sidebar-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="px-3 py-2">
             <div className="break-words text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">{portalTitle}</div>
-            <div className="mt-0.5 break-all text-xs leading-snug text-sidebar-foreground/90">{userEmail}</div>
+            <div className="mt-0.5 text-xs leading-snug text-sidebar-foreground/90" title={userEmail}>
+              {userEmail?.includes("@") ? (
+                <>
+                  <span className="block truncate">{userEmail.split("@")[0]}</span>
+                  <span className="block truncate text-sidebar-foreground/60">@{userEmail.split("@").slice(1).join("@")}</span>
+                </>
+              ) : userEmail}
+            </div>
           </div>
           <button
             onClick={signOut}
@@ -149,7 +163,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
             <span className="hidden text-[13px] text-muted-foreground lg:block">
               <span className="font-medium text-foreground">{portalTitle}</span>
               <span aria-hidden="true"> · </span>
-              {items.find((it) => pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to)))?.label ?? "Operação"}
+              {items.find((it) => it.to === activeTo)?.label ?? "Operação"}
             </span>
           </div>
           <div className="hidden text-right lg:block">
@@ -165,7 +179,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
         <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 shadow-[0_-6px_20px_-12px_oklch(0.32_0.03_70/35%)] backdrop-blur-sm pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação do motorista">
           <div className="grid grid-cols-3">
             {items.map((it) => {
-              const active = pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to));
+              const active = it.to === activeTo;
               const Icon = it.icon;
               return (
                 <Link key={it.to} to={it.to}

@@ -180,18 +180,18 @@ function EntregasPage() {
             )}
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-hidden">
           <table className="w-full text-sm tabular-nums">
             <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5 text-left font-semibold">Protocolo</th>
+                <th className="hidden px-4 py-2.5 text-left font-semibold sm:table-cell">Protocolo</th>
                 <th className="hidden px-4 py-2.5 text-left font-semibold sm:table-cell">Pedido</th>
-                <th className="px-4 py-2.5 text-left font-semibold">Cliente</th>
+                <th className="px-3 py-2.5 text-left font-semibold sm:px-4">Cliente</th>
                 <th className="hidden px-4 py-2.5 text-left font-semibold md:table-cell">Loja</th>
                 <th className="hidden px-4 py-2.5 text-left font-semibold md:table-cell">Motorista</th>
                 <th className="hidden px-4 py-2.5 text-left font-semibold lg:table-cell">Data</th>
-                <th className="px-4 py-2.5 text-left font-semibold">Status</th>
-                <th className="px-4 py-2.5"><span className="sr-only">Abrir</span></th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold sm:px-4">Status</th>
+                <th className="px-3 py-2.5 sm:px-4"><span className="sr-only">Abrir</span></th>
               </tr>
             </thead>
             <tbody>
@@ -203,19 +203,20 @@ function EntregasPage() {
                 </td></tr>
               ) : filtered.map((e) => (
                 <tr key={e.id} className="border-t transition-colors hover:bg-accent/35">
-                  <td className="px-4 py-3 font-mono text-xs font-medium">{e.protocolo}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-3 font-mono text-xs font-medium sm:table-cell">{e.protocolo}</td>
                   <td className="hidden px-4 py-3 sm:table-cell">{e.numero_pedido}</td>
-                  <td className="px-4 py-3">
-                    <span className="block max-w-[220px] truncate">{e.cliente_nome}</span>
-                    <span className="mt-0.5 block max-w-[220px] truncate text-xs text-muted-foreground md:hidden">
+                  <td className="px-3 py-3 sm:px-4">
+                    <span className="block max-w-[150px] truncate sm:max-w-[220px]">{e.cliente_nome}</span>
+                    <span className="mt-0.5 block max-w-[150px] truncate font-mono text-[11px] text-muted-foreground sm:hidden">{e.protocolo}</span>
+                    <span className="mt-0.5 block max-w-[150px] truncate text-xs text-muted-foreground sm:max-w-[220px] md:hidden">
                       {e.lojas?.nome_fantasia ?? "—"}{e.motoristas?.nome ? ` · ${e.motoristas.nome}` : " · sem motorista"}
                     </span>
                   </td>
                   <td className="hidden max-w-[200px] truncate px-4 py-3 md:table-cell">{e.lojas?.nome_fantasia ?? "—"}</td>
                   <td className="hidden max-w-[200px] truncate px-4 py-3 md:table-cell">{e.motoristas?.nome ?? <span className="text-muted-foreground">Sem motorista</span>}</td>
                   <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
-                  <td className="px-4 py-3"><StatusBadge status={e.status} /></td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={e.status} /></td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <Link to="/app/entregas/$id" params={{ id: e.id }} className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
                       Abrir
                     </Link>
