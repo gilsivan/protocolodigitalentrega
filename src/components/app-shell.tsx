@@ -1,5 +1,6 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Package, Truck, Store, Users, LayoutDashboard, FileText, LogOut, ClipboardList, History, Navigation } from "lucide-react";
+import { IconHistorico, IconLoja, IconMotorista, IconNovaEntrega, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
+import type { ComponentType, SVGProps } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -7,27 +8,27 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-interface NavItem { to: string; label: string; icon: typeof Package; }
+interface NavItem { to: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>>; }
 
 const NAV: Record<AppRole, NavItem[]> = {
   admin: [
-    { to: "/app", label: "Operação", icon: LayoutDashboard },
-    { to: "/app/entregas", label: "Entregas", icon: Package },
-    { to: "/app/lojas", label: "Lojas", icon: Store },
-    { to: "/app/motoristas", label: "Motoristas", icon: Truck },
-    { to: "/app/usuarios", label: "Usuários", icon: Users },
-    { to: "/app/relatorios", label: "Relatórios", icon: FileText },
+    { to: "/app", label: "Operação", icon: IconOperacao },
+    { to: "/app/entregas", label: "Entregas", icon: IconProtocolo },
+    { to: "/app/lojas", label: "Lojas", icon: IconLoja },
+    { to: "/app/motoristas", label: "Motoristas", icon: IconMotorista },
+    { to: "/app/usuarios", label: "Usuários", icon: IconUsuarios },
+    { to: "/app/relatorios", label: "Relatórios", icon: IconRelatorio },
   ],
   loja: [
-    { to: "/app", label: "Operação", icon: LayoutDashboard },
-    { to: "/app/entregas", label: "Entregas", icon: Package },
-    { to: "/app/entregas/nova", label: "Nova Entrega", icon: ClipboardList },
-    { to: "/app/relatorios", label: "Relatórios", icon: FileText },
+    { to: "/app", label: "Operação", icon: IconOperacao },
+    { to: "/app/entregas", label: "Entregas", icon: IconProtocolo },
+    { to: "/app/entregas/nova", label: "Nova Entrega", icon: IconNovaEntrega },
+    { to: "/app/relatorios", label: "Relatórios", icon: IconRelatorio },
   ],
   motorista: [
-    { to: "/app", label: "Pendentes", icon: Package },
-    { to: "/app/mapa", label: "Rota Ativa", icon: Navigation },
-    { to: "/app/historico", label: "Histórico", icon: History },
+    { to: "/app", label: "Pendentes", icon: IconPendentes },
+    { to: "/app/mapa", label: "Rota Ativa", icon: IconRota },
+    { to: "/app/historico", label: "Histórico", icon: IconHistorico },
   ],
 };
 
@@ -82,12 +83,12 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
       {/* Sidebar */}
       <aside
         className={cn(
-          "print:hidden fixed inset-y-0 left-0 z-50 flex h-dvh w-60 max-w-[85vw] shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0",
+          "print:hidden fixed inset-y-0 left-0 z-50 flex h-dvh w-60 max-w-[85vw] shrink-0 flex-col bg-sidebar text-sidebar-foreground shadow-lg lg:shadow-none transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
         <div className="shrink-0 border-b border-sidebar-border px-5 pb-5 pt-6">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sidebar-primary">PDE</div>
+          <div className="flex items-center gap-2.5 text-sidebar-primary"><IconSeloPde className="h-7 w-7" /><span className="text-[11px] font-semibold uppercase tracking-[0.22em]">PDE</span></div>
           <div className="mt-2 font-serif text-[19px] font-medium leading-tight">Protocolo Digital<br />de Entrega</div>
           <div className="mt-3 border-t border-sidebar-border pt-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-primary">{portalLabel}</div>
@@ -104,13 +105,13 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
                 to={it.to}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "relative flex min-h-10 items-center gap-3 rounded-[3px] px-3 py-2 text-sm transition-colors",
+                  "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-150",
                   active
-                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-sidebar-primary"
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_0_1px_0_oklch(1_0_0/8%)]"
                     : "text-sidebar-foreground/72 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground"
                 )}
               >
-                <Icon className="h-4 w-4 shrink-0 opacity-80" />
+                <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-sidebar-primary" : "opacity-75")} />
                 {it.label}
               </Link>
             );
@@ -123,9 +124,9 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
           </div>
           <button
             onClick={signOut}
-            className="flex min-h-11 w-full items-center gap-2 rounded-[3px] px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
-            <LogOut className="h-4 w-4" /> Sair
+            <IconSair className="h-4 w-4" /> Sair
           </button>
         </div>
       </aside>
@@ -133,9 +134,9 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
       {open && <div className="print:hidden fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="print:hidden sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4 lg:px-8">
+        <header className="print:hidden sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-sm lg:px-8">
           <button
-            className="rounded-[3px] p-2 hover:bg-muted lg:hidden"
+            className="rounded-xl p-2 hover:bg-muted lg:hidden"
             onClick={() => setOpen(true)}
             aria-label="Menu"
           >
@@ -161,7 +162,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
 
       {/* Bottom nav — motorista only on mobile */}
       {role === "motorista" && (
-        <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação do motorista">
+        <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 shadow-[0_-6px_20px_-12px_oklch(0.32_0.03_70/35%)] backdrop-blur-sm pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação do motorista">
           <div className="grid grid-cols-3">
             {items.map((it) => {
               const active = pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to));
@@ -169,10 +170,12 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
               return (
                 <Link key={it.to} to={it.to}
                   className={cn(
-                    "relative flex min-h-14 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium",
-                    active ? "text-foreground before:absolute before:inset-x-8 before:top-0 before:h-[2px] before:bg-bronze" : "text-muted-foreground"
+                    "relative flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium",
+                    active ? "text-foreground" : "text-muted-foreground"
                   )}>
-                  <Icon className="w-5 h-5" />
+                  <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-bronze/15 text-bronze")}>
+                    <Icon className="h-5 w-5" />
+                  </span>
                   {it.label}
                 </Link>
               );

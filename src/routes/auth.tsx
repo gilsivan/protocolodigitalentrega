@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
+import { IconSeloPde } from "@/components/icones";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -38,9 +39,9 @@ function AuthPage() {
 
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(380px,5fr)_7fr]">
-      <aside className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
+      <aside className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground shadow-lg lg:flex xl:p-14">
         <div>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sidebar-primary">PDE</div>
+          <div className="flex items-center gap-3 text-sidebar-primary"><IconSeloPde className="h-9 w-9" /><span className="text-[11px] font-semibold uppercase tracking-[0.22em]">PDE</span></div>
           <h1 className="mt-4 max-w-sm font-serif text-4xl font-medium leading-[1.08]">
             Protocolo Digital de Entrega
           </h1>
@@ -68,7 +69,7 @@ function AuthPage() {
       <main className="flex items-center justify-center px-5 py-10 lg:px-12">
         <div className="w-full max-w-[420px]">
           <div className="mb-10 lg:hidden">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-bronze">PDE</div>
+            <div className="flex items-center gap-2.5 text-bronze"><IconSeloPde className="h-8 w-8" /><span className="text-[11px] font-semibold uppercase tracking-[0.22em]">PDE</span></div>
             <div className="mt-2 font-serif text-2xl font-medium leading-tight">Protocolo Digital de Entrega</div>
           </div>
 
@@ -83,7 +84,7 @@ function AuthPage() {
                 id="auth-email"
                 type="email" required value={email} autoComplete="email"
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[4px] border border-input bg-card px-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
+                className="campo mt-1.5 h-11 w-full px-3"
                 placeholder="voce@empresa.com"
               />
             </div>
@@ -93,13 +94,13 @@ function AuthPage() {
                 id="auth-password"
                 type="password" required minLength={6} value={password} autoComplete="current-password"
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[4px] border border-input bg-card px-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
+                className="campo mt-1.5 h-11 w-full px-3"
                 placeholder="••••••••"
               />
             </div>
             <button
               type="submit" disabled={loading}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-[4px] bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-primary font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Entrar

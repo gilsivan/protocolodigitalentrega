@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
+import { IconImprimir } from "@/components/icones";
 import { supabase } from "@/integrations/supabase/client";
 import type { EntregaSemTelefone } from "@/lib/entrega-select";
 import { formatarChaveNfe, rotuloNotaFiscal } from "@/lib/nfe";
@@ -50,9 +50,9 @@ export function BotaoImprimir({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className={`flex h-10 items-center gap-2 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60 print:hidden ${className}`}
+      className={`flex h-10 items-center gap-2 rounded-[11px] border border-input bg-card px-4 text-sm font-medium shadow-xs transition-all hover:-translate-y-px hover:bg-muted/60 hover:shadow-sm print:hidden ${className}`}
     >
-      <Printer className="h-4 w-4" /> Imprimir / PDF
+      <IconImprimir className="h-4 w-4" /> Imprimir / PDF
     </button>
   );
 }

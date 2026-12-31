@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Package, Loader2, User, Truck, MapPin, FileText, Send, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
+import { IconEnviar } from "@/components/icones";
 import { toast } from "sonner";
 import { CampoChaveNfe } from "@/components/nota-fiscal";
 import { validarChaveNfe } from "@/lib/nfe";
@@ -118,9 +119,9 @@ function NovaEntrega() {
 
       <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-5">
         {/* Cliente */}
-        <section className="rounded-md border bg-card p-5">
+        <section className="painel p-5">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><User className="w-4 h-4" /></div>
+            <span aria-hidden="true" className="font-serif text-lg font-medium leading-none text-bronze">01</span><span aria-hidden="true" className="h-px w-6 bg-bronze/50" />
             <h2 className="font-semibold">Dados do cliente</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -132,9 +133,9 @@ function NovaEntrega() {
         </section>
 
         {/* Endereço */}
-        <section className="rounded-md border bg-card p-5">
+        <section className="painel p-5">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><MapPin className="w-4 h-4" /></div>
+            <span aria-hidden="true" className="font-serif text-lg font-medium leading-none text-bronze">02</span><span aria-hidden="true" className="h-px w-6 bg-bronze/50" />
             <h2 className="font-semibold">Endereço de entrega</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
@@ -146,10 +147,10 @@ function NovaEntrega() {
                   onChange={(e) => setForm({ ...form, cep: e.target.value })}
                   onBlur={(e) => e.target.value && buscarCep(e.target.value)}
                   placeholder="00000-000"
-                  className="flex-1 min-w-0 h-10 px-3 rounded-[4px] border border-input bg-card focus:outline-none focus:ring-2 focus:ring-ring/60"
+                  className="flex-1 min-w-0 h-10 px-3 campo"
                 />
                 <button type="button" onClick={() => buscarCep(form.cep)} disabled={cepLoading}
-                  className="h-10 px-3 shrink-0 rounded-md border hover:bg-muted flex items-center gap-1 text-sm disabled:opacity-50">
+                  className="h-10 px-3 shrink-0 rounded-[10px] border bg-card shadow-xs hover:bg-muted flex items-center gap-1 text-sm disabled:opacity-50">
                   {cepLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />} Buscar
                 </button>
               </div>
@@ -164,9 +165,9 @@ function NovaEntrega() {
         </section>
 
         {/* Pedido */}
-        <section className="rounded-md border bg-card p-5">
+        <section className="painel p-5">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><FileText className="w-4 h-4" /></div>
+            <span aria-hidden="true" className="font-serif text-lg font-medium leading-none text-bronze">03</span><span aria-hidden="true" className="h-px w-6 bg-bronze/50" />
             <h2 className="font-semibold">Pedido e observações</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -183,9 +184,9 @@ function NovaEntrega() {
         </section>
 
         {/* Motorista */}
-        <section className="rounded-md border bg-card p-5">
+        <section className="painel p-5">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Truck className="w-4 h-4" /></div>
+            <span aria-hidden="true" className="font-serif text-lg font-medium leading-none text-bronze">04</span><span aria-hidden="true" className="h-px w-6 bg-bronze/50" />
             <h2 className="font-semibold">Motorista responsável</h2>
             <span className="text-xs text-muted-foreground ml-auto">Opcional</span>
           </div>
@@ -215,12 +216,12 @@ function NovaEntrega() {
 
         {/* Sticky action bar */}
         <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:mx-0 lg:rounded-md lg:border lg:pb-4">
-          <button type="button" onClick={() => router.history.back()} className="h-12 rounded-[4px] border border-input bg-card px-5 text-sm font-medium hover:bg-muted/60">
+          <button type="button" onClick={() => router.history.back()} className="h-12 campo px-5 text-sm font-medium hover:bg-muted/60">
             Cancelar
           </button>
           <button disabled={create.isPending} type="submit"
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-8 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60 lg:flex-none">
-            {create.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-8 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60 lg:flex-none">
+            {create.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconEnviar className="w-5 h-5" />}
             Criar Entrega e Chamar Motorista
           </button>
         </div>
@@ -238,7 +239,7 @@ function Field({ label, value, onChange, type = "text", required, className, pla
       <input
         type={type} required={required} value={value} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full min-w-0 h-10 px-3 rounded-[4px] border border-input bg-card focus:outline-none focus:ring-2 focus:ring-ring/60"
+        className="mt-1 w-full min-w-0 h-10 px-3 campo"
       />
     </div>
   );

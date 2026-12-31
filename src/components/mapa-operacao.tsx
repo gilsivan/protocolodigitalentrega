@@ -1,4 +1,4 @@
-import { MapPin, Truck } from "lucide-react";
+import { IconLocal, IconRota } from "@/components/icones";
 import { useAgora, formatHa } from "@/lib/gps-ao-vivo";
 
 interface EntregaMapa {
@@ -60,13 +60,13 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
   }
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-md border bg-card" aria-label="Mapa da operação">
+    <section className="flex flex-col painel overflow-hidden" aria-label="Mapa da operação">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <MapPin className="h-4 w-4 text-bronze" /> Mapa da operação
+          <IconLocal className="h-4 w-4 text-bronze" /> Mapa da operação
         </h2>
         <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-          <Truck className="h-3.5 w-3.5" /> {emRota.length} em rota
+          <IconRota className="h-3.5 w-3.5" /> {emRota.length} em rota
           {emRota.length > 0 && (
             <span>{ultimaPosicao ? `· posição ${formatHa(ultimaPosicao, agora)}` : "· aguardando posição"}</span>
           )}
@@ -80,8 +80,8 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
           loading="lazy"
         />
       ) : (
-        <div className="flex min-h-36 flex-1 flex-col items-center justify-center gap-1.5 bg-muted/30 p-4 text-center text-muted-foreground sm:min-h-48 lg:min-h-72 lg:gap-2 lg:p-6">
-          <MapPin className="h-6 w-6" />
+        <div className="flex min-h-36 flex-1 flex-col items-center justify-center gap-1.5 bg-[radial-gradient(oklch(0.42_0.03_72/7%)_1px,transparent_1.1px)] bg-[size:18px_18px] p-4 text-center text-muted-foreground sm:min-h-48 lg:min-h-72 lg:gap-2 lg:p-6">
+          <IconRota className="h-7 w-7 text-bronze/70" />
           <p className="text-sm font-medium text-foreground">Nenhuma rota ativa</p>
           <p className="text-xs">Quando um motorista iniciar uma rota, a posição aparece aqui.</p>
         </div>

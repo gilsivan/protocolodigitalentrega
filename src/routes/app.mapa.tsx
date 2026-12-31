@@ -3,7 +3,8 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Package } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { IconPendentes } from "@/components/icones";
 
 export const Route = createFileRoute("/app/mapa")({
   component: RotaAtiva,
@@ -47,8 +48,8 @@ function RotaAtiva() {
       <p className="micro-label">Rota ativa</p>
       <h1 className="mt-2 font-serif text-[28px] font-medium leading-tight">Nenhuma rota ativa</h1>
       <p className="mt-2 text-sm text-muted-foreground">Inicie uma entrega da sua lista de pendentes para começar a rota.</p>
-      <Link to="/app" className="mt-6 inline-flex h-11 items-center gap-2 rounded-[4px] bg-primary px-5 font-medium text-primary-foreground hover:bg-primary-hover">
-        <Package className="w-4 h-4" /> Ver entregas pendentes
+      <Link to="/app" className="mt-6 inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground hover:bg-primary-hover">
+        <IconPendentes className="w-4 h-4" /> Ver entregas pendentes
       </Link>
     </div>
   );

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Package } from "lucide-react";
+import { IconNovaEntrega } from "@/components/icones";
 import { StatusBadge } from "@/components/status-badge";
 import { CardSkeletonGrid } from "@/components/loading";
 import { MapaOperacao } from "@/components/mapa-operacao";
@@ -15,11 +15,14 @@ export const Route = createFileRoute("/app/")({
   component: Dashboard,
 });
 
-function KPI({ label, value, loading, alert }: { label: string; value: string | number; loading?: boolean; alert?: boolean }) {
+function KPI({ label, value, loading, alert, marca }: { label: string; value: string | number; loading?: boolean; alert?: boolean; marca?: string }) {
   return (
-    <div className="bg-card px-4 py-4">
-      <div className="micro-label">{label}</div>
-      <div className={`mt-1.5 text-[26px] font-semibold leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
+    <div className="group px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        {marca && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${marca}`} />}
+        {label}
+      </div>
+      <div className={`mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
         {loading ? <Skeleton className="h-7 w-12" /> : value}
       </div>
     </div>
@@ -72,7 +75,7 @@ function Dashboard() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
         <div>
           <p className="micro-label">{hoje}</p>
           <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">{title}</h1>
@@ -81,19 +84,19 @@ function Dashboard() {
           </p>
         </div>
         {role === "loja" && (
-          <Link to="/app/entregas/nova" className="flex h-10 items-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
-            <Package className="w-4 h-4" /> Nova Entrega
+          <Link to="/app/entregas/nova" className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md">
+            <IconNovaEntrega className="w-4 h-4" /> Nova Entrega
           </Link>
         )}
       </div>
 
-      <section aria-label="Indicadores da operação" className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border md:grid-cols-4">
+      <section aria-label="Indicadores da operação" className="painel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0 [&>*:nth-child(n+5)]:md:border-t">
         <KPI label="Total" value={kpis.total} loading={isLoading || authLoading} />
-        <KPI label="Pendentes" value={kpis.pendentes} loading={isLoading || authLoading} />
-        <KPI label="Em rota" value={kpis.em_rota} loading={isLoading || authLoading} />
-        <KPI label="Entregues" value={kpis.entregues} loading={isLoading || authLoading} />
-        <KPI label="Confirmadas" value={kpis.confirmadas} loading={isLoading || authLoading} />
-        <KPI label="Contestadas" value={kpis.contestadas} alert={kpis.contestadas > 0} loading={isLoading || authLoading} />
+        <KPI marca="bg-muted-foreground/50" label="Pendentes" value={kpis.pendentes} loading={isLoading || authLoading} />
+        <KPI marca="bg-bronze" label="Em rota" value={kpis.em_rota} loading={isLoading || authLoading} />
+        <KPI marca="bg-success" label="Entregues" value={kpis.entregues} loading={isLoading || authLoading} />
+        <KPI marca="bg-success" label="Confirmadas" value={kpis.confirmadas} loading={isLoading || authLoading} />
+        <KPI marca="bg-destructive" label="Contestadas" value={kpis.contestadas} alert={kpis.contestadas > 0} loading={isLoading || authLoading} />
         <KPI label="Taxa de confirmação" value={`${taxa}%`} loading={isLoading || authLoading} />
         <KPI label="Km registrados" value={kpis.km.toFixed(1)} loading={isLoading || authLoading} />
       </section>
@@ -101,7 +104,7 @@ function Dashboard() {
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[7fr_5fr]">
         <MapaOperacao entregas={list} />
 
-        <section className="flex flex-col overflow-hidden rounded-md border bg-card" aria-label="Entregas recentes">
+        <section className="flex flex-col painel overflow-hidden" aria-label="Entregas recentes">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <h2 className="text-sm font-semibold">Entregas recentes</h2>
             <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">Ver todas</Link>

@@ -108,11 +108,11 @@ function EntregasPage() {
     );
   });
 
-  const selectCls = "h-10 rounded-[4px] border border-input bg-card px-3 text-sm";
+  const selectCls = "h-10 campo px-3 text-sm";
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
         <div>
           <p className="micro-label">{role === "motorista" ? "Atribuídas a você" : "Registro operacional"}</p>
           <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Entregas</h1>
@@ -121,13 +121,13 @@ function EntregasPage() {
           </p>
         </div>
         {role === "loja" && (
-          <Link to="/app/entregas/nova" className="flex h-10 items-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
+          <Link to="/app/entregas/nova" className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md">
             <Plus className="w-4 h-4" /> Nova Entrega
           </Link>
         )}
       </div>
 
-      <div className="overflow-hidden rounded-md border bg-card">
+      <div className="painel overflow-hidden">
         <div className="flex flex-col gap-3 border-b bg-muted/30 p-3">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -135,7 +135,7 @@ function EntregasPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por protocolo, pedido, cliente, loja, motorista ou chave NF-e..."
-              className="h-10 w-full rounded-[4px] border border-input bg-card pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
+              className="h-10 w-full campo pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -174,7 +174,7 @@ function EntregasPage() {
               <option value="30d">Últimos 30 dias</option>
             </select>
             {temFiltro && (
-              <button type="button" onClick={limparFiltros} className="flex h-10 items-center gap-1.5 rounded-[4px] border border-input bg-card px-3 text-sm font-medium hover:bg-muted/60">
+              <button type="button" onClick={limparFiltros} className="flex h-10 items-center gap-1.5 campo px-3 text-sm font-medium hover:bg-muted/60">
                 <X className="h-4 w-4" /> Limpar filtros
               </button>
             )}
@@ -182,7 +182,7 @@ function EntregasPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
-            <thead className="border-b bg-card text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 text-left font-semibold">Protocolo</th>
                 <th className="hidden px-4 py-2.5 text-left font-semibold sm:table-cell">Pedido</th>
@@ -202,7 +202,7 @@ function EntregasPage() {
                   {temFiltro ? "Nenhuma entrega com esses filtros." : "Nenhuma entrega encontrada."}
                 </td></tr>
               ) : filtered.map((e) => (
-                <tr key={e.id} className="border-t transition-colors hover:bg-muted/40">
+                <tr key={e.id} className="border-t transition-colors hover:bg-accent/35">
                   <td className="px-4 py-3 font-mono text-xs font-medium">{e.protocolo}</td>
                   <td className="hidden px-4 py-3 sm:table-cell">{e.numero_pedido}</td>
                   <td className="px-4 py-3">

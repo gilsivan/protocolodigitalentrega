@@ -5,7 +5,7 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
-import { Store, Plus, X, Loader2 } from "lucide-react";
+import { Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/lojas")({
@@ -76,10 +76,10 @@ function LojasPage() {
         </button>
       </div>
 
-      <div className="bg-card border rounded-md overflow-hidden">
+      <div className="painel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="border-b bg-card text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-4 py-3">Nome Fantasia</th>
                 <th className="text-left px-4 py-3 hidden md:table-cell">CNPJ</th>
@@ -91,7 +91,7 @@ function LojasPage() {
             <tbody>
               {isLoading && <TableSkeletonRows cols={5} />}
               {!isLoading && (lojas ?? []).map((l) => (
-                <tr key={l.id} className="border-t transition-colors hover:bg-muted/40">
+                <tr key={l.id} className="border-t transition-colors hover:bg-accent/35">
                   <td className="px-4 py-3">
                     <div className="font-medium">{l.nome_fantasia}</div>
                     <div className="text-xs text-muted-foreground">{l.razao_social}</div>
@@ -145,12 +145,12 @@ function LojasPage() {
                     required={required}
                     value={form[key]}
                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                    className="mt-1 w-full h-10 px-3 rounded-[4px] border border-input bg-card focus:outline-none focus:ring-2 focus:ring-ring/60"
+                    className="mt-1 w-full h-10 px-3 campo"
                   />
                 </div>
               ))}
               <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setOpen(false)} className="h-10 px-4 rounded-md border hover:bg-muted text-sm">Cancelar</button>
+                <button type="button" onClick={() => setOpen(false)} className="h-10 px-4 rounded-[10px] border bg-card shadow-xs hover:bg-muted text-sm">Cancelar</button>
                 <button disabled={create.isPending} type="submit" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
                   {create.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                   Cadastrar

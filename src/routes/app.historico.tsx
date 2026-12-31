@@ -3,7 +3,8 @@ import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
-import { Loader2, Clock, MapPin, Search, Store } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
+import { IconLoja, IconLocal, IconTempo } from "@/components/icones";
 import { StatusBadge } from "@/components/status-badge";
 
 export const Route = createFileRoute("/app/historico")({
@@ -59,19 +60,19 @@ function HistoricoMotorista() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div className="border-b pb-4">
+      <div className="pb-1">
         <p className="micro-label">Motorista</p>
         <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Histórico</h1>
       </div>
 
-      <section aria-label="Resumo do histórico" className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border">
-        <div className="bg-card px-4 py-4">
+      <section aria-label="Resumo do histórico" className="painel grid grid-cols-2 divide-x overflow-hidden">
+        <div className="px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
           <div className="micro-label">Entregas concluídas</div>
-          <div className="mt-1.5 text-[26px] font-semibold leading-none tabular-nums">{total}</div>
+          <div className="mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums">{total}</div>
         </div>
-        <div className="bg-card px-4 py-4">
+        <div className="px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
           <div className="micro-label">Tempo médio</div>
-          <div className="mt-1.5 text-[26px] font-semibold leading-none tabular-nums">{formatDuration(tempoMedio)}</div>
+          <div className="mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums">{formatDuration(tempoMedio)}</div>
         </div>
       </section>
 
@@ -80,10 +81,10 @@ function HistoricoMotorista() {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por protocolo, pedido, cliente ou loja..."
-            className="h-10 w-full rounded-[4px] border border-input bg-card pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/60" />
+            className="campo h-11 w-full pl-10 pr-3 text-sm" />
         </div>
         <select aria-label="Filtrar por status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 rounded-[4px] border border-input bg-card px-3 text-sm">
+          className="campo h-11 px-3 text-sm">
           <option value="">Todos os status</option>
           <option value="entregue">Entregue</option>
           <option value="confirmada">Confirmada</option>
@@ -99,7 +100,7 @@ function HistoricoMotorista() {
       ) : filtered.length === 0 ? (
         <div className="text-center text-sm text-muted-foreground py-12">{total === 0 ? "Nenhuma entrega concluída ainda." : "Nenhuma entrega com esses filtros."}</div>
       ) : (
-        <div className="divide-y overflow-hidden rounded-md border bg-card">
+        <div className="divide-y painel overflow-hidden">
           {filtered.map((e) => (
             <Link key={e.id} to="/app/entregas/$id" params={{ id: e.id }}
               className="block px-4 py-4 transition-colors hover:bg-muted/40">
@@ -108,17 +109,17 @@ function HistoricoMotorista() {
                   <div className="text-[11px] font-mono text-muted-foreground truncate">{e.protocolo}</div>
                   <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
-                    <Store className="w-3 h-3 shrink-0" /> {e.lojas?.nome_fantasia ?? "—"}
+                    <IconLoja className="w-3 h-3 shrink-0" /> {e.lojas?.nome_fantasia ?? "—"}
                   </div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
-                    <MapPin className="w-3 h-3 shrink-0" /> {e.endereco}
+                    <IconLocal className="w-3 h-3 shrink-0" /> {e.endereco}
                   </div>
                 </div>
                 <StatusBadge status={e.status} />
               </div>
               <div className="flex items-center justify-between mt-3 pt-3 border-t text-xs text-muted-foreground">
                 <span>{e.entregue_at ? new Date(e.entregue_at).toLocaleString("pt-BR") : "—"}</span>
-                <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {formatDuration(e.tempo_conclusao_segundos)}</span>
+                <span className="flex items-center gap-1"><IconTempo className="w-3 h-3" /> {formatDuration(e.tempo_conclusao_segundos)}</span>
               </div>
             </Link>
           ))}

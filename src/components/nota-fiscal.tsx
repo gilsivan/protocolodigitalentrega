@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Check, Copy, ExternalLink, FileText } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
+import { IconDocumento } from "@/components/icones";
 import { toast } from "sonner";
 import {
   abrirConsultaNfe,
@@ -49,7 +50,7 @@ export function CampoChaveNfe({
         spellCheck={false}
         placeholder="0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000"
         aria-invalid={mostrarErro}
-        className={`mt-1 w-full min-w-0 h-10 px-3 rounded-[4px] border bg-card font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-ring/60 ${
+        className={`mt-1 w-full min-w-0 h-10 px-3 rounded-[10px] border bg-card font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-ring/60 ${
           mostrarErro ? "border-destructive" : "border-input"
         }`}
       />
@@ -114,14 +115,14 @@ export function BotoesNotaFiscal({ chave, compacto = false }: { chave: string; c
         <button
           type="button"
           onClick={() => abrir("meudanfe")}
-          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           <ExternalLink className="h-4 w-4" /> Abrir NF
         </button>
         <button
           type="button"
           onClick={copiar}
-          className="flex h-11 items-center justify-center gap-2 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60"
+          className="flex h-11 items-center justify-center gap-2 rounded-[10px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60"
         >
           {copiado ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
           {copiado ? "Copiada" : "Copiar chave"}
@@ -152,7 +153,7 @@ export function ResumoNotaFiscal({ chave }: { chave: string }) {
     <div>
       {rotulo && (
         <p className="flex items-center gap-2 text-sm font-medium">
-          <FileText className="h-4 w-4 text-bronze" /> {rotulo}
+          <IconDocumento className="h-4 w-4 text-bronze" /> {rotulo}
         </p>
       )}
       <p className="mt-1 break-all font-mono text-[13px] tabular-nums text-muted-foreground">

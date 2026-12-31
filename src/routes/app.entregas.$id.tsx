@@ -5,24 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  ArrowLeft,
-  MapPin,
-  Copy,
-  PlayCircle,
-  CheckCircle2,
-  XCircle,
-  Truck,
-  Loader2,
-  Navigation,
-  MessageCircle,
-  Package,
-  User,
-  FileText,
-  Clock,
-  Check,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowLeft, Copy, Loader2, MessageCircle, Check, ExternalLink } from "lucide-react";
+import { IconCliente, IconConfirmado, IconDocumento, IconLocal, IconMotorista, IconProtocolo, IconRota, IconTempo } from "@/components/icones";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";
@@ -186,7 +170,7 @@ function EntregaDetalhe() {
     <>
     <div className="space-y-5 print:hidden">
       <div className="flex items-center gap-3">
-        <button onClick={() => router.history.back()} className="p-2 rounded-[3px] hover:bg-muted">
+        <button onClick={() => router.history.back()} className="p-2 rounded-[9px] hover:bg-muted">
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div className="flex-1">
@@ -199,7 +183,7 @@ function EntregaDetalhe() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-5">
-          <div className="bg-card border rounded-md p-5">
+          <div className="painel p-5">
             <h2 className="font-semibold mb-4">Destinatário</h2>
             <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <Info label="Nome" value={entrega.cliente_nome} />
@@ -212,7 +196,7 @@ function EntregaDetalhe() {
             </dl>
           </div>
 
-          <div className="bg-card border rounded-md p-5">
+          <div className="painel p-5">
             <h2 className="font-semibold mb-4">Produtos</h2>
             <p className="text-sm whitespace-pre-wrap">{entrega.produtos || "—"}</p>
             {entrega.quantidade != null && <p className="text-sm mt-2 text-muted-foreground">Quantidade: {entrega.quantidade}</p>}
@@ -220,7 +204,7 @@ function EntregaDetalhe() {
           </div>
 
           {entrega.entregue_at && (
-            <div className="bg-card border rounded-md p-5">
+            <div className="painel p-5">
               <h2 className="font-semibold mb-4">Confirmação de entrega</h2>
               <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <Info label="Recebedor" value={entrega.recebedor_nome} />
@@ -237,12 +221,12 @@ function EntregaDetalhe() {
         </div>
 
         <aside className="space-y-5">
-          <div className="bg-card border rounded-md p-5">
+          <div className="painel p-5">
             <h3 className="font-semibold text-sm mb-3">Loja</h3>
             <div className="text-sm">{(entrega as never as { lojas?: { nome_fantasia: string } }).lojas?.nome_fantasia}</div>
           </div>
-          <div className="bg-card border rounded-md p-5">
-            <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><Truck className="w-4 h-4" /> Motorista</h3>
+          <div className="painel p-5">
+            <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><IconMotorista className="w-4 h-4" /> Motorista</h3>
             {(entrega as never as { motoristas?: { nome: string; veiculo: string; placa: string } }).motoristas ? (
               <>
                 <div className="text-sm font-medium">{(entrega as never as { motoristas: { nome: string } }).motoristas.nome}</div>
@@ -269,7 +253,7 @@ function EntregaDetalhe() {
               onClick={() => update.mutate({ status: "cancelada" })}
               className="w-full h-10 rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10 text-sm flex items-center justify-center gap-2"
             >
-              <XCircle className="w-4 h-4" /> Cancelar entrega
+              Cancelar entrega
             </button>
           )}
         </aside>
@@ -327,7 +311,7 @@ function DriverView({
     <div className="mx-auto max-w-2xl space-y-5 pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-24 print:hidden">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="p-2 -ml-2 rounded-[3px] hover:bg-muted">
+        <button onClick={onBack} className="p-2 -ml-2 rounded-[9px] hover:bg-muted">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1 min-w-0">
@@ -355,7 +339,7 @@ function DriverView({
 
       {/* Live map when em_rota */}
       {canFinish && enderecoCompleto && (
-        <div className="bg-card border rounded-md overflow-hidden">
+        <div className="painel overflow-hidden">
           <iframe
             title="Mapa da rota"
             src={`https://www.google.com/maps?q=${encodeURIComponent(enderecoCompleto)}&output=embed`}
@@ -364,7 +348,7 @@ function DriverView({
           />
           {entrega.data_inicio_rota && (
             <div className="px-4 py-2 border-t text-xs text-muted-foreground flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5" />
+              <IconTempo className="w-3.5 h-3.5" />
               Rota iniciada {new Date(entrega.data_inicio_rota).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
             </div>
           )}
@@ -397,7 +381,7 @@ function DriverView({
             <button
               type="button"
               onClick={gps.tentarNovamente}
-              className="ml-auto flex h-9 shrink-0 items-center rounded-[4px] border border-input bg-card px-3 text-sm font-medium hover:bg-muted/60"
+              className="ml-auto flex h-9 shrink-0 items-center campo px-3 text-sm font-medium hover:bg-muted/60"
             >
               Tentar novamente
             </button>
@@ -406,11 +390,11 @@ function DriverView({
       )}
 
       {/* Address card - primary focus */}
-      <div className="bg-card border rounded-md overflow-hidden">
+      <div className="painel overflow-hidden">
         <div className="p-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] border bg-muted/50 text-foreground">
-              <MapPin className="w-5 h-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze">
+              <IconLocal className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Endereço de entrega</div>
@@ -424,21 +408,21 @@ function DriverView({
         <div className="grid grid-cols-2 border-t">
           <a href={mapsUrl} target="_blank" rel="noreferrer"
             className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted border-r">
-            <Navigation className="w-4 h-4" /> Google Maps
+            <IconRota className="w-4 h-4" /> Google Maps
           </a>
           <a href={wazeUrl} target="_blank" rel="noreferrer"
             className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted">
-            <Navigation className="w-4 h-4" /> Waze
+            <IconRota className="w-4 h-4" /> Waze
           </a>
         </div>
       </div>
 
       {/* Customer card */}
-      <div className="bg-card border rounded-md overflow-hidden">
+      <div className="painel overflow-hidden">
         <div className="p-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] border bg-muted/50 text-foreground">
-              <User className="w-5 h-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze">
+              <IconCliente className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Cliente</div>
@@ -452,18 +436,18 @@ function DriverView({
       </div>
 
       {/* Products */}
-      <div className="bg-card border rounded-md p-5">
+      <div className="painel p-5">
         <div className="flex items-center gap-2 mb-3">
-          <Package className="w-4 h-4 text-muted-foreground" />
+          <IconProtocolo className="w-4 h-4 text-muted-foreground" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Produtos</h2>
           {entrega.quantidade != null && (
-            <span className="ml-auto rounded-[3px] border bg-card px-2 py-0.5 text-xs font-medium tabular-nums">Qtd: {entrega.quantidade}</span>
+            <span className="ml-auto rounded-[9px] border bg-card px-2 py-0.5 text-xs font-medium tabular-nums">Qtd: {entrega.quantidade}</span>
           )}
         </div>
         <p className="text-sm whitespace-pre-wrap">{entrega.produtos || "—"}</p>
         {entrega.observacoes && (
           <div className="mt-4 pt-4 border-t flex gap-2">
-            <FileText className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+            <IconDocumento className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
             <p className="text-sm text-muted-foreground whitespace-pre-wrap">{entrega.observacoes}</p>
           </div>
         )}
@@ -472,16 +456,16 @@ function DriverView({
       {/* Data prevista */}
       {entrega.data_prevista && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground px-1">
-          <Clock className="w-4 h-4" />
+          <IconTempo className="w-4 h-4" />
           Previsão: {new Date(entrega.data_prevista).toLocaleDateString("pt-BR")}
         </div>
       )}
 
       {/* Finish form */}
       {canFinish && etapa === "assinatura" && (
-        <div className="bg-card border rounded-md p-5 space-y-3">
+        <div className="painel p-5 space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-success" /> Confirmar entrega
+            <IconConfirmado className="w-5 h-5 text-success" /> Confirmar entrega
           </h2>
           <div className="space-y-3">
             <div>
@@ -490,7 +474,7 @@ function DriverView({
                 placeholder="Ex: João Silva"
                 value={receiver.nome}
                 onChange={(e) => setReceiver({ ...receiver, nome: e.target.value })}
-                className="w-full h-11 px-3 mt-1 rounded-[4px] border border-input bg-card"
+                className="w-full h-11 px-3 mt-1 campo"
               />
             </div>
             <div>
@@ -499,7 +483,7 @@ function DriverView({
                 placeholder="RG ou CPF"
                 value={receiver.documento}
                 onChange={(e) => setReceiver({ ...receiver, documento: e.target.value })}
-                className="w-full h-11 px-3 mt-1 rounded-[4px] border border-input bg-card"
+                className="w-full h-11 px-3 mt-1 campo"
               />
             </div>
             <div>
@@ -508,7 +492,7 @@ function DriverView({
                 placeholder="Alguma observação sobre a entrega?"
                 value={receiver.observacoes}
                 onChange={(e) => setReceiver({ ...receiver, observacoes: e.target.value })}
-                className="w-full min-h-20 px-3 py-2 mt-1 rounded-[4px] border border-input bg-card"
+                className="w-full min-h-20 px-3 py-2 mt-1 campo"
               />
             </div>
           </div>
@@ -519,7 +503,7 @@ function DriverView({
       {done && entrega.entregue_at && (
         <div className="rounded-md border border-success/40 bg-success/5 p-5">
           <div className="flex items-center gap-2 text-success font-semibold mb-3">
-            <CheckCircle2 className="w-5 h-5" /> Entrega concluída
+            <IconConfirmado className="w-5 h-5" /> Entrega concluída
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Info label="Recebedor" value={entrega.recebedor_nome} />
@@ -535,9 +519,9 @@ function DriverView({
 
       {/* Etapa concluir: resumo */}
       {canFinish && etapa === "concluir" && (
-        <div className="bg-card border rounded-md p-5 space-y-3">
+        <div className="painel p-5 space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-success" /> Pronto para concluir
+            <IconConfirmado className="w-5 h-5 text-success" /> Pronto para concluir
           </h2>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Info label="Recebedor" value={receiver.nome} />
@@ -551,31 +535,31 @@ function DriverView({
         </div>
       )}      {/* Sticky action bar */}
       {(canStart || canFinish) && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background px-3 py-3 lg:sticky lg:bottom-4 lg:border lg:bg-background">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/92 px-3 py-3 shadow-[0_-10px_28px_-16px_oklch(0.32_0.03_70/40%)] backdrop-blur-sm lg:sticky lg:bottom-4 lg:rounded-2xl lg:border lg:bg-card lg:shadow-md">
           <div className="max-w-2xl mx-auto">
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
-                className="w-full h-14 rounded-[4px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
-                {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <PlayCircle className="w-5 h-5" />}
+                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconRota className="w-5 h-5" />}
                 {pending ? "Capturando GPS..." : "Iniciar rota"}
               </button>
             )}
             {canFinish && etapa === "rota" && (
               <button onClick={() => setEtapa("assinatura")} disabled={pending}
-                className="w-full h-14 rounded-[4px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
-                <MapPin className="w-5 h-5" /> Cheguei no local
+                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                <IconLocal className="w-5 h-5" /> Cheguei no local
               </button>
             )}
             {canFinish && etapa === "assinatura" && (
               <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome}
-                className="w-full h-14 rounded-[4px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
-                <FileText className="w-5 h-5" /> {receiver.nome ? "Continuar para concluir" : "Informe o recebedor"}
+                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
+                <IconDocumento className="w-5 h-5" /> {receiver.nome ? "Continuar para concluir" : "Informe o recebedor"}
               </button>
             )}
             {canFinish && etapa === "concluir" && (
               <button onClick={onConcluir} disabled={pending || !receiver.nome}
-                className="w-full h-14 rounded-[4px] bg-success text-success-foreground text-base font-semibold hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-50">
-                {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                className="w-full h-14 rounded-[10px] bg-success text-success-foreground text-base font-semibold hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-50">
+                {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
                 {pending ? "Capturando GPS..." : "Concluir entrega"}
               </button>
             )}
@@ -634,20 +618,20 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
     : null;
 
   return (
-    <div className="bg-card border rounded-md p-5">
+    <div className="painel p-5">
       <h2 className="font-semibold mb-4">Evidências e GPS</h2>
 
       {assinatura || foto ? (
         <div className="flex flex-wrap gap-5">
           {assinatura && (
             <figure>
-              <img src={assinatura} alt="Assinatura do recebedor" className="h-28 w-72 max-w-full rounded-[4px] border bg-white object-contain" />
+              <img src={assinatura} alt="Assinatura do recebedor" className="h-28 w-72 max-w-full rounded-[10px] border bg-white object-contain" />
               <figcaption className="mt-1 text-xs text-muted-foreground">Assinatura do recebedor</figcaption>
             </figure>
           )}
           {foto && (
             <figure>
-              <img src={foto} alt="Foto de evidência da entrega" className="h-40 w-56 max-w-full rounded-[4px] border object-cover" />
+              <img src={foto} alt="Foto de evidência da entrega" className="h-40 w-56 max-w-full rounded-[10px] border object-cover" />
               <figcaption className="mt-1 text-xs text-muted-foreground">Foto de evidência</figcaption>
             </figure>
           )}
@@ -659,7 +643,7 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
       )}
 
       <div className="mt-5 border-t pt-4">
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" /> Pontos de GPS</h3>
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><IconLocal className="h-4 w-4" /> Pontos de GPS</h3>
         {pontos.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum ponto de GPS registrado ainda.</p>
         ) : (
@@ -681,7 +665,7 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
               ))}
             </ul>
             {mapaSrc && (
-              <iframe title={`Mapa — ${foco.rotulo}`} src={mapaSrc} className="mt-3 h-64 w-full rounded-[4px] border" loading="lazy" />
+              <iframe title={`Mapa — ${foco.rotulo}`} src={mapaSrc} className="mt-3 h-64 w-full rounded-[10px] border" loading="lazy" />
             )}
           </>
         )}
@@ -741,21 +725,21 @@ function NotaFiscalCard({
   }
 
   return (
-    <div className="bg-card border rounded-md p-5">
-      <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><FileText className="w-4 h-4" /> Nota fiscal (NF-e)</h3>
+    <div className="painel p-5">
+      <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><IconDocumento className="w-4 h-4" /> Nota fiscal (NF-e)</h3>
       {editando ? (
         <div className="space-y-3">
           <CampoChaveNfe id="chave-nfe-detalhe" value={valor} onChange={setValor} />
           <div className="flex gap-2">
             <button
               type="button" onClick={salvar} disabled={salvando}
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
             >
               {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Salvar chave
             </button>
             <button
               type="button" onClick={() => setEditando(false)} disabled={salvando}
-              className="h-11 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60 disabled:opacity-60"
+              className="h-11 campo px-4 text-sm font-medium hover:bg-muted/60 disabled:opacity-60"
             >
               Cancelar
             </button>
@@ -780,9 +764,9 @@ function NotaFiscalCard({
           </p>
           <button
             type="button" onClick={abrirEdicao}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60"
+            className="flex h-11 w-full items-center justify-center gap-2 campo px-4 text-sm font-medium hover:bg-muted/60"
           >
-            <FileText className="h-4 w-4" /> Informar chave NF-e
+            <IconDocumento className="h-4 w-4" /> Informar chave NF-e
           </button>
         </div>
       )}
@@ -827,8 +811,8 @@ function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }
   }
 
   return (
-    <div className="bg-card border rounded-md p-5">
-      <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
+    <div className="painel p-5">
+      <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><IconLocal className="w-4 h-4" /> Link do cliente</h3>
       <p className="text-xs text-muted-foreground mb-3">
         É por este link que o cliente acompanha o motorista ao vivo e confirma o recebimento.
         Envie pelo WhatsApp com a mensagem pronta ou copie e mande por onde preferir.
@@ -846,7 +830,7 @@ function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }
       {waUrl ? (
         <a
           href={waUrl} target="_blank" rel="noreferrer"
-          className="mt-3 flex h-11 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          className="mt-3 flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           <MessageCircle className="h-4 w-4" /> Enviar link ao cliente
         </a>

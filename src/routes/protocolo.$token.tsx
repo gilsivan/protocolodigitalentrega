@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CheckCircle2, AlertTriangle, Loader2, MapPin, Calendar, Truck } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { IconAlerta, IconConfirmado, IconData, IconLocal, IconRota, IconSeloPde } from "@/components/icones";
 import { useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { StatusBadge } from "@/components/status-badge";
 import { BotoesNotaFiscal, ResumoNotaFiscal } from "@/components/nota-fiscal";
@@ -105,8 +106,8 @@ function ProtocoloPublico() {
   if (!entrega) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <div className="w-full max-w-md border-t-2 border-warning bg-card p-6">
-          <p className="micro-label flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-warning" /> Protocolo</p>
+        <div className="painel w-full max-w-md border-t-4 border-t-warning p-6">
+          <p className="micro-label flex items-center gap-2"><IconAlerta className="h-3.5 w-3.5 text-warning" /> Protocolo</p>
           <h1 className="mt-3 font-serif text-2xl font-medium">Protocolo não encontrado</h1>
           <p className="mt-2 text-sm text-muted-foreground">O link pode estar incorreto ou expirado.</p>
         </div>
@@ -120,13 +121,13 @@ function ProtocoloPublico() {
   return (
     <div className="min-h-screen bg-background px-4 py-8 md:py-12">
       <div className="mx-auto max-w-2xl space-y-5">
-        <header className="border-b-2 border-foreground pb-5">
-          <p className="micro-label">PDE · Portal do Cliente</p>
+        <header className="pb-2">
+          <p className="micro-label flex items-center gap-2"><IconSeloPde className="h-6 w-6 text-bronze" /> PDE · Portal do Cliente</p>
           <h1 className="mt-2 font-serif text-[32px] font-medium leading-tight">Confirmação de recebimento</h1>
           <p className="mt-1 text-sm text-muted-foreground">Loja {entrega.loja_nome ?? "—"}</p>
         </header>
 
-        <section className="space-y-4 rounded-md border bg-card p-5 md:p-6" aria-label="Dados da entrega">
+        <section className="space-y-4 painel p-5 md:p-6" aria-label="Dados da entrega">
           <div className="flex items-center justify-between">
             <div>
               <div className="micro-label">Protocolo</div>
@@ -145,12 +146,12 @@ function ProtocoloPublico() {
               <dd className="font-medium">{entrega.cliente_nome}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="micro-label flex items-center gap-1"><MapPin className="w-3 h-3" /> Endereço</dt>
+              <dt className="micro-label flex items-center gap-1"><IconLocal className="w-3 h-3" /> Endereço</dt>
               <dd>{entrega.endereco}{entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}</dd>
             </div>
             {entrega.data_prevista && (
               <div>
-                <dt className="micro-label flex items-center gap-1"><Calendar className="w-3 h-3" /> Data prevista</dt>
+                <dt className="micro-label flex items-center gap-1"><IconData className="w-3 h-3" /> Data prevista</dt>
                 <dd>{new Date(entrega.data_prevista).toLocaleDateString("pt-BR")}</dd>
               </div>
             )}
@@ -172,7 +173,7 @@ function ProtocoloPublico() {
         {entrega.status === "em_rota" && <MotoristaACaminho entrega={entrega} />}
 
         {entrega.chave_nfe && (
-          <section className="space-y-3 rounded-md border bg-card p-5 md:p-6" aria-label="Nota fiscal">
+          <section className="space-y-3 painel p-5 md:p-6" aria-label="Nota fiscal">
             <div>
               <p className="micro-label">Nota fiscal da sua compra</p>
               <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Abrir a NF-e</h2>
@@ -183,38 +184,38 @@ function ProtocoloPublico() {
         )}
 
         {alreadyResolved && (
-          <div className={`rounded-md border border-l-2 bg-card p-5 ${entrega.status === "confirmada" ? "border-l-success" : "border-l-warning"}`}>
+          <div className={`painel border-l-4 p-5 ${entrega.status === "confirmada" ? "border-l-success" : "border-l-warning"}`}>
             <h2 className="font-semibold flex items-center gap-2">
-              {entrega.status === "confirmada" ? <><CheckCircle2 className="h-5 w-5 text-success" /> Recebimento confirmado</> : <><AlertTriangle className="w-5 h-5" /> Contestação registrada</>}
+              {entrega.status === "confirmada" ? <><IconConfirmado className="h-5 w-5 text-success" /> Recebimento confirmado</> : <><IconAlerta className="w-5 h-5" /> Contestação registrada</>}
             </h2>
             {entrega.contestacao_motivo && <p className="text-sm mt-2">{entrega.contestacao_motivo}</p>}
           </div>
         )}
 
         {canConfirm && !alreadyResolved && (
-          <section className="space-y-3 rounded-md border bg-card p-5 md:p-6">
+          <section className="space-y-3 painel p-5 md:p-6">
             <h2 className="font-serif text-xl font-medium">Você recebeu esta entrega conforme?</h2>
             <p className="text-sm text-muted-foreground">Confirme o recebimento ou registre uma contestação caso haja divergências.</p>
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 onClick={() => confirmar.mutate()} disabled={confirmar.isPending}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[4px] bg-success font-medium text-success-foreground hover:opacity-90 disabled:opacity-60"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[11px] bg-success font-medium text-success-foreground shadow-sm transition-all hover:-translate-y-px hover:shadow-md disabled:opacity-60"
               >
-                {confirmar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                {confirmar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
                 Confirmar recebimento
               </button>
               <button
                 onClick={() => setContestOpen(true)}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[4px] border border-input bg-card font-medium hover:bg-muted/60"
+                className="flex h-12 flex-1 items-center justify-center gap-2 campo font-medium hover:bg-muted/60"
               >
-                <AlertTriangle className="w-5 h-5" /> Contestar entrega
+                <IconAlerta className="w-5 h-5" /> Contestar entrega
               </button>
             </div>
           </section>
         )}
 
         {!canConfirm && !alreadyResolved && (
-          <div className="rounded-md border bg-card p-6 text-center">
+          <div className="painel p-6 text-center">
             <p className="text-sm text-muted-foreground">
               {entrega.status === "cancelada"
                 ? "Esta entrega foi cancelada pela loja."
@@ -225,20 +226,20 @@ function ProtocoloPublico() {
 
         {contestOpen && (
           <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setContestOpen(false)}>
-            <div className="w-full max-w-md rounded-md border bg-card p-6 shadow-md" onClick={(e) => e.stopPropagation()}>
+            <div className="w-full max-w-md painel p-6 shadow-md" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-serif text-xl font-medium">Contestar entrega</h3>
               <p className="text-sm text-muted-foreground mt-1">Descreva o motivo da contestação:</p>
               <textarea
                 value={motivo} onChange={(e) => setMotivo(e.target.value)}
                 rows={4}
-                className="mt-3 w-full rounded-[4px] border border-input bg-card p-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/60"
+                className="mt-3 w-full campo p-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/60"
                 placeholder="Ex.: Produto errado, quantidade divergente, avaria..."
               />
               <div className="flex justify-end gap-2 mt-4">
-                <button onClick={() => setContestOpen(false)} className="h-10 rounded-[4px] border border-input bg-card px-4 text-sm font-medium hover:bg-muted/60">Cancelar</button>
+                <button onClick={() => setContestOpen(false)} className="h-10 campo px-4 text-sm font-medium hover:bg-muted/60">Cancelar</button>
                 <button
                   onClick={() => contestar.mutate()} disabled={contestar.isPending}
-                  className="flex h-10 items-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+                  className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md disabled:opacity-60"
                 >
                   {contestar.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                   Enviar contestação
@@ -294,10 +295,10 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
       : null;
 
   return (
-    <section className="overflow-hidden rounded-md border bg-card" aria-label="Motorista a caminho">
+    <section className="painel overflow-hidden" aria-label="Motorista a caminho">
       <div className="border-b px-5 py-4 md:px-6">
         <p className="micro-label flex items-center gap-2">
-          <Truck className="h-3.5 w-3.5 text-bronze" /> Entrega em andamento
+          <IconRota className="h-3.5 w-3.5 text-bronze" /> Entrega em andamento
         </p>
         <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Motorista a caminho</h2>
         <p className="mt-1 text-sm text-muted-foreground" role="status">
@@ -318,7 +319,7 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
         <iframe title="Posição atual do motorista" src={mapaSrc} className="h-72 w-full border-0" loading="lazy" />
       ) : (
         <div className="flex min-h-36 flex-col items-center justify-center gap-1.5 bg-muted/30 p-4 text-center text-muted-foreground">
-          <MapPin className="h-6 w-6" />
+          <IconLocal className="h-6 w-6" />
           <p className="text-sm font-medium text-foreground">Aguardando posição do motorista</p>
           <p className="text-xs">A posição aparece aqui assim que o GPS dele responder. Esta página atualiza sozinha.</p>
         </div>
