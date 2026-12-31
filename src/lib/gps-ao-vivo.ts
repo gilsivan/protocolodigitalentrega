@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * Rastreio GPS em tempo real da entrega em rota.
+ *
+ * Enquanto a tela do motorista estiver aberta e a entrega em rota,
+ * watchPosition grava a última posição em entregas.gps_*_atual (o que a
+ * Operação, o Mapa e o link público do cliente leem) e o ponto no
+ * histórico public.localizacoes.
+ *
+ * Throttle: no máximo 1 gravação a cada 12s, e só se deslocou >= 25m ou
+ * se passaram >= 30s desde a última gravação (heartbeat, para o
+ * "atualizado há Xs" de quem acompanha não envelhecer com o motorista
+ * parado). A primeira posição grava na hora.
+ *
+ * Limitação honesta: navegador não rastreia em segundo plano de forma
+ * confiável — se o motorista fechar a tela/app, a posição congela na
+ * última gravada e quem acompanha vê isso pelo "atualizado há Xs".
+ */
+
+export type GpsStatus = "aguardando" | "ao-vivo" | "negado" | "sem-sinal" | "indisponivel";
+
+export interface GpsAoVivo {
+  status: GpsStatus;
+  /** Quando a última posição foi gravada no banco. */
+  atualizadoEm: Date | null;
+  lat: number | null;
+  lng: number | null;
+}
+
+const INTERVALO_MIN_MS = 12_000;
+const HEARTBEAT_MS = 30_000;
+const DESLOCAMENTO_MIN_M = 25;
+
+function distanciaM(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6_371_000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLng = rad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+export function useGpsAoVivo(entregaId: string, ativo: boolean): GpsAoVivo {
+  const [estado, setEstado] = useState<GpsAoVivo>({
+    status: "aguardando",
+    atualizadoEm: null,
+    lat: null,
+    lng: null,
+  });
+  const ultimoEnvio = useRef<{ lat: number; lng: number; em: number } | null>(null);
+
+  useEffect(() => {
+    if (!ativo) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setEstado((e) => ({ ...e, status: "indisponivel" }));
+      return;
+    }
+    let cancelado = false;
+    ultimoEnvio.current = null;
+
+    async function gravar(lat: number, lng: number) {
+      const agora = new Date();
+      // Posição atual (lida por Operação/Mapa/link do cliente).
+      const { error } = await supabase
+        .from("entregas")
+        .update({
+          gps_lat_atual: lat,
+          gps_lng_atual: lng,
+          gps_atualizado_em: agora.toISOString(),
+        })
+        .eq("id", entregaId);
+      if (cancelado) return;
+      if (error) {
+        // Sem travar o fluxo: ex. migration ainda não aplicada.
+        setEstado((e) => ({ ...e, status: "sem-sinal" }));
+        return;
+      }
+      // Histórico de pontos da rota (falha aqui não afeta o ao vivo).
+      void supabase.from("localizacoes").insert({ entrega_id: entregaId, lat, lng });
+      ultimoEnvio.current = { lat, lng, em: agora.getTime() };
+      setEstado({ status: "ao-vivo", atualizadoEm: agora, lat, lng });
+    }
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        const ultimo = ultimoEnvio.current;
+        const agora = Date.now();
+        if (!ultimo) {
+          void gravar(lat, lng);
+          return;
+        }
+        const desdeUltimo = agora - ultimo.em;
+        if (desdeUltimo < INTERVALO_MIN_MS) return;
+        if (
+          desdeUltimo >= HEARTBEAT_MS ||
+          distanciaM(ultimo.lat, ultimo.lng, lat, lng) >= DESLOCAMENTO_MIN_M
+        ) {
+          void gravar(lat, lng);
+        }
+      },
+      (err) => {
+        if (cancelado) return;
+        // PERMISSION_DENIED = 1; POSITION_UNAVAILABLE/TIMEOUT seguem tentando.
+        setEstado((e) => ({
+          ...e,
+          status: err.code === 1 ? "negado" : e.atualizadoEm ? "ao-vivo" : "sem-sinal",
+        }));
+      },
+      { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
+    );
+
+    return () => {
+      cancelado = true;
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [entregaId, ativo]);
+
+  return estado;
+}
+
+/** Relógio de 1s para textos "atualizado há Xs" sem recarregar dados. */
+export function useAgora(ativo: boolean): number {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!ativo) return;
+    const t = setInterval(() => setAgora(Date.now()), 1_000);
+    return () => clearInterval(t);
+  }, [ativo]);
+  return agora;
+}
+
+/** "agora", "há 8s", "há 2min", "há 1h 5min" a partir de um timestamp. */
+export function formatHa(quando: string | Date | null | undefined, agora: number): string | null {
+  if (!quando) return null;
+  const t = quando instanceof Date ? quando.getTime() : new Date(quando).getTime();
+  if (Number.isNaN(t)) return null;
+  const s = Math.max(0, Math.floor((agora - t) / 1_000));
+  if (s < 3) return "agora";
+  if (s < 60) return `há ${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `há ${m}min`;
+  const h = Math.floor(m / 60);
+  return `há ${h}h ${m % 60}min`;
+}

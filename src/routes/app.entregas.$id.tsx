@@ -23,7 +23,8 @@ import {
   Clock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
+import { useEffect, useState } from "react";
+import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -61,6 +62,16 @@ function EntregaDetalhe() {
     },
   });
 
+  useEffect(() => {
+    const channel = supabase
+      .channel(`entrega-${id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "entregas", filter: `id=eq.${id}` }, () => {
+        qc.invalidateQueries({ queryKey: ["entrega", id] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [id, qc]);
+
   const update = useMutation({
     mutationFn: async (patch: EntregaUpdate) => {
       const { error } = await supabase.from("entregas").update(patch).eq("id", id);
@@ -87,6 +98,9 @@ function EntregaDetalhe() {
       data_inicio_rota: now,
       lat_inicial: pos?.coords.latitude ?? null,
       lng_inicial: pos?.coords.longitude ?? null,
+      gps_lat_atual: pos?.coords.latitude ?? null,
+      gps_lng_atual: pos?.coords.longitude ?? null,
+      gps_atualizado_em: pos ? now : null,
     });
     toast.success(pos ? "Rota iniciada — GPS capturado" : "Rota iniciada — GPS indisponível");
     setAcaoBusy(false);
@@ -112,6 +126,9 @@ function EntregaDetalhe() {
       lng_entrega: pos?.coords.longitude ?? null,
       lat_final: pos?.coords.latitude ?? null,
       lng_final: pos?.coords.longitude ?? null,
+      gps_lat_atual: pos?.coords.latitude ?? entrega?.gps_lat_atual ?? null,
+      gps_lng_atual: pos?.coords.longitude ?? entrega?.gps_lng_atual ?? null,
+      gps_atualizado_em: pos ? now : entrega?.gps_atualizado_em ?? null,
     });
     toast.success(pos ? "Entrega concluída — GPS capturado" : "Entrega concluída — GPS indisponível");
     setAcaoBusy(false);
@@ -204,6 +221,7 @@ function EntregaDetalhe() {
                 </div>
               </>
             ) : <div className="text-sm text-muted-foreground">Não atribuído</div>}
+            {entrega.status === "em_rota" && <PosicaoAoVivo entrega={entrega} />}
           </div>
           <div className="bg-card border rounded-md p-5">
             <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4" /> Link do cliente</h3>
@@ -262,6 +280,8 @@ function DriverView({
 
   const canStart = ["motorista_atribuido", "em_preparacao", "pendente"].includes(entrega.status);
   const canFinish = entrega.status === "em_rota";
+  const gps = useGpsAoVivo(entrega.id, canFinish);
+  const agora = useAgora(canFinish);
   const done = ["entregue", "confirmada", "contestada"].includes(entrega.status);
 
   // Fluxo do motorista: um botão grande por vez.
@@ -316,6 +336,21 @@ function DriverView({
         </div>
       )}
 
+
+      {canFinish && (
+        <div className="flex items-center gap-2 border bg-card px-4 py-3 text-sm" role="status">
+          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${gps.status === "ao-vivo" ? "bg-success" : gps.status === "negado" || gps.status === "indisponivel" ? "bg-destructive" : "bg-warning"}`} />
+          {gps.status === "ao-vivo" ? (
+            <span>GPS ao vivo · posição enviada ao cliente <span className="tabular-nums text-muted-foreground">{formatHa(gps.atualizadoEm, agora)}</span></span>
+          ) : gps.status === "negado" ? (
+            <span>GPS negado — o cliente não vê sua posição. A entrega pode continuar; ative a localização para compartilhar.</span>
+          ) : gps.status === "indisponivel" ? (
+            <span>GPS indisponível neste aparelho — o cliente não vê sua posição.</span>
+          ) : (
+            <span className="text-muted-foreground">GPS {gps.status === "sem-sinal" ? "sem sinal" : "aguardando posição"} — tentando compartilhar sua posição com o cliente…</span>
+          )}
+        </div>
+      )}
 
       {/* Address card - primary focus */}
       <div className="bg-card border rounded-md overflow-hidden">
@@ -506,6 +541,28 @@ function DriverView({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function PosicaoAoVivo({ entrega }: { entrega: EntregaRow }) {
+  const agora = useAgora(true);
+  const ha = formatHa(entrega.gps_atualizado_em, agora);
+  return (
+    <div className="mt-3 border-t pt-3 text-sm" role="status">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${entrega.gps_lat_atual != null ? "bg-success" : "bg-warning"}`} />
+        {entrega.gps_lat_atual != null && entrega.gps_lng_atual != null ? (
+          <span>
+            Motorista a caminho · posição <span className="tabular-nums">{ha ?? "—"}</span>
+            <span className="block text-xs tabular-nums text-muted-foreground">
+              {Number(entrega.gps_lat_atual).toFixed(5)}, {Number(entrega.gps_lng_atual).toFixed(5)}
+            </span>
+          </span>
+        ) : (
+          <span className="text-muted-foreground">Aguardando posição do motorista…</span>
+        )}
+      </div>
     </div>
   );
 }
