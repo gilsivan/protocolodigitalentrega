@@ -132,7 +132,7 @@ function NovaEntrega() {
             <h2 className="font-semibold">Endereço de entrega</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-            <div className="md:col-span-2">
+            <div className="md:col-span-3 min-w-0">
               <label className="text-xs font-medium text-muted-foreground">CEP</label>
               <div className="mt-1 flex gap-2">
                 <input
@@ -140,15 +140,15 @@ function NovaEntrega() {
                   onChange={(e) => setForm({ ...form, cep: e.target.value })}
                   onBlur={(e) => e.target.value && buscarCep(e.target.value)}
                   placeholder="00000-000"
-                  className="flex-1 h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="flex-1 min-w-0 h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 <button type="button" onClick={() => buscarCep(form.cep)} disabled={cepLoading}
-                  className="h-10 px-3 rounded-md border hover:bg-muted flex items-center gap-1 text-sm disabled:opacity-50">
+                  className="h-10 px-3 shrink-0 rounded-md border hover:bg-muted flex items-center gap-1 text-sm disabled:opacity-50">
                   {cepLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />} Buscar
                 </button>
               </div>
             </div>
-            <Field label="Logradouro *" value={form.endereco} onChange={(v) => setForm({ ...form, endereco: v })} required className="md:col-span-4" />
+            <Field label="Logradouro *" value={form.endereco} onChange={(v) => setForm({ ...form, endereco: v })} required className="md:col-span-3 min-w-0" />
             <Field label="Número" value={form.numero} onChange={(v) => setForm({ ...form, numero: v })} className="md:col-span-1" />
             <Field label="Complemento" value={form.complemento} onChange={(v) => setForm({ ...form, complemento: v })} className="md:col-span-2" />
             <Field label="Bairro" value={form.bairro} onChange={(v) => setForm({ ...form, bairro: v })} className="md:col-span-3" />
@@ -229,7 +229,7 @@ function Field({ label, value, onChange, type = "text", required, className, pla
       <input
         type={type} required={required} value={value} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        className="mt-1 w-full min-w-0 h-10 px-3 rounded-md border bg-background focus:outline-none focus:ring-2 focus:ring-ring"
       />
     </div>
   );
