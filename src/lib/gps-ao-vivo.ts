@@ -19,7 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
  * última gravada e quem acompanha vê isso pelo "atualizado há Xs".
  */
 
-export type GpsStatus = "aguardando" | "ao-vivo" | "negado" | "sem-sinal" | "indisponivel";
+export type GpsStatus = "aguardando" | "ao-vivo" | "negado" | "sem-sinal" | "timeout" | "indisponivel";
 
 export interface GpsAoVivo {
   status: GpsStatus;
@@ -27,6 +27,10 @@ export interface GpsAoVivo {
   atualizadoEm: Date | null;
   lat: number | null;
   lng: number | null;
+  /** Desde quando estamos sem fix nesta tentativa (para instruir na tela). */
+  aguardandoDesde: number | null;
+  /** Redispara getCurrentPosition + watchPosition (botão "Tentar novamente"). */
+  tentarNovamente: () => void;
 }
 
 const INTERVALO_MIN_MS = 12_000;
@@ -45,13 +49,16 @@ function distanciaM(lat1: number, lng1: number, lat2: number, lng2: number): num
 }
 
 export function useGpsAoVivo(entregaId: string, ativo: boolean): GpsAoVivo {
-  const [estado, setEstado] = useState<GpsAoVivo>({
+  const [estado, setEstado] = useState<Omit<GpsAoVivo, "tentarNovamente">>({
     status: "aguardando",
     atualizadoEm: null,
     lat: null,
     lng: null,
+    aguardandoDesde: null,
   });
+  const [tentativa, setTentativa] = useState(0);
   const ultimoEnvio = useRef<{ lat: number; lng: number; em: number } | null>(null);
+  const gravando = useRef(false);
 
   useEffect(() => {
     if (!ativo) return;
@@ -61,8 +68,13 @@ export function useGpsAoVivo(entregaId: string, ativo: boolean): GpsAoVivo {
     }
     let cancelado = false;
     ultimoEnvio.current = null;
+    setEstado((e) =>
+      e.atualizadoEm ? e : { ...e, status: "aguardando", aguardandoDesde: Date.now() },
+    );
 
     async function gravar(lat: number, lng: number) {
+      if (gravando.current) return;
+      gravando.current = true;
       const agora = new Date();
       // Posição atual (lida por Operação/Mapa/link do cliente).
       const { error } = await supabase
@@ -73,20 +85,22 @@ export function useGpsAoVivo(entregaId: string, ativo: boolean): GpsAoVivo {
           gps_atualizado_em: agora.toISOString(),
         })
         .eq("id", entregaId);
+      gravando.current = false;
       if (cancelado) return;
       if (error) {
-        // Sem travar o fluxo: ex. migration ainda não aplicada.
-        setEstado((e) => ({ ...e, status: "sem-sinal" }));
+        // Falha ao gravar (rede/banco): tenta de novo em 5s com a mesma
+        // coordenada — se o aparelho estiver parado, o watchPosition pode
+        // não disparar outra vez e a primeira posição nunca gravaria.
+        setTimeout(() => { if (!cancelado) void gravar(lat, lng); }, 5_000);
         return;
       }
       // Histórico de pontos da rota (falha aqui não afeta o ao vivo).
       void supabase.from("localizacoes").insert({ entrega_id: entregaId, lat, lng });
       ultimoEnvio.current = { lat, lng, em: agora.getTime() };
-      setEstado({ status: "ao-vivo", atualizadoEm: agora, lat, lng });
+      setEstado({ status: "ao-vivo", atualizadoEm: agora, lat, lng, aguardandoDesde: null });
     }
 
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => {
+    function aoReceberPosicao(pos: GeolocationPosition) {
         const { latitude: lat, longitude: lng } = pos.coords;
         const ultimo = ultimoEnvio.current;
         const agora = Date.now();
@@ -102,25 +116,62 @@ export function useGpsAoVivo(entregaId: string, ativo: boolean): GpsAoVivo {
         ) {
           void gravar(lat, lng);
         }
-      },
-      (err) => {
-        if (cancelado) return;
-        // PERMISSION_DENIED = 1; POSITION_UNAVAILABLE/TIMEOUT seguem tentando.
-        setEstado((e) => ({
-          ...e,
-          status: err.code === 1 ? "negado" : e.atualizadoEm ? "ao-vivo" : "sem-sinal",
-        }));
-      },
+    }
+
+    function aoErrar(err: GeolocationPositionError) {
+      if (cancelado) return;
+      // 1 = permissão negada; 2 = posição indisponível; 3 = timeout.
+      // Sem fix ainda, cada um vira estado próprio com instrução na tela;
+      // já ao vivo, mantém o ao vivo (a última posição segue valendo).
+      setEstado((e) => ({
+        ...e,
+        status:
+          err.code === 1 ? "negado"
+          : e.atualizadoEm ? "ao-vivo"
+          : err.code === 3 ? "timeout"
+          : "sem-sinal",
+        aguardandoDesde: e.atualizadoEm ? null : e.aguardandoDesde ?? Date.now(),
+      }));
+    }
+
+    // Fix imediato sem esperar o watch: alta precisão primeiro; se der
+    // timeout/sem sinal, aceita posição de rede (baixa precisão) para o
+    // cliente ver o motorista quanto antes.
+    function buscarAgora() {
+      navigator.geolocation.getCurrentPosition(
+        aoReceberPosicao,
+        (err) => {
+          if (err.code === 1) { aoErrar(err); return; }
+          navigator.geolocation.getCurrentPosition(
+            aoReceberPosicao,
+            aoErrar,
+            { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+          );
+        },
+        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 10_000 },
+      );
+    }
+    buscarAgora();
+    // Enquanto não houver primeira gravação, tenta de novo a cada 15s:
+    // cobre permissão concedida depois, sinal que volta, prompt respondido.
+    const retry = setInterval(() => {
+      if (!ultimoEnvio.current) buscarAgora();
+    }, 15_000);
+
+    const watchId = navigator.geolocation.watchPosition(
+      aoReceberPosicao,
+      aoErrar,
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
     );
 
     return () => {
       cancelado = true;
+      clearInterval(retry);
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [entregaId, ativo]);
+  }, [entregaId, ativo, tentativa]);
 
-  return estado;
+  return { ...estado, tentarNovamente: () => setTentativa((t) => t + 1) };
 }
 
 /** Relógio de 1s para textos "atualizado há Xs" sem recarregar dados. */
