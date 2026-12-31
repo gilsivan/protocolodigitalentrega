@@ -1,20 +1,37 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 
 export const Route = createFileRoute("/app/entregas/")({
   component: EntregasPage,
 });
 
+const SEM = "__sem__";
+
+type Periodo = "" | "hoje" | "7d" | "30d";
+
+function inicioDoPeriodo(p: Periodo): number | null {
+  if (!p) return null;
+  const agora = new Date();
+  if (p === "hoje") {
+    agora.setHours(0, 0, 0, 0);
+    return agora.getTime();
+  }
+  return Date.now() - (p === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000;
+}
+
 function EntregasPage() {
   const { role, motoristaId, loading: authLoading } = useAuth();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [lojaFilter, setLojaFilter] = useState<string>("");
+  const [motoristaFilter, setMotoristaFilter] = useState<string>("");
+  const [periodo, setPeriodo] = useState<Periodo>("");
 
   const { data: entregas, isLoading } = useQuery({
     queryKey: ["entregas-list", role, motoristaId],
@@ -40,16 +57,56 @@ function EntregasPage() {
     return () => { supabase.removeChannel(ch); };
   }, [qc]);
 
-  const filtered = (entregas ?? []).filter((e) => {
+  type Linha = NonNullable<typeof entregas>[number] & {
+    lojas?: { nome_fantasia: string } | null;
+    motoristas?: { nome: string } | null;
+  };
+  const linhas = (entregas ?? []) as Linha[];
+
+  // Opções dos filtros vêm dos registros carregados (respeita o papel:
+  // loja só enxerga as próprias entregas, motorista só as dele).
+  const lojas = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const e of linhas) if (e.loja_id) mapa.set(e.loja_id, e.lojas?.nome_fantasia ?? "Loja sem nome");
+    return [...mapa.entries()].map(([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [linhas]);
+  const motoristas = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const e of linhas) if (e.motorista_id) mapa.set(e.motorista_id, e.motoristas?.nome ?? "Motorista sem nome");
+    return [...mapa.entries()].map(([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [linhas]);
+  const temSemMotorista = linhas.some((e) => !e.motorista_id);
+
+  const mostrarFiltroLoja = role !== "loja";
+  const mostrarFiltroMotorista = role !== "motorista";
+  const temFiltro = Boolean(search || statusFilter || lojaFilter || motoristaFilter || periodo);
+
+  function limparFiltros() {
+    setSearch("");
+    setStatusFilter("");
+    setLojaFilter("");
+    setMotoristaFilter("");
+    setPeriodo("");
+  }
+
+  const desde = inicioDoPeriodo(periodo);
+  const filtered = linhas.filter((e) => {
     if (statusFilter && e.status !== statusFilter) return false;
+    if (lojaFilter && e.loja_id !== lojaFilter) return false;
+    if (motoristaFilter === SEM ? e.motorista_id : motoristaFilter && e.motorista_id !== motoristaFilter) return false;
+    if (desde != null && new Date(e.created_at).getTime() < desde) return false;
     if (!search) return true;
     const s = search.toLowerCase();
     return (
       e.protocolo.toLowerCase().includes(s) ||
       e.numero_pedido.toLowerCase().includes(s) ||
-      e.cliente_nome.toLowerCase().includes(s)
+      e.cliente_nome.toLowerCase().includes(s) ||
+      (e.lojas?.nome_fantasia ?? "").toLowerCase().includes(s) ||
+      (e.motoristas?.nome ?? "").toLowerCase().includes(s)
     );
   });
+
+  const selectCls = "h-10 rounded-[4px] border border-input bg-card px-3 text-sm";
 
   return (
     <div className="space-y-5">
@@ -58,7 +115,7 @@ function EntregasPage() {
           <p className="micro-label">{role === "motorista" ? "Atribuídas a você" : "Registro operacional"}</p>
           <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Entregas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isLoading || authLoading ? "Carregando registros…" : `${filtered.length} de ${(entregas ?? []).length} registros`}
+            {isLoading || authLoading ? "Carregando registros…" : `${filtered.length} de ${linhas.length} registros`}
           </p>
         </div>
         {role === "loja" && (
@@ -69,35 +126,66 @@ function EntregasPage() {
       </div>
 
       <div className="overflow-hidden rounded-md border bg-card">
-        <div className="flex flex-col gap-3 border-b bg-muted/30 p-3 md:flex-row">
-          <div className="relative flex-1">
+        <div className="flex flex-col gap-3 border-b bg-muted/30 p-3">
+          <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por protocolo, pedido ou cliente..."
+              placeholder="Buscar por protocolo, pedido, cliente, loja ou motorista..."
               className="h-10 w-full rounded-[4px] border border-input bg-card pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-ring/60"
             />
           </div>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-10 rounded-[4px] border border-input bg-card px-3 text-sm">
-            <option value="">Todos os status</option>
-            <option value="pendente">Pendente</option>
-            <option value="motorista_atribuido">Motorista Atribuído</option>
-            <option value="em_preparacao">Em Preparação</option>
-            <option value="em_rota">Em Rota</option>
-            <option value="entregue">Entregue</option>
-            <option value="confirmada">Confirmada</option>
-            <option value="contestada">Contestada</option>
-            <option value="cancelada">Cancelada</option>
-          </select>
+          <div className="flex flex-wrap gap-2">
+            {mostrarFiltroLoja && (
+              <select aria-label="Filtrar por loja" value={lojaFilter} onChange={(e) => setLojaFilter(e.target.value)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+                <option value="">Todas as lojas</option>
+                {lojas.map((l) => (
+                  <option key={l.id} value={l.id}>{l.nome}</option>
+                ))}
+              </select>
+            )}
+            {mostrarFiltroMotorista && (
+              <select aria-label="Filtrar por motorista" value={motoristaFilter} onChange={(e) => setMotoristaFilter(e.target.value)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+                <option value="">Todos os motoristas</option>
+                {motoristas.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nome}</option>
+                ))}
+                {temSemMotorista && <option value={SEM}>Sem motorista</option>}
+              </select>
+            )}
+            <select aria-label="Filtrar por status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+              <option value="">Todos os status</option>
+              <option value="pendente">Pendente</option>
+              <option value="motorista_atribuido">Motorista Atribuído</option>
+              <option value="em_preparacao">Em Preparação</option>
+              <option value="em_rota">Em Rota</option>
+              <option value="entregue">Entregue</option>
+              <option value="confirmada">Confirmada</option>
+              <option value="contestada">Contestada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+            <select aria-label="Filtrar por período" value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)} className={`${selectCls} min-w-0 flex-1 sm:flex-none`}>
+              <option value="">Todo o período</option>
+              <option value="hoje">Hoje</option>
+              <option value="7d">Últimos 7 dias</option>
+              <option value="30d">Últimos 30 dias</option>
+            </select>
+            {temFiltro && (
+              <button type="button" onClick={limparFiltros} className="flex h-10 items-center gap-1.5 rounded-[4px] border border-input bg-card px-3 text-sm font-medium hover:bg-muted/60">
+                <X className="h-4 w-4" /> Limpar filtros
+              </button>
+            )}
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
             <thead className="border-b bg-card text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 text-left font-semibold">Protocolo</th>
-                <th className="px-4 py-2.5 text-left font-semibold">Pedido</th>
+                <th className="hidden px-4 py-2.5 text-left font-semibold sm:table-cell">Pedido</th>
                 <th className="px-4 py-2.5 text-left font-semibold">Cliente</th>
+                <th className="hidden px-4 py-2.5 text-left font-semibold md:table-cell">Loja</th>
                 <th className="hidden px-4 py-2.5 text-left font-semibold md:table-cell">Motorista</th>
                 <th className="hidden px-4 py-2.5 text-left font-semibold lg:table-cell">Data</th>
                 <th className="px-4 py-2.5 text-left font-semibold">Status</th>
@@ -106,15 +194,23 @@ function EntregasPage() {
             </thead>
             <tbody>
               {isLoading || authLoading ? (
-                <TableSkeletonRows cols={7} />
+                <TableSkeletonRows cols={8} />
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhuma entrega encontrada.</td></tr>
+                <tr><td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
+                  {temFiltro ? "Nenhuma entrega com esses filtros." : "Nenhuma entrega encontrada."}
+                </td></tr>
               ) : filtered.map((e) => (
                 <tr key={e.id} className="border-t transition-colors hover:bg-muted/40">
                   <td className="px-4 py-3 font-mono text-xs font-medium">{e.protocolo}</td>
-                  <td className="px-4 py-3">{e.numero_pedido}</td>
-                  <td className="px-4 py-3">{e.cliente_nome}</td>
-                  <td className="hidden px-4 py-3 md:table-cell">{(e as never as { motoristas?: { nome: string } }).motoristas?.nome ?? "—"}</td>
+                  <td className="hidden px-4 py-3 sm:table-cell">{e.numero_pedido}</td>
+                  <td className="px-4 py-3">
+                    <span className="block max-w-[220px] truncate">{e.cliente_nome}</span>
+                    <span className="mt-0.5 block max-w-[220px] truncate text-xs text-muted-foreground md:hidden">
+                      {e.lojas?.nome_fantasia ?? "—"}{e.motoristas?.nome ? ` · ${e.motoristas.nome}` : " · sem motorista"}
+                    </span>
+                  </td>
+                  <td className="hidden max-w-[200px] truncate px-4 py-3 md:table-cell">{e.lojas?.nome_fantasia ?? "—"}</td>
+                  <td className="hidden max-w-[200px] truncate px-4 py-3 md:table-cell">{e.motoristas?.nome ?? <span className="text-muted-foreground">Sem motorista</span>}</td>
                   <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">{new Date(e.created_at).toLocaleDateString("pt-BR")}</td>
                   <td className="px-4 py-3"><StatusBadge status={e.status} /></td>
                   <td className="px-4 py-3 text-right">

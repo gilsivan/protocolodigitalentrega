@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Clock, MapPin } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Clock, MapPin, Search, Store } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 
 export const Route = createFileRoute("/app/historico")({
@@ -20,6 +21,8 @@ function formatDuration(seconds: number | null | undefined): string {
 
 function HistoricoMotorista() {
   const { role, motoristaId, loading: authLoading } = useAuth();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["historico-motorista", motoristaId],
@@ -27,7 +30,7 @@ function HistoricoMotorista() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("entregas")
-        .select("id, protocolo, numero_pedido, cliente_nome, status, entregue_at, tempo_conclusao_segundos, endereco, cidade")
+        .select("id, protocolo, numero_pedido, cliente_nome, status, entregue_at, tempo_conclusao_segundos, endereco, cidade, lojas(nome_fantasia)")
         .eq("motorista_id", motoristaId!)
         .in("status", ["entregue", "confirmada", "contestada"])
         .order("entregue_at", { ascending: false })
@@ -40,6 +43,15 @@ function HistoricoMotorista() {
   if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (role !== "motorista") return <div className="text-muted-foreground">Apenas motoristas.</div>;
 
+  type Linha = NonNullable<typeof data>[number] & { lojas?: { nome_fantasia: string } | null };
+  const linhas = (data ?? []) as Linha[];
+  const filtered = linhas.filter((e) => {
+    if (statusFilter && e.status !== statusFilter) return false;
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return e.protocolo.toLowerCase().includes(q) || e.numero_pedido.toLowerCase().includes(q)
+      || e.cliente_nome.toLowerCase().includes(q) || (e.lojas?.nome_fantasia ?? "").toLowerCase().includes(q);
+  });
   const total = data?.length ?? 0;
   const tempoMedio = data && data.length
     ? Math.round(data.filter(d => d.tempo_conclusao_segundos).reduce((s, d) => s + (d.tempo_conclusao_segundos ?? 0), 0) / Math.max(1, data.filter(d => d.tempo_conclusao_segundos).length))
@@ -63,19 +75,41 @@ function HistoricoMotorista() {
         </div>
       </section>
 
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por protocolo, pedido, cliente ou loja..."
+            className="h-10 w-full rounded-[4px] border border-input bg-card pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/60" />
+        </div>
+        <select aria-label="Filtrar por status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-10 rounded-[4px] border border-input bg-card px-3 text-sm">
+          <option value="">Todos os status</option>
+          <option value="entregue">Entregue</option>
+          <option value="confirmada">Confirmada</option>
+          <option value="contestada">Contestada</option>
+        </select>
+      </div>
+      {!isLoading && (search || statusFilter) && (
+        <p className="-mt-3 text-xs text-muted-foreground">{filtered.length} de {total} registros</p>
+      )}
+
       {isLoading ? (
         <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-      ) : total === 0 ? (
-        <div className="text-center text-sm text-muted-foreground py-12">Nenhuma entrega concluída ainda.</div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center text-sm text-muted-foreground py-12">{total === 0 ? "Nenhuma entrega concluída ainda." : "Nenhuma entrega com esses filtros."}</div>
       ) : (
         <div className="divide-y overflow-hidden rounded-md border bg-card">
-          {data!.map((e) => (
+          {filtered.map((e) => (
             <Link key={e.id} to="/app/entregas/$id" params={{ id: e.id }}
               className="block px-4 py-4 transition-colors hover:bg-muted/40">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-[11px] font-mono text-muted-foreground truncate">{e.protocolo}</div>
                   <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
+                  <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
+                    <Store className="w-3 h-3 shrink-0" /> {e.lojas?.nome_fantasia ?? "—"}
+                  </div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
                     <MapPin className="w-3 h-3 shrink-0" /> {e.endereco}
                   </div>
