@@ -566,6 +566,10 @@ export type Database = {
       get_entrega_link: { Args: { _entrega_id: string }; Returns: string }
       get_entrega_telefone: { Args: { _entrega_id: string }; Returns: string }
       get_protocolo_publico: { Args: { _token: string }; Returns: Json }
+      verificar_prova: {
+        Args: { _codigo: string; _protocolo: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

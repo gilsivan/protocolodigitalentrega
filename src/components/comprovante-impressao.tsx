@@ -3,6 +3,7 @@ import { IconImprimir } from "@/components/icones";
 import { supabase } from "@/integrations/supabase/client";
 import type { EntregaSemTelefone } from "@/lib/entrega-select";
 import { formatarChaveNfe, rotuloNotaFiscal } from "@/lib/nfe";
+import { useCodigoProva } from "@/components/prova-entrega";
 
 type EntregaRow = EntregaSemTelefone;
 
@@ -87,6 +88,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
     },
   });
 
+  const { data: codigoVerificacao } = useCodigoProva(e);
   const assinatura = evidencias?.find((v) => v.tipo === "assinatura")?.url ?? e.assinatura_url;
   const foto = evidencias?.find((v) => v.tipo === "foto")?.url ?? e.foto_recebedor_url ?? e.foto_fachada_url;
   const endereco = [e.endereco, e.cidade && `${e.cidade}/${e.estado ?? ""}`, e.cep && `CEP ${e.cep}`]
@@ -185,6 +187,14 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
         {publicLink && (
           <p className="mb-1 break-all">
             Acompanhamento e confirmação do cliente: <span className="font-mono">{publicLink}</span>
+          </p>
+        )}
+        {codigoVerificacao && (
+          <p className="mb-1">
+            Código de verificação: <strong className="font-mono text-sm tracking-wide text-[#1c1a17]">{codigoVerificacao}</strong>
+            <br />
+            Confira em <span className="font-mono">{typeof window !== "undefined" ? window.location.origin : ""}/verificar?protocolo={e.protocolo}</span> com o protocolo e este código.
+            Se algum dado da entrega mudar no sistema, o código deixa de conferir.
           </p>
         )}
         <p>

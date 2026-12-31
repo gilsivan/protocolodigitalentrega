@@ -17,6 +17,7 @@ import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";
 import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type EntregaSemTelefone } from "@/lib/entrega-select";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 import { posicaoNaRota, proximaDaRota } from "@/lib/rota";
 import { useWakeLock } from "@/lib/pwa";
+import { ProvaEntregaCard } from "@/components/prova-entrega";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -243,6 +244,7 @@ function EntregaDetalhe() {
           )}
 
           <EvidenciasEGps entrega={entrega} />
+          <ProvaEntregaCard entrega={entrega} />
         </div>
 
         <aside className="min-w-0 space-y-5">
@@ -626,6 +628,8 @@ function DriverView({
           </dl>
         </div>
       )}
+
+      {done && <ProvaEntregaCard entrega={entrega} />}
 
       {/* Etapa concluir: resumo */}
       {canFinish && etapa === "concluir" && (

@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VerificarRouteImport } from './routes/verificar'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SemAcessoRouteImport } from './routes/sem-acesso'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -27,6 +28,11 @@ import { Route as AppEntregasIndexRouteImport } from './routes/app.entregas.inde
 import { Route as AppEntregasNovaRouteImport } from './routes/app.entregas.nova'
 import { Route as AppEntregasIdRouteImport } from './routes/app.entregas.$id'
 
+const VerificarRoute = VerificarRouteImport.update({
+  id: '/verificar',
+  path: '/verificar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/verificar': typeof VerificarRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/verificar': typeof VerificarRoute
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/sem-acesso': typeof SemAcessoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/verificar': typeof VerificarRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/sem-acesso'
     | '/sitemap.xml'
+    | '/verificar'
     | '/app/entregas'
     | '/app/historico'
     | '/app/lojas'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/sem-acesso'
     | '/sitemap.xml'
+    | '/verificar'
     | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/sem-acesso'
     | '/sitemap.xml'
+    | '/verificar'
     | '/app/entregas'
     | '/app/historico'
     | '/app/lojas'
@@ -233,11 +245,19 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   SemAcessoRoute: typeof SemAcessoRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  VerificarRoute: typeof VerificarRoute
   ProtocoloTokenRoute: typeof ProtocoloTokenRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/verificar': {
+      id: '/verificar'
+      path: '/verificar'
+      fullPath: '/verificar'
+      preLoaderRoute: typeof VerificarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -406,8 +426,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   SemAcessoRoute: SemAcessoRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  VerificarRoute: VerificarRoute,
   ProtocoloTokenRoute: ProtocoloTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
