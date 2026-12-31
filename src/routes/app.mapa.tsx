@@ -20,7 +20,7 @@ function RotaAtiva() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("entregas")
-        .select("*")
+        .select("id")
         .eq("motorista_id", motoristaId!)
         .eq("status", "em_rota")
         .order("data_inicio_rota", { ascending: false })

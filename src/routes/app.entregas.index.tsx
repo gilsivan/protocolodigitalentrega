@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
 import { Plus, Search, X } from "lucide-react";
+import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
 
 export const Route = createFileRoute("/app/entregas/")({
   component: EntregasPage,
@@ -39,7 +40,7 @@ function EntregasPage() {
     queryFn: async () => {
       let q = supabase
         .from("entregas")
-        .select("*, lojas(nome_fantasia), motoristas(nome)")
+        .select(ENTREGAS_SELECT_LISTA)
         .order("created_at", { ascending: false });
       if (role === "motorista" && motoristaId) q = q.eq("motorista_id", motoristaId);
       const { data, error } = await q.limit(500);

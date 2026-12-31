@@ -15,7 +15,6 @@ import {
   Truck,
   Loader2,
   Navigation,
-  Phone,
   MessageCircle,
   Package,
   User,
@@ -29,7 +28,8 @@ import { useEffect, useState } from "react";
 import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { BotaoImprimir, ComprovanteImpressao } from "@/components/comprovante-impressao";
 import { BotoesNotaFiscal, CampoChaveNfe, ResumoNotaFiscal } from "@/components/nota-fiscal";
-import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
+import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";
+import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type EntregaSemTelefone } from "@/lib/entrega-select";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -48,12 +48,18 @@ function EntregaDetalhe() {
   const { data: entrega, isLoading } = useQuery({
     queryKey: ["entrega", id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("entregas")
-        .select("*, lojas(nome_fantasia,razao_social), motoristas(nome,veiculo,placa)")
-        .eq("id", id).single();
+      // LGPD: nunca trazer cliente_telefone nesta query — o motorista não
+      // vê o número do cliente. Loja/admin buscam pela RPC abaixo.
+      const { data, error } = role === "motorista"
+        ? await supabase.from("entregas").select(ENTREGAS_SELECT_DETALHE_MOTORISTA).eq("id", id).single()
+        : await supabase.from("entregas").select(ENTREGAS_SELECT_DETALHE).eq("id", id).single();
       if (error) throw error;
-      return data;
+      // Normaliza o ramo do motorista (sem documento/e-mail do cliente).
+      return {
+        ...data,
+        cliente_documento: ("cliente_documento" in data ? data.cliente_documento : null) as string | null,
+        cliente_email: ("cliente_email" in data ? data.cliente_email : null) as string | null,
+      };
     },
   });
 
@@ -64,6 +70,20 @@ function EntregaDetalhe() {
       const { data, error } = await supabase.rpc("get_entrega_link", { _entrega_id: id });
       if (error) throw error;
       return (data as string | null) ?? null;
+    },
+  });
+
+  // Telefone do cliente: só loja/admin, via RPC protegida no banco.
+  const { data: clienteTelefone } = useQuery({
+    queryKey: ["entrega-telefone", id],
+    enabled: role === "admin" || role === "loja",
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_entrega_telefone", { _entrega_id: id });
+      if (!error) return (data as string | null) ?? null;
+      // Fallback só enquanto a migration não foi aplicada (a leitura
+      // direta é revogada junto com a criação da RPC).
+      const legado = await supabase.from("entregas").select("cliente_telefone").eq("id", id).maybeSingle();
+      return legado.data?.cliente_telefone ?? null;
     },
   });
 
@@ -184,7 +204,7 @@ function EntregaDetalhe() {
             <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <Info label="Nome" value={entrega.cliente_nome} />
               <Info label="Documento" value={entrega.cliente_documento} />
-              <Info label="Telefone" value={entrega.cliente_telefone} />
+              <Info label="Telefone" value={clienteTelefone} />
               <Info label="E-mail" value={entrega.cliente_email} />
               <Info label="Endereço" value={entrega.endereco} className="md:col-span-2" />
               <Info label="Cidade/UF" value={entrega.cidade ? `${entrega.cidade}/${entrega.estado ?? ""}` : null} />
@@ -242,7 +262,7 @@ function EntregaDetalhe() {
               onSalvar={(chave) => update.mutateAsync({ chave_nfe: chave })}
             />
           )}
-          <EnviarLinkCliente entrega={entrega} lojaNome={loja?.nome_fantasia} publicLink={publicLink} />
+          <EnviarLinkCliente entrega={entrega} lojaNome={loja?.nome_fantasia} publicLink={publicLink} clienteTelefone={clienteTelefone} />
 
           {entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
             <button
@@ -257,6 +277,7 @@ function EntregaDetalhe() {
     </div>
     <ComprovanteImpressao
       entrega={entrega}
+      clienteTelefone={clienteTelefone}
       lojaNome={loja?.nome_fantasia}
       motoristaNome={motorista?.nome}
       motoristaVeiculo={motorista?.veiculo}
@@ -267,7 +288,7 @@ function EntregaDetalhe() {
   );
 }
 
-type EntregaRow = Database["public"]["Tables"]["entregas"]["Row"];
+type EntregaRow = EntregaSemTelefone;
 
 function DriverView({
   entrega,
@@ -289,9 +310,6 @@ function DriverView({
   const enderecoCompleto = [entrega.endereco, entrega.cidade, entrega.estado].filter(Boolean).join(", ");
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(enderecoCompleto)}`;
   const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(enderecoCompleto)}&navigate=yes`;
-  const telUrl = entrega.cliente_telefone ? `tel:${entrega.cliente_telefone.replace(/\D/g, "")}` : "";
-  const waNumber = entrega.cliente_telefone?.replace(/\D/g, "");
-  const waUrl = waNumber ? `https://wa.me/55${waNumber}` : "";
 
   const canStart = ["motorista_atribuido", "em_preparacao", "pendente"].includes(entrega.status);
   const canFinish = entrega.status === "em_rota";
@@ -355,16 +373,34 @@ function DriverView({
 
 
       {canFinish && (
-        <div className="flex items-center gap-2 border bg-card px-4 py-3 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 border bg-card px-4 py-3 text-sm" role="status">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${gps.status === "ao-vivo" ? "bg-success" : gps.status === "negado" || gps.status === "indisponivel" ? "bg-destructive" : "bg-warning"}`} />
           {gps.status === "ao-vivo" ? (
             <span>GPS ao vivo · posição enviada ao cliente <span className="tabular-nums text-muted-foreground">{formatHa(gps.atualizadoEm, agora)}</span></span>
           ) : gps.status === "negado" ? (
-            <span>GPS negado — o cliente não vê sua posição. A entrega pode continuar; ative a localização para compartilhar.</span>
+            <span>Localização negada — permita a localização deste site no navegador para o cliente acompanhar você. A entrega pode continuar.</span>
           ) : gps.status === "indisponivel" ? (
             <span>GPS indisponível neste aparelho — o cliente não vê sua posição.</span>
+          ) : gps.status === "timeout" ? (
+            <span>Sem sinal de GPS ainda — mantenha esta tela aberta e, se puder, chegue perto de uma janela ou área aberta.</span>
+          ) : gps.status === "sem-sinal" ? (
+            <span>Sem sinal de GPS ainda — mantenha esta tela aberta; estamos tentando de novo.</span>
           ) : (
-            <span className="text-muted-foreground">GPS {gps.status === "sem-sinal" ? "sem sinal" : "aguardando posição"} — tentando compartilhar sua posição com o cliente…</span>
+            <span className="text-muted-foreground">
+              GPS aguardando posição — se o navegador pedir, permita a localização para o cliente acompanhar.
+              {gps.aguardandoDesde != null && agora - gps.aguardandoDesde > 15_000
+                ? " Ainda sem sinal: mantenha esta tela aberta."
+                : ""}
+            </span>
+          )}
+          {gps.status !== "ao-vivo" && gps.status !== "indisponivel" && (
+            <button
+              type="button"
+              onClick={gps.tentarNovamente}
+              className="ml-auto flex h-9 shrink-0 items-center rounded-[4px] border border-input bg-card px-3 text-sm font-medium hover:bg-muted/60"
+            >
+              Tentar novamente
+            </button>
           )}
         </div>
       )}
@@ -407,24 +443,12 @@ function DriverView({
             <div className="min-w-0 flex-1">
               <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Cliente</div>
               <div className="text-base font-semibold leading-snug mt-0.5 truncate">{entrega.cliente_nome}</div>
-              {entrega.cliente_telefone && (
-                <div className="text-sm text-muted-foreground mt-0.5">{entrega.cliente_telefone}</div>
-              )}
             </div>
           </div>
         </div>
-        {entrega.cliente_telefone && (
-          <div className="grid grid-cols-2 border-t">
-            <a href={telUrl}
-              className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted border-r">
-              <Phone className="w-4 h-4" /> Ligar
-            </a>
-            <a href={waUrl} target="_blank" rel="noreferrer"
-              className="h-12 flex items-center justify-center gap-2 text-sm font-medium text-success hover:bg-muted">
-              <MessageCircle className="w-4 h-4" /> WhatsApp
-            </a>
-          </div>
-        )}
+        <div className="border-t px-5 py-3 text-sm text-muted-foreground">
+          Precisa falar com o cliente? Fale com a loja — o contato do cliente fica com a loja.
+        </div>
       </div>
 
       {/* Products */}
@@ -527,7 +551,7 @@ function DriverView({
         </div>
       )}      {/* Sticky action bar */}
       {(canStart || canFinish) && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-card p-3 lg:sticky lg:bottom-4 lg:border">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background px-3 py-3 lg:sticky lg:bottom-4 lg:border lg:bg-background">
           <div className="max-w-2xl mx-auto">
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
@@ -771,9 +795,9 @@ function NotaFiscalCard({
  * mensagem pronta (nada é enviado automaticamente — a pessoa confirma
  * no WhatsApp) ou copia o link para mandar por onde quiser.
  */
-function EnviarLinkCliente({ entrega: e, lojaNome, publicLink }: { entrega: EntregaRow; lojaNome?: string | null; publicLink: string }) {
+function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }: { entrega: EntregaRow; lojaNome?: string | null; publicLink: string; clienteTelefone?: string | null }) {
   const [copiado, setCopiado] = useState(false);
-  const digitos = (e.cliente_telefone ?? "").replace(/\D/g, "");
+  const digitos = (clienteTelefone ?? "").replace(/\D/g, "");
   const numeroWa = digitos.length >= 12 && digitos.startsWith("55") ? digitos : digitos.length >= 10 ? `55${digitos}` : "";
   const primeiroNome = e.cliente_nome?.trim().split(/\s+/)[0];
   const situacao =

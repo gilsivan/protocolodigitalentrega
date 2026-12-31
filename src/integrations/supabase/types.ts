@@ -561,6 +561,7 @@ export type Database = {
       current_motorista_id: { Args: never; Returns: string }
       gen_protocolo: { Args: never; Returns: string }
       get_entrega_link: { Args: { _entrega_id: string }; Returns: string }
+      get_entrega_telefone: { Args: { _entrega_id: string }; Returns: string }
       get_protocolo_publico: { Args: { _token: string }; Returns: Json }
       has_role: {
         Args: {

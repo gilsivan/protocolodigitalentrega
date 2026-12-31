@@ -9,6 +9,7 @@ import { MapaOperacao } from "@/components/mapa-operacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { ENTREGAS_SELECT_MOTORISTA } from "@/lib/entrega-select";
 
 export const Route = createFileRoute("/app/")({
   component: Dashboard,
@@ -37,7 +38,7 @@ function Dashboard() {
     refetchInterval: (query) =>
       (query.state.data ?? []).some((e) => e.status === "em_rota") ? 15_000 : false,
     queryFn: async () => {
-      let q = supabase.from("entregas").select("*").order("created_at", { ascending: false });
+      let q = supabase.from("entregas").select(ENTREGAS_SELECT_MOTORISTA).order("created_at", { ascending: false });
       if (role === "motorista" && motoristaId) q = q.eq("motorista_id", motoristaId);
       const { data, error } = await q.limit(200);
       if (error) throw error;

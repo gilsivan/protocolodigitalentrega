@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { EntregaSemTelefone } from "@/lib/entrega-select";
 import { formatarChaveNfe, rotuloNotaFiscal } from "@/lib/nfe";
 
-type EntregaRow = Database["public"]["Tables"]["entregas"]["Row"];
+type EntregaRow = EntregaSemTelefone;
 
 export interface ComprovanteDados {
   entrega: EntregaRow;
@@ -14,6 +14,11 @@ export interface ComprovanteDados {
   motoristaPlaca?: string | null;
   /** Link público do cliente (só admin/loja têm acesso ao token). */
   publicLink?: string;
+  /**
+   * Telefone do cliente (só admin/loja, via RPC). Quando undefined —
+   * comprovante impresso pelo motorista — o campo nem aparece (LGPD).
+   */
+  clienteTelefone?: string | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -58,7 +63,7 @@ export function BotaoImprimir({ className = "" }: { className?: string }) {
  * Assinatura/foto vêm de public.evidencias (data URL) ou dos campos
  * assinatura_url/foto_*_url da entrega, quando existirem.
  */
-export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, motoristaVeiculo, motoristaPlaca, publicLink }: ComprovanteDados) {
+export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, motoristaVeiculo, motoristaPlaca, publicLink, clienteTelefone }: ComprovanteDados) {
   const { data: evidencias } = useQuery({
     queryKey: ["evidencias", e.id],
     queryFn: async () => {
@@ -103,7 +108,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
       <Secao titulo="Destinatário">
         <Campo label="Cliente" valor={e.cliente_nome} />
         <Campo label="Documento" valor={e.cliente_documento} />
-        <Campo label="Telefone" valor={e.cliente_telefone} />
+        {clienteTelefone !== undefined && <Campo label="Telefone" valor={clienteTelefone} />}
         <Campo label="Endereço" valor={endereco} largo />
         <Campo label="Produtos" valor={e.produtos} largo />
         {e.chave_nfe && (
