@@ -1,4 +1,5 @@
 import { MapPin, Truck } from "lucide-react";
+import { useAgora, formatHa } from "@/lib/gps-ao-vivo";
 
 interface EntregaMapa {
   id: string;
@@ -10,20 +11,30 @@ interface EntregaMapa {
   lng_inicial: number | null;
   lat_entrega: number | null;
   lng_entrega: number | null;
+  gps_lat_atual: number | null;
+  gps_lng_atual: number | null;
+  gps_atualizado_em: string | null;
 }
 
 /**
  * Mapa da operação (metade da tela no dashboard admin/loja).
- * Usa coordenadas GPS já capturadas (início de rota/entrega) no OpenStreetMap;
+ * Em rota usa a posição ao vivo (gps_*_atual, atualizada pelo motorista a
+ * cada ~12-30s e recebida via Realtime); entregue usa o ponto de entrega.
  * sem coordenadas, cai para o endereço da primeira entrega em rota;
  * sem rota ativa, mostra estado vazio honesto em vez de mapa decorativo.
  */
 export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
   const emRota = entregas.filter((e) => e.status === "em_rota");
+  const agora = useAgora(emRota.length > 0);
+  const ultimaPosicao = emRota
+    .map((e) => e.gps_atualizado_em)
+    .filter((t): t is string => t != null)
+    .sort()
+    .at(-1);
   const pontos = entregas
     .map((e) => {
-      const lat = e.lat_entrega ?? e.lat_inicial;
-      const lng = e.lng_entrega ?? e.lng_inicial;
+      const lat = e.status === "em_rota" ? e.gps_lat_atual ?? e.lat_inicial : e.lat_entrega ?? e.lat_inicial;
+      const lng = e.status === "em_rota" ? e.gps_lng_atual ?? e.lng_inicial : e.lng_entrega ?? e.lng_inicial;
       return lat != null && lng != null ? { lat, lng, status: e.status } : null;
     })
     .filter((p): p is { lat: number; lng: number; status: string } => p != null);
@@ -40,7 +51,8 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
       Math.max(...lats) + pad,
     ].join(",");
     const foco = pontos.find((p) => p.status === "em_rota") ?? pontos[0];
-    src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${foco.lat},${foco.lng}`;
+    const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
+    src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox.split(",").map((v) => r4(Number(v))).join(",")}&layer=mapnik&marker=${r4(foco.lat)},${r4(foco.lng)}`;
   } else if (emRota.length > 0) {
     const e = emRota[0];
     const endereco = [e.endereco, e.cidade, e.estado].filter(Boolean).join(", ");
@@ -55,6 +67,9 @@ export function MapaOperacao({ entregas }: { entregas: EntregaMapa[] }) {
         </h2>
         <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
           <Truck className="h-3.5 w-3.5" /> {emRota.length} em rota
+          {emRota.length > 0 && (
+            <span>{ultimaPosicao ? `· posição ${formatHa(ultimaPosicao, agora)}` : "· aguardando posição"}</span>
+          )}
         </span>
       </div>
       {src ? (

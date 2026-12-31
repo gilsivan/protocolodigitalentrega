@@ -32,6 +32,10 @@ function Dashboard() {
   const { data: entregas, isLoading } = useQuery({
     queryKey: ["entregas-dash", role, lojaId, motoristaId],
     enabled: !authLoading,
+    // Realtime invalida na hora; polling curto é só rede de segurança
+    // enquanto há rota ativa (posição do motorista mexendo no mapa).
+    refetchInterval: (query) =>
+      (query.state.data ?? []).some((e) => e.status === "em_rota") ? 15_000 : false,
     queryFn: async () => {
       let q = supabase.from("entregas").select("*").order("created_at", { ascending: false });
       if (role === "motorista" && motoristaId) q = q.eq("motorista_id", motoristaId);
