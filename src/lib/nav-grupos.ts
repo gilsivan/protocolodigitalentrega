@@ -23,7 +23,10 @@ export const NAV_GRUPOS: Record<AppRole, NavGrupo[]> = {
     },
     {
       label: "Acompanhamento",
-      items: [{ to: "/app/relatorios", label: "Relatórios" }],
+      items: [
+        { to: "/app/relatorios", label: "Relatórios" },
+        { to: "/app/fechamento-km", label: "Fechamento de KM" },
+      ],
     },
     {
       label: "Cadastros",

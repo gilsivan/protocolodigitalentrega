@@ -25,6 +25,7 @@ import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
 import { Route as AppMapaRouteImport } from './routes/app.mapa'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
 import { Route as AppHistoricoRouteImport } from './routes/app.historico'
+import { Route as AppFechamentoKmRouteImport } from './routes/app.fechamento-km'
 import { Route as AppEntregasRouteImport } from './routes/app.entregas'
 import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
 import { Route as AppEntregasIndexRouteImport } from './routes/app.entregas.index'
@@ -111,6 +112,11 @@ const AppHistoricoRoute = AppHistoricoRouteImport.update({
   path: '/historico',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFechamentoKmRoute = AppFechamentoKmRouteImport.update({
+  id: '/fechamento-km',
+  path: '/fechamento-km',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEntregasRoute = AppEntregasRouteImport.update({
   id: '/entregas',
   path: '/entregas',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/verificar': typeof VerificarRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
+  '/app/fechamento-km': typeof AppFechamentoKmRoute
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/termos': typeof TermosRoute
   '/verificar': typeof VerificarRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/fechamento-km': typeof AppFechamentoKmRoute
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/verificar': typeof VerificarRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/entregas': typeof AppEntregasRouteWithChildren
+  '/app/fechamento-km': typeof AppFechamentoKmRoute
   '/app/historico': typeof AppHistoricoRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
     | '/verificar'
     | '/app/configuracoes'
     | '/app/entregas'
+    | '/app/fechamento-km'
     | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/verificar'
     | '/app/configuracoes'
+    | '/app/fechamento-km'
     | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
@@ -262,6 +273,7 @@ export interface FileRouteTypes {
     | '/verificar'
     | '/app/configuracoes'
     | '/app/entregas'
+    | '/app/fechamento-km'
     | '/app/historico'
     | '/app/lojas'
     | '/app/mapa'
@@ -401,6 +413,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHistoricoRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/fechamento-km': {
+      id: '/app/fechamento-km'
+      path: '/fechamento-km'
+      fullPath: '/app/fechamento-km'
+      preLoaderRoute: typeof AppFechamentoKmRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/entregas': {
       id: '/app/entregas'
       path: '/entregas'
@@ -458,6 +477,7 @@ const AppEntregasRouteWithChildren = AppEntregasRoute._addFileChildren(
 interface AppRouteChildren {
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppEntregasRoute: typeof AppEntregasRouteWithChildren
+  AppFechamentoKmRoute: typeof AppFechamentoKmRoute
   AppHistoricoRoute: typeof AppHistoricoRoute
   AppLojasRoute: typeof AppLojasRoute
   AppMapaRoute: typeof AppMapaRoute
@@ -470,6 +490,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppEntregasRoute: AppEntregasRouteWithChildren,
+  AppFechamentoKmRoute: AppFechamentoKmRoute,
   AppHistoricoRoute: AppHistoricoRoute,
   AppLojasRoute: AppLojasRoute,
   AppMapaRoute: AppMapaRoute,

@@ -345,6 +345,78 @@ export type Database = {
           },
         ]
       }
+      km_jornadas: {
+        Row: {
+          abertura_at: string
+          created_at: string
+          data: string
+          divergencia_km: number | null
+          divergencia_pct: number | null
+          fechamento_at: string | null
+          foto_final_url: string | null
+          foto_inicial_url: string | null
+          id: string
+          km_declarado: number | null
+          km_final: number | null
+          km_gps_estimado: number | null
+          km_inicial: number
+          motorista_id: string
+          observacao: string | null
+          status: string
+          updated_at: string
+          valor_por_km_aplicado: number | null
+          valor_total: number | null
+        }
+        Insert: {
+          abertura_at?: string
+          created_at?: string
+          data?: string
+          divergencia_km?: number | null
+          divergencia_pct?: number | null
+          fechamento_at?: string | null
+          foto_final_url?: string | null
+          foto_inicial_url?: string | null
+          id?: string
+          km_final?: number | null
+          km_gps_estimado?: number | null
+          km_inicial: number
+          motorista_id: string
+          observacao?: string | null
+          status?: string
+          updated_at?: string
+          valor_por_km_aplicado?: number | null
+          valor_total?: number | null
+        }
+        Update: {
+          abertura_at?: string
+          created_at?: string
+          data?: string
+          divergencia_km?: number | null
+          divergencia_pct?: number | null
+          fechamento_at?: string | null
+          foto_final_url?: string | null
+          foto_inicial_url?: string | null
+          id?: string
+          km_final?: number | null
+          km_gps_estimado?: number | null
+          km_inicial?: number
+          motorista_id?: string
+          observacao?: string | null
+          status?: string
+          updated_at?: string
+          valor_por_km_aplicado?: number | null
+          valor_total?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "km_jornadas_motorista_id_fkey"
+            columns: ["motorista_id"]
+            isOneToOne: false
+            referencedRelation: "motoristas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       localizacoes: {
         Row: {
           entrega_id: string
@@ -594,6 +666,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calcular_km_gps_jornada: { Args: { _jornada_id: string }; Returns: number }
+      get_valores_km_motoristas: {
+        Args: Record<PropertyKey, never>
+        Returns: { motorista_id: string; valor_por_km: number | null }[]
+      }
+      set_valor_km_motorista: {
+        Args: { _motorista_id: string; _valor_por_km: number | null }
+        Returns: number
+      }
       confirmar_protocolo_publico: { Args: { _token: string }; Returns: boolean }
       contestar_protocolo_publico: {
         Args: { _motivo: string; _token: string }

@@ -60,7 +60,7 @@ function NovaEntrega() {
     queryKey: ["motoristas-ativos"],
     enabled: role === "loja",
     queryFn: async () => {
-      const { data, error } = await supabase.from("motoristas").select("*").eq("status", "ativo").order("nome");
+      const { data, error } = await supabase.from("motoristas").select("id, nome, telefone, email, cnh, cnh_categoria, cnh_validade, veiculo, placa, tipo_veiculo, capacidade_carga, status").eq("status", "ativo").order("nome");
       if (error) throw error;
       return data ?? [];
     },

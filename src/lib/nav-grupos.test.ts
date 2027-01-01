@@ -13,6 +13,7 @@ describe("menu lateral por categoria", () => {
       "/app",
       "/app/entregas",
       "/app/relatorios",
+      "/app/fechamento-km",
       "/app/lojas",
       "/app/motoristas",
       "/app/usuarios",
