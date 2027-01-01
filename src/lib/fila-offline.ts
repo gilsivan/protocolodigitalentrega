@@ -21,6 +21,9 @@ export function ordenarFila(itens: OperacaoOffline[]): OperacaoOffline[] {
 export function mesclarFila(atual: OperacaoOffline[], novo: OperacaoOffline): OperacaoOffline[] {
   return ordenarFila([...atual.filter((i) => i.id !== novo.id), novo]);
 }
+export function removerItemFila(atual: OperacaoOffline[], id: string): OperacaoOffline[] {
+  return ordenarFila(atual.filter((i) => i.id !== id));
+}
 async function lerRaw(chave: string): Promise<string | null> {
   if (Capacitor.isNativePlatform()) return (await Preferences.get({ key: chave })).value;
   try { return localStorage.getItem(chave); } catch { return null; }
@@ -43,6 +46,19 @@ async function salvarFila(itens: OperacaoOffline[]) {
 }
 export async function enfileirarOffline(item: OperacaoOffline): Promise<number> {
   const fila = mesclarFila(await lerFilaOffline(), item);
+  await salvarFila(fila);
+  // No navegador, gravarRaw engole erro de cota do localStorage. Sem
+  // confirmar a leitura de volta, a tela diria "salva no aparelho" sem
+  // ter salvo nada. Se não persistiu, quem chamou precisa saber.
+  const persistida = await lerFilaOffline();
+  if (!persistida.some((i) => i.id === item.id)) {
+    throw new Error("Não foi possível guardar no aparelho. O armazenamento pode estar cheio.");
+  }
+  return persistida.length;
+}
+/** Remove um item ainda não enviado (ex.: assinatura apagada pelo motorista). */
+export async function removerDaFilaOffline(id: string): Promise<number> {
+  const fila = removerItemFila(await lerFilaOffline(), id);
   await salvarFila(fila);
   return fila.length;
 }
@@ -87,12 +103,19 @@ async function executar(item: OperacaoOffline): Promise<void> {
 export function sincronizarFilaOffline(): Promise<{ enviados: number; restantes: number }> {
   if (sincronizando) return sincronizando;
   sincronizando = (async () => {
-    let fila = await lerFilaOffline(); let enviados = 0;
-    for (const item of [...fila]) {
-      try { await executar(item); fila = fila.filter((i) => i.id !== item.id); enviados++; await salvarFila(fila); }
-      catch { break; }
+    let enviados = 0;
+    for (const item of await lerFilaOffline()) {
+      // Relê antes de enviar: item removido enquanto a fila sincroniza
+      // (assinatura apagada) não pode ser enviado nem ressuscitar ao
+      // gravar a fila antiga por cima da atual.
+      if (!(await lerFilaOffline()).some((i) => i.id === item.id)) continue;
+      try {
+        await executar(item);
+        enviados++;
+        await salvarFila(removerItemFila(await lerFilaOffline(), item.id));
+      } catch { break; }
     }
-    return { enviados, restantes: fila.length };
+    return { enviados, restantes: (await lerFilaOffline()).length };
   })().finally(() => { sincronizando = null; });
   return sincronizando;
 }

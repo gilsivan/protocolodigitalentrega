@@ -412,6 +412,7 @@ function DriverView({
     ocorrenciaPendente: false,
     ocorrenciaTexto: "",
     assinaturaRegistrada: false,
+    assinaturaSalvaLocalmente: false,
     fotoRegistrada: false,
   });
   const [ocorrenciaDispensadaTexto, setOcorrenciaDispensadaTexto] = useState<string | null>(null);
@@ -781,7 +782,7 @@ function DriverView({
           </h2>
           <ul className="space-y-1.5 text-sm">
             <li>{receiver.nome.trim() ? <>Nome de quem recebeu: <strong>{receiver.nome.trim()}</strong></> : <span className="text-muted-foreground">Falta o nome de quem recebeu.</span>}</li>
-            <li>{estadoProva.assinaturaRegistrada ? "Assinatura registrada no sistema." : "Sem assinatura registrada. Pode concluir só com o nome."}</li>
+            <li>{estadoProva.assinaturaRegistrada ? "Assinatura registrada no sistema." : estadoProva.assinaturaSalvaLocalmente ? "Assinatura salva neste aparelho. Será enviada quando a internet voltar." : "Sem assinatura registrada. Pode concluir só com o nome."}</li>
             <li>{estadoProva.fotoRegistrada ? "Foto registrada no sistema." : "Sem foto registrada. É opcional."}</li>
             {estadoProva.avisoDispensa && <li className="font-medium text-warning-foreground">{estadoProva.avisoDispensa}</li>}
             {estadoProva.ocorrenciaPendente && (
@@ -854,7 +855,7 @@ function DriverView({
               <div className="space-y-3 rounded-md border bg-card p-4 shadow-sm" role="group" aria-label="Confirmar conclusão">
                 <p className="font-semibold">Concluir para {receiver.nome.trim()}?</p>
                 <ul className="space-y-1 text-sm text-muted-foreground">
-                  <li>{estadoProva.assinaturaRegistrada ? "Assinatura registrada." : "Sem assinatura registrada."} {estadoProva.fotoRegistrada ? "Foto registrada." : "Sem foto registrada."}</li>
+                  <li>{estadoProva.assinaturaRegistrada ? "Assinatura registrada." : estadoProva.assinaturaSalvaLocalmente ? "Assinatura salva no aparelho, envio pendente." : "Sem assinatura registrada."} {estadoProva.fotoRegistrada ? "Foto registrada." : "Sem foto registrada."}</li>
                   {avisoConclusao && <li className="font-medium text-warning-foreground">{avisoConclusao}</li>}
                 </ul>
                 <button

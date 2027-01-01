@@ -10,10 +10,9 @@ import {
   prepararFotoEvidencia,
   type FotoPreparada,
 } from "@/lib/foto-evidencia";
-import { enfileirarOffline, lerRascunhoOffline, novoIdOffline, salvarRascunhoOffline } from "@/lib/fila-offline";
+import { enfileirarOffline, lerFilaOffline, lerRascunhoOffline, novoIdOffline, removerDaFilaOffline, salvarRascunhoOffline } from "@/lib/fila-offline";
+import { assinaturaEstaSalva, assinaturaPendente as calcularAssinaturaPendente, type EstadoEnvio } from "@/lib/assinatura-estado";
 import { ehAppNativo, posicaoNativa, tirarFotoNativa, vibrarConfirmacao, vibrarErro } from "@/lib/nativo";
-
-type EstadoEnvio = "idle" | "preparando" | "enviando" | "salva" | "erro";
 
 export interface EstadoProvaMotorista {
   pendente: boolean;
@@ -21,6 +20,7 @@ export interface EstadoProvaMotorista {
   ocorrenciaPendente: boolean;
   ocorrenciaTexto: string;
   assinaturaRegistrada: boolean;
+  assinaturaSalvaLocalmente: boolean;
   fotoRegistrada: boolean;
 }
 
@@ -85,6 +85,7 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
   const [estadoOcorrencia, setEstadoOcorrencia] = useState<EstadoEnvio>("idle");
   const [gps, setGps] = useState("");
   const [assinaturaRegistrada, setAssinaturaRegistrada] = useState(false);
+  const [assinaturaSalvaLocalmente, setAssinaturaSalvaLocalmente] = useState(false);
   const [fotoRegistrada, setFotoRegistrada] = useState(false);
   const [assinaturaDispensada, setAssinaturaDispensada] = useState(false);
   const [fotoDispensada, setFotoDispensada] = useState(false);
@@ -92,6 +93,11 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
   const ocorrenciaRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const fotoDispensadaRef = useRef(false);
   const assinaturaClientId = useRef(novoIdOffline());
+  // Geração do desenho atual: limpar ou redesenhar invalida a resposta
+  // tardia de um envio anterior, que não pode marcar o desenho novo
+  // (ou o quadro apagado) como salvo.
+  const assinaturaGeracao = useRef(0);
+  const assinaturaTocada = useRef(false);
   const fotoClientId = useRef(novoIdOffline());
   const ocorrenciaClientId = useRef(novoIdOffline());
   useEffect(() => { fotoDispensadaRef.current = fotoDispensada; }, [fotoDispensada]);
@@ -150,13 +156,46 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
   useEffect(() => {
     void lerRascunhoOffline<string>(`ocorrencia-${entregaId}`).then((texto) => { if (texto) setOcorrencia(texto); });
   }, [entregaId]);
+  // Assinatura salva no aparelho numa visita anterior volta para o
+  // quadro como salva-local: dá para conferir, tentar enviar ou
+  // limpar (limpar remove da fila). Sem isso ela ficava só no aviso
+  // de rascunhos, sem como apagar.
+  useEffect(() => {
+    let cancelado = false;
+    void lerFilaOffline().then((fila) => {
+      if (cancelado || assinaturaTocada.current) return;
+      const item = [...fila].reverse().find(
+        (i) => i.tipo === "evidencia" && i.evidenciaTipo === "assinatura" && i.entregaId === entregaId,
+      );
+      if (!item || item.tipo !== "evidencia") return;
+      const canvas = canvasRef.current;
+      const contexto = canvas?.getContext("2d");
+      if (!canvas || !contexto) return;
+      const imagem = new Image();
+      imagem.onload = () => {
+        if (cancelado || assinaturaTocada.current) return;
+        contexto.save();
+        contexto.setTransform(1, 0, 0, 1, 0, 0);
+        contexto.clearRect(0, 0, canvas.width, canvas.height);
+        contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+        contexto.restore();
+        assinaturaClientId.current = item.id;
+        distanciaTraco.current = 999;
+        setDesenhado(true);
+        setEstadoAssinatura("salva-local");
+        setAssinaturaSalvaLocalmente(true);
+      };
+      imagem.src = item.url;
+    });
+    return () => { cancelado = true; };
+  }, [entregaId]);
   useEffect(() => { void salvarRascunhoOffline(`ocorrencia-${entregaId}`, ocorrencia || null); }, [entregaId, ocorrencia]);
 
   useEffect(() => {
-    const assinaturaPendente = desenhado && estadoAssinatura !== "salva" && !assinaturaDispensada;
+    const assinaturaPendente = calcularAssinaturaPendente(desenhado, estadoAssinatura, assinaturaDispensada);
     const fotoPendente = ["preparando", "enviando", "erro"].includes(estadoFoto) && !fotoDispensada;
     const dispensas = [
-      assinaturaDispensada && desenhado && estadoAssinatura !== "salva"
+      assinaturaDispensada && desenhado && !assinaturaEstaSalva(estadoAssinatura)
         ? "Motorista concluiu sem salvar a assinatura desenhada por falha ou demora de envio."
         : null,
       fotoDispensada && ["preparando", "enviando", "erro"].includes(estadoFoto)
@@ -170,9 +209,10 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
       ocorrenciaPendente: Boolean(ocorrencia.trim()) || estadoOcorrencia === "enviando" || estadoOcorrencia === "erro",
       ocorrenciaTexto: ocorrencia.trim(),
       assinaturaRegistrada,
+      assinaturaSalvaLocalmente,
       fotoRegistrada,
     });
-  }, [desenhado, estadoAssinatura, estadoFoto, assinaturaDispensada, fotoDispensada, ocorrencia, estadoOcorrencia, assinaturaRegistrada, fotoRegistrada, onProvaPendenteChange, onEstadoChange]);
+  }, [desenhado, estadoAssinatura, estadoFoto, assinaturaDispensada, fotoDispensada, ocorrencia, estadoOcorrencia, assinaturaRegistrada, assinaturaSalvaLocalmente, fotoRegistrada, onProvaPendenteChange, onEstadoChange]);
 
   const ponto = (evento: React.PointerEvent<HTMLCanvasElement>) => {
     const retangulo = canvasRef.current!.getBoundingClientRect();
@@ -191,10 +231,19 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
     drawing.current = false;
     ultimoPonto.current = null;
     distanciaTraco.current = 0;
+    // Apagar de verdade: invalida envio em andamento, troca o
+    // client_id (o próximo desenho é outra assinatura) e tira da
+    // fila offline a versão ainda não enviada. Assinatura já
+    // registrada no sistema continua registrada, como avisa a tela.
+    assinaturaGeracao.current += 1;
+    const idApagado = assinaturaClientId.current;
+    assinaturaClientId.current = novoIdOffline();
+    void removerDaFilaOffline(idApagado).catch(() => undefined);
     setDesenhado(false);
     setEstadoAssinatura("idle");
     setErroAssinatura("");
     setAssinaturaDispensada(false);
+    setAssinaturaSalvaLocalmente(false);
   };
 
   const salvarAssinatura = async () => {
@@ -202,38 +251,64 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
       setErroAssinatura("Peça para a pessoa assinar no quadro antes de salvar.");
       return;
     }
+    const geracao = assinaturaGeracao.current;
+    const clientId = assinaturaClientId.current;
+    const atual = () => assinaturaGeracao.current === geracao && assinaturaClientId.current === clientId;
     setEstadoAssinatura("enviando");
     setErroAssinatura("");
     setAssinaturaDispensada(false);
     const urlAssinatura = canvasRef.current!.toDataURL("image/png");
     const envio = supabase.from("evidencias").upsert({
-      entrega_id: entregaId, tipo: "assinatura", url: urlAssinatura, client_id: assinaturaClientId.current,
+      entrega_id: entregaId, tipo: "assinatura", url: urlAssinatura, client_id: clientId,
     } as never, { onConflict: "client_id", ignoreDuplicates: true });
     // Se passar do timeout, o envio pode ainda chegar ao banco. Nesse
-    // caso o estado corrige para registrada, sem fingir que falhou.
+    // caso a assinatura fica registrada, mas só marca o quadro como
+    // salvo se ele ainda for o mesmo desenho (não foi apagado nem
+    // redesenhado por cima).
     void Promise.resolve(envio).then(({ error }) => {
-      if (!error) {
-        setAssinaturaRegistrada(true);
-        setAssinaturaDispensada(false);
-        setEstadoAssinatura((atual) => (atual === "erro" ? "salva" : atual));
-      }
+      if (error) return;
+      setAssinaturaRegistrada(true);
+      void removerDaFilaOffline(clientId).catch(() => undefined);
+      if (!atual()) return;
+      setAssinaturaDispensada(false);
+      setAssinaturaSalvaLocalmente(false);
+      setEstadoAssinatura((estado) => (estado === "erro" || estado === "salva-local" ? "salva" : estado));
     });
     try {
       const { error } = await comTimeout(envio, "O envio da assinatura");
       if (error) throw error;
     } catch (erro) {
-      await enfileirarOffline({ id: assinaturaClientId.current, tipo: "evidencia", criadoEm: new Date().toISOString(), entregaId, evidenciaTipo: "assinatura", url: urlAssinatura });
-      void vibrarErro();
-      setEstadoAssinatura("erro");
+      // Sem internet ou com demora: guarda no aparelho e libera a
+      // conclusão. A fila envia sozinha quando a conexão voltar.
+      try {
+        await enfileirarOffline({ id: clientId, tipo: "evidencia", criadoEm: new Date().toISOString(), entregaId, evidenciaTipo: "assinatura", url: urlAssinatura });
+      } catch {
+        if (!atual()) return;
+        void vibrarErro();
+        setEstadoAssinatura("erro");
+        setErroAssinatura("Não foi possível salvar a assinatura nem no aparelho. Tente de novo, limpe o quadro ou continue sem salvar esta prova.");
+        return;
+      }
+      if (!atual()) {
+        // Apagou enquanto salvava: não deixa a versão apagada na fila.
+        void removerDaFilaOffline(clientId).catch(() => undefined);
+        return;
+      }
+      setEstadoAssinatura("salva-local");
+      setAssinaturaSalvaLocalmente(true);
       setErroAssinatura(
         erro instanceof Error && erro.message.includes("12 segundos")
-          ? `${erro.message} Tente de novo ou continue sem salvar esta prova.`
-          : "A assinatura não foi salva. Confira a internet, tente de novo ou continue sem salvar esta prova.",
+          ? "A internet demorou. A assinatura ficou salva neste aparelho e será enviada quando a conexão voltar. Pode concluir a entrega."
+          : "Sem conexão agora. A assinatura ficou salva neste aparelho e será enviada quando a internet voltar. Pode concluir a entrega.",
       );
+      toast.success("Assinatura salva no aparelho");
       return;
     }
+    if (!atual()) return;
+    void removerDaFilaOffline(clientId).catch(() => undefined);
     setEstadoAssinatura("salva");
     setAssinaturaRegistrada(true);
+    setAssinaturaSalvaLocalmente(false);
     onAssinaturaSalva?.();
     void vibrarConfirmacao(); toast.success("Assinatura salva");
   };
@@ -394,7 +469,19 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
               evento.preventDefault();
               evento.currentTarget.setPointerCapture(evento.pointerId);
               drawing.current = true;
+              assinaturaTocada.current = true;
               ultimoPonto.current = ponto(evento);
+              if (estadoAssinatura !== "idle") {
+                // Desenhar por cima de assinatura já salva, salva no
+                // aparelho ou com erro é uma assinatura nova: outro
+                // client_id, sem reaproveitar o envio anterior.
+                assinaturaGeracao.current += 1;
+                if (estadoAssinatura === "erro" || estadoAssinatura === "salva-local") {
+                  void removerDaFilaOffline(assinaturaClientId.current).catch(() => undefined);
+                  setAssinaturaSalvaLocalmente(false);
+                }
+                assinaturaClientId.current = novoIdOffline();
+              }
               setEstadoAssinatura("idle");
               setErroAssinatura("");
               setAssinaturaDispensada(false);
@@ -435,16 +522,18 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
               <><Loader2 className="h-4 w-4 animate-spin" /> Salvando assinatura...</>
             ) : estadoAssinatura === "salva" ? (
               <><Check className="h-4 w-4" /> Assinatura registrada</>
+            ) : estadoAssinatura === "salva-local" ? (
+              <><Check className="h-4 w-4" /> Salva no aparelho · Tentar enviar</>
             ) : estadoAssinatura === "erro" ? (
               <><RefreshCw className="h-4 w-4" /> Tentar salvar de novo</>
             ) : "Salvar assinatura"}
           </Button>
-          {desenhado && estadoAssinatura !== "salva" && (estadoAssinatura === "erro" || estadoAssinatura === "enviando") && !assinaturaDispensada && (
+          {desenhado && !assinaturaEstaSalva(estadoAssinatura) && (estadoAssinatura === "erro" || estadoAssinatura === "enviando") && !assinaturaDispensada && (
             <Button type="button" variant="outline" className="min-h-12 w-full border-warning/60 font-semibold" onClick={() => setAssinaturaDispensada(true)}>
               Continuar sem salvar esta prova
             </Button>
           )}
-          {assinaturaDispensada && desenhado && estadoAssinatura !== "salva" && (
+          {assinaturaDispensada && desenhado && !assinaturaEstaSalva(estadoAssinatura) && (
             <p className="text-sm font-medium text-warning-foreground" role="status">
               Você escolheu continuar sem salvar a assinatura. Isso fica registrado nas observações da entrega.
             </p>
@@ -454,7 +543,7 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
               type="button"
               variant="ghost"
               className="min-h-11 px-4 text-muted-foreground"
-              disabled={!desenhado && estadoAssinatura !== "salva"}
+              disabled={!desenhado && !assinaturaEstaSalva(estadoAssinatura)}
               onClick={limparAssinatura}
             >
               <Eraser className="h-4 w-4" /> {assinaturaRegistrada ? "Limpar quadro" : "Limpar rascunho"}
@@ -467,8 +556,10 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
           )}
         </div>
         {erroAssinatura ? (
-          <p className="mt-2 flex items-start gap-2 text-sm font-medium text-destructive" role="alert">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {erroAssinatura}
+          <p className={`mt-2 flex items-start gap-2 text-sm font-medium ${estadoAssinatura === "salva-local" ? "text-success" : "text-destructive"}`} role={estadoAssinatura === "salva-local" ? "status" : "alert"}>
+            {estadoAssinatura === "salva-local"
+              ? <Check className="mt-0.5 h-4 w-4 shrink-0" />
+              : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />} {erroAssinatura}
           </p>
         ) : !desenhado && (
           <p className="mt-2 text-xs text-muted-foreground">
