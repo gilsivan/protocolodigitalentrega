@@ -82,9 +82,10 @@ export function itensDoPapel(role: AppRole): NavItemDef[] {
   return gruposDoPapel(role).flatMap((grupo) => grupo.items);
 }
 
-// Navegação inferior do celular: três destinos principais por papel e
-// o restante dentro de "Mais". Os rótulos curtos são só da barra;
-// o menu completo continua com os nomes inteiros.
+// Navegação inferior do celular: destinos principais por papel e,
+// para admin/loja, o restante dentro de "Mais". Motorista tem os
+// quatro destinos direto na barra, sem Mais. Os rótulos curtos são
+// só da barra; o menu completo continua com os nomes inteiros.
 const NAV_MOBILE_PRINCIPAL: Record<AppRole, NavItemDef[]> = {
   admin: [
     { to: "/app", label: "Operação" },
@@ -100,6 +101,7 @@ const NAV_MOBILE_PRINCIPAL: Record<AppRole, NavItemDef[]> = {
     { to: "/app", label: "Entregas" },
     { to: "/app/mapa", label: "Rota" },
     { to: "/app/jornada-km", label: "Jornada KM" },
+    { to: "/app/historico", label: "Histórico" },
   ],
 };
 

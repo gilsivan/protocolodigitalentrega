@@ -53,8 +53,8 @@ describe("menu lateral por categoria", () => {
     }
   });
 
-  test("barra inferior do celular tem tres destinos por papel", () => {
-    expect(itensMobilePrincipais("motorista").map((i) => i.label)).toEqual(["Entregas", "Rota", "Jornada KM"]);
+  test("barra inferior do celular tem os destinos principais por papel", () => {
+    expect(itensMobilePrincipais("motorista").map((i) => i.label)).toEqual(["Entregas", "Rota", "Jornada KM", "Histórico"]);
     expect(itensMobilePrincipais("loja").map((i) => i.to)).toEqual(["/app", "/app/entregas", "/app/relatorios"]);
     expect(itensMobilePrincipais("admin").map((i) => i.to)).toEqual(["/app", "/app/entregas", "/app/notificacoes"]);
   });
@@ -66,7 +66,7 @@ describe("menu lateral por categoria", () => {
       expect(mais.some((to) => principais.includes(to))).toBe(false);
       expect([...principais, ...mais].sort()).toEqual(itensDoPapel(role).map((i) => i.to).sort());
     }
-    expect(gruposMobileMais("motorista").flatMap((g) => g.items.map((i) => i.label))).toEqual(["Histórico"]);
+    expect(gruposMobileMais("motorista")).toEqual([]);
     expect(gruposMobileMais("loja").flatMap((g) => g.items.map((i) => i.label))).toEqual(["Nova Entrega"]);
   });
 });

@@ -211,8 +211,30 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
               <IconNovaEntrega className="h-4 w-4" /> Nova
             </Link>
           )}
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted md:hidden"
+            aria-label="Sair"
+            title="Sair"
+          >
+            <IconSair className="h-4 w-4" /> Sair
+          </button>
         </header>
-        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", "pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>{children}</main>
+        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", "pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>
+          {children}
+          {role === "motorista" && (
+            <footer className="mt-8 border-t pt-4 text-xs text-muted-foreground md:hidden">
+              <div className="truncate" title={userEmail}>{userEmail}</div>
+              {permissaoPush === "default" && (
+                <button onClick={ativarAvisos} className="mt-2 flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm text-foreground/85 hover:bg-muted">
+                  <IconNotificacao className="h-4 w-4" /> Ativar avisos de entrega
+                </button>
+              )}
+              <div className="mt-2"><LinksLegais /></div>
+            </footer>
+          )}
+        </main>
       </div>
 
       {/* Navegação inferior do celular: sem menu sanduíche nem gaveta. */}
@@ -231,18 +253,18 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
               </Link>
             );
           })}
-          <button ref={maisButtonRef} type="button" onClick={() => setMaisAberto(true)}
+          {role !== "motorista" && <button ref={maisButtonRef} type="button" onClick={() => setMaisAberto(true)}
             aria-expanded={maisAberto} aria-controls="folha-mais" aria-current={maisAtivo ? "page" : undefined}
             className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight", maisAtivo ? "text-foreground" : "text-muted-foreground")}>
             <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", maisAtivo && "bg-bronze/15 text-bronze")}>
               <IconMais className="h-5 w-5" />
             </span>
             Mais
-          </button>
+          </button>}
         </div>
       </nav>
 
-      {maisAberto && (
+      {maisAberto && role !== "motorista" && (
         <div className="print:hidden fixed inset-0 z-40 md:hidden">
           <button type="button" aria-label="Fechar Mais" className="absolute inset-0 bg-black/45" onClick={() => { setMaisAberto(false); maisButtonRef.current?.focus(); }} />
           <section id="folha-mais" role="dialog" aria-modal="true" aria-label="Mais opções"
@@ -278,9 +300,6 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
                   <IconNotificacao className="h-5 w-5 shrink-0" /> Ativar avisos de entrega
                 </button>
               )}
-              <button onClick={signOut} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-muted">
-                <IconSair className="h-5 w-5 shrink-0" /> Sair
-              </button>
               <div className="px-3 pt-2 text-[11px] text-muted-foreground"><LinksLegais /></div>
             </div>
           </section>
