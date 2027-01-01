@@ -81,3 +81,36 @@ export function gruposDoPapel(role: AppRole): NavGrupo[] {
 export function itensDoPapel(role: AppRole): NavItemDef[] {
   return gruposDoPapel(role).flatMap((grupo) => grupo.items);
 }
+
+// Navegação inferior do celular: três destinos principais por papel e
+// o restante dentro de "Mais". Os rótulos curtos são só da barra;
+// o menu completo continua com os nomes inteiros.
+const NAV_MOBILE_PRINCIPAL: Record<AppRole, NavItemDef[]> = {
+  admin: [
+    { to: "/app", label: "Operação" },
+    { to: "/app/entregas", label: "Entregas" },
+    { to: "/app/notificacoes", label: "Avisos" },
+  ],
+  loja: [
+    { to: "/app", label: "Operação" },
+    { to: "/app/entregas", label: "Entregas" },
+    { to: "/app/relatorios", label: "Relatórios" },
+  ],
+  motorista: [
+    { to: "/app", label: "Entregas" },
+    { to: "/app/mapa", label: "Rota" },
+    { to: "/app/jornada-km", label: "Jornada KM" },
+  ],
+};
+
+export function itensMobilePrincipais(role: AppRole): NavItemDef[] {
+  return NAV_MOBILE_PRINCIPAL[role];
+}
+
+/** Grupos que sobram para a folha "Mais", sem repetir a barra inferior. */
+export function gruposMobileMais(role: AppRole): NavGrupo[] {
+  const principais = new Set(itensMobilePrincipais(role).map((i) => i.to));
+  return gruposDoPapel(role)
+    .map((grupo) => ({ ...grupo, items: grupo.items.filter((i) => !principais.has(i.to)) }))
+    .filter((grupo) => grupo.items.length > 0);
+}

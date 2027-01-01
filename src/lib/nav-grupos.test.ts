@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { gruposDoPapel, itensDoPapel } from "./nav-grupos";
+import { gruposDoPapel, gruposMobileMais, itensDoPapel, itensMobilePrincipais } from "./nav-grupos";
 
 describe("menu lateral por categoria", () => {
   test("admin ve as quatro categorias com todos os itens", () => {
@@ -51,5 +51,22 @@ describe("menu lateral por categoria", () => {
       const rotas = itensDoPapel(role).map((i) => i.to);
       expect(new Set(rotas).size).toBe(rotas.length);
     }
+  });
+
+  test("barra inferior do celular tem tres destinos por papel", () => {
+    expect(itensMobilePrincipais("motorista").map((i) => i.label)).toEqual(["Entregas", "Rota", "Jornada KM"]);
+    expect(itensMobilePrincipais("loja").map((i) => i.to)).toEqual(["/app", "/app/entregas", "/app/relatorios"]);
+    expect(itensMobilePrincipais("admin").map((i) => i.to)).toEqual(["/app", "/app/entregas", "/app/notificacoes"]);
+  });
+
+  test("folha Mais guarda o restante sem repetir a barra", () => {
+    for (const role of ["admin", "loja", "motorista"] as const) {
+      const principais = itensMobilePrincipais(role).map((i) => i.to);
+      const mais = gruposMobileMais(role).flatMap((g) => g.items.map((i) => i.to));
+      expect(mais.some((to) => principais.includes(to))).toBe(false);
+      expect([...principais, ...mais].sort()).toEqual(itensDoPapel(role).map((i) => i.to).sort());
+    }
+    expect(gruposMobileMais("motorista").flatMap((g) => g.items.map((i) => i.label))).toEqual(["Histórico"]);
+    expect(gruposMobileMais("loja").flatMap((g) => g.items.map((i) => i.label))).toEqual(["Nova Entrega"]);
   });
 });

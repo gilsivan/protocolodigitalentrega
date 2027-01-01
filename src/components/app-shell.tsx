@@ -1,5 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { IconHistorico, IconHodometro, IconLoja, IconMotorista, IconNovaEntrega, IconNotificacao, IconDocumento, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
+import { IconHistorico, IconHodometro, IconMais, IconLoja, IconMotorista, IconNovaEntrega, IconNotificacao, IconDocumento, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconUsuarios, LogoNuvilla } from "@/components/icones";
 import type { ComponentType, SVGProps } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { signOut as authSignOut, type AppRole } from "@/lib/auth";
@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LinksLegais } from "@/components/pagina-legal";
-import { gruposDoPapel, itensDoPapel } from "@/lib/nav-grupos";
+import { gruposDoPapel, gruposMobileMais, itensDoPapel, itensMobilePrincipais } from "@/lib/nav-grupos";
 import { processarPushPendentes } from "@/lib/push-automatico";
 import { ehAppNativo } from "@/lib/nativo";
 import { permissaoPushWeb, pushWebConfigurado, registrarPushWeb } from "@/lib/push-web";
@@ -39,8 +39,9 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
 }) {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [open, setOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [maisAberto, setMaisAberto] = useState(false);
+  const maisButtonRef = useRef<HTMLButtonElement>(null);
+  const fecharMaisRef = useRef<HTMLButtonElement>(null);
   const grupos = gruposDoPapel(role);
   const items = itensDoPapel(role);
   // Item ativo: o de rota mais longa que casa (Nova Entrega não acende
@@ -50,6 +51,11 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
     .filter((it) => pathname === it.to || (it.to !== "/app" && pathname.startsWith(it.to)))
     .sort((a, b) => b.to.length - a.to.length)[0]?.to
     ?? (role === "motorista" && pathname.startsWith("/app/entregas") ? "/app" : undefined);
+
+  const itensMobile = itensMobilePrincipais(role);
+  const gruposMais = gruposMobileMais(role);
+  const rotasMais = gruposMais.flatMap((g) => g.items.map((i) => i.to));
+  const maisAtivo = maisAberto || rotasMais.includes(activeTo ?? "");
 
   async function signOut() {
     await authSignOut();
@@ -99,15 +105,18 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!maisAberto) return;
+    fecharMaisRef.current?.focus();
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key !== "Escape") return;
-      setOpen(false);
-      menuButtonRef.current?.focus();
+      setMaisAberto(false);
+      maisButtonRef.current?.focus();
     };
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [open]);
+  }, [maisAberto]);
+
+  useEffect(() => { setMaisAberto(false); }, [pathname]);
 
   useEffect(() => {
     const previous = document.title;
@@ -121,12 +130,11 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
       <aside
         id="navegacao-principal"
         className={cn(
-          "print:hidden fixed inset-y-0 left-0 z-50 flex h-dvh w-60 max-w-[85vw] shrink-0 flex-col bg-sidebar text-sidebar-foreground shadow-lg transition-transform duration-200 md:sticky md:top-0 md:w-20 md:translate-x-0 md:shadow-none xl:w-60",
-          open ? "translate-x-0" : "-translate-x-full"
+          "print:hidden sticky top-0 hidden h-dvh w-20 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex xl:w-60"
         )}
       >
         <div className="shrink-0 border-b border-sidebar-border px-5 pb-3 pt-4 md:px-3 md:pb-4 md:pt-5 md:text-center xl:px-5 xl:pb-3 xl:pt-4 xl:text-left">
-          <div className="flex items-center gap-2.5 text-sidebar-primary md:justify-center xl:justify-start"><IconSeloPde className="h-6 w-6" /><span className="text-xs font-semibold uppercase tracking-[0.22em] md:hidden xl:inline">PDE</span></div>
+          <div className="flex items-center gap-2.5 text-sidebar-primary md:justify-center xl:justify-start"><LogoNuvilla className="h-7 w-7" /><span className="text-xs font-semibold uppercase tracking-[0.22em] md:hidden xl:inline">PDE</span></div>
           <div className="mt-1.5 font-serif text-lg font-medium leading-tight md:hidden xl:block">Protocolo Digital<br />de Entrega</div>
           <div className="mt-1.5 md:hidden xl:block">
             <div className="truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.16em] text-sidebar-primary">{portalLabel}</div>
@@ -147,7 +155,6 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
                     <Link
                       key={it.to}
                       to={it.to}
-                      onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       aria-label={it.label}
                       title={it.label}
@@ -189,53 +196,95 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
         </div>
       </aside>
 
-      {open && <button type="button" aria-label="Fechar menu" className="print:hidden fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setOpen(false)} />}
-
       <div className="flex-1 flex flex-col min-w-0">
         <header className="print:hidden sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-sm md:px-6 xl:px-8">
-          <button
-            ref={menuButtonRef}
-            type="button"
-            className="flex h-control w-control items-center justify-center rounded-xl hover:bg-muted md:hidden"
-            onClick={() => setOpen(true)}
-            aria-label="Abrir menu"
-            aria-expanded={open}
-            aria-controls="navegacao-principal"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
+          <span className="flex shrink-0 items-center gap-2 md:hidden">
+            <LogoNuvilla className="h-9 w-9" />
+            <span className="text-sm font-bold tracking-[0.18em]">PDE</span>
+          </span>
           <div className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium xl:hidden">{portalTitle}</span>
             <span className="hidden truncate text-sm font-medium xl:block">{items.find((it) => it.to === activeTo)?.label ?? "Operação"}</span>
           </div>
+          {role === "loja" && pathname !== "/app/entregas/nova" && (
+            <Link to="/app/entregas/nova" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground md:hidden">
+              <IconNovaEntrega className="h-4 w-4" /> Nova
+            </Link>
+          )}
         </header>
-        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", role === "motorista" && "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>{children}</main>
+        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", "pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>{children}</main>
       </div>
 
-      {/* Bottom nav: motorista only on mobile */}
-      {role === "motorista" && (
-        <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 shadow-[0_-6px_20px_-12px_oklch(0.32_0.03_70/35%)] backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Navegação do motorista">
-          <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-            {items.map((it) => {
-              const active = it.to === activeTo;
-              const Icon = it.label === "Pendentes" ? IconPendentes : ICONE_POR_ROTA[it.to] ?? IconOperacao;
-              return (
-                <Link key={it.to} to={it.to}
-                  className={cn(
-                    "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium",
-                    active ? "text-foreground" : "text-muted-foreground"
-                  )}>
-                  <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-bronze/15 text-bronze")}>
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  {it.label}
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
+      {/* Navegação inferior do celular: sem menu sanduíche nem gaveta. */}
+      <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 shadow-[0_-6px_20px_-12px_oklch(0.32_0.03_70/35%)] backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Navegação principal">
+        <div className="mx-auto grid max-w-lg grid-cols-4">
+          {itensMobile.map((it) => {
+            const active = it.to === activeTo;
+            const Icon = role === "motorista" && it.to === "/app" ? IconPendentes : ICONE_POR_ROTA[it.to] ?? IconOperacao;
+            return (
+              <Link key={it.to} to={it.to} aria-current={active ? "page" : undefined}
+                className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight", active ? "text-foreground" : "text-muted-foreground")}>
+                <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-bronze/15 text-bronze")}>
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="max-w-full truncate">{it.label}</span>
+              </Link>
+            );
+          })}
+          <button ref={maisButtonRef} type="button" onClick={() => setMaisAberto(true)}
+            aria-expanded={maisAberto} aria-controls="folha-mais" aria-current={maisAtivo ? "page" : undefined}
+            className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight", maisAtivo ? "text-foreground" : "text-muted-foreground")}>
+            <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", maisAtivo && "bg-bronze/15 text-bronze")}>
+              <IconMais className="h-5 w-5" />
+            </span>
+            Mais
+          </button>
+        </div>
+      </nav>
+
+      {maisAberto && (
+        <div className="print:hidden fixed inset-0 z-40 md:hidden">
+          <button type="button" aria-label="Fechar Mais" className="absolute inset-0 bg-black/45" onClick={() => { setMaisAberto(false); maisButtonRef.current?.focus(); }} />
+          <section id="folha-mais" role="dialog" aria-modal="true" aria-label="Mais opções"
+            className="absolute inset-x-0 bottom-0 max-h-[86dvh] overflow-y-auto rounded-t-3xl border-t bg-card px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl">
+            <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-muted-foreground/30" aria-hidden="true" />
+            <div className="flex items-start gap-3 pb-3">
+              <LogoNuvilla className="h-10 w-10 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold">{portalTitle}</div>
+                <div className="truncate text-xs text-muted-foreground" title={userEmail}>{userEmail}</div>
+              </div>
+              <button ref={fecharMaisRef} type="button" onClick={() => { setMaisAberto(false); maisButtonRef.current?.focus(); }}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-lg text-muted-foreground hover:bg-muted" aria-label="Fechar">×</button>
+            </div>
+            {gruposMais.map((grupo) => (
+              <div key={grupo.label} className="border-t py-2" role="group" aria-label={grupo.label}>
+                <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{grupo.label}</div>
+                {grupo.items.map((it) => {
+                  const active = it.to === activeTo;
+                  const Icon = ICONE_POR_ROTA[it.to] ?? IconOperacao;
+                  return (
+                    <Link key={it.to} to={it.to} aria-current={active ? "page" : undefined}
+                      className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm", active ? "bg-bronze/12 font-semibold text-foreground" : "text-foreground/85 hover:bg-muted")}>
+                      <Icon className={cn("h-5 w-5 shrink-0", active && "text-bronze")} /> {it.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+            <div className="border-t py-2">
+              {permissaoPush === "default" && (
+                <button onClick={ativarAvisos} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-muted">
+                  <IconNotificacao className="h-5 w-5 shrink-0" /> Ativar avisos de entrega
+                </button>
+              )}
+              <button onClick={signOut} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-muted">
+                <IconSair className="h-5 w-5 shrink-0" /> Sair
+              </button>
+              <div className="px-3 pt-2 text-[11px] text-muted-foreground"><LinksLegais /></div>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

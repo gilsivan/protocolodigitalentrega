@@ -247,3 +247,32 @@ export const IconNotificacao = base(
     <circle cx="18" cy="5" r="2" fill="currentColor" stroke="none" />
   </>,
 );
+
+/** Grade de quatro blocos: folha "Mais" da navegação inferior. */
+export const IconMais = base(
+  <>
+    <rect x="4.5" y="4.5" width="6.5" height="6.5" rx="1.8" />
+    <rect x="13" y="4.5" width="6.5" height="6.5" rx="1.8" />
+    <rect x="4.5" y="13" width="6.5" height="6.5" rx="1.8" />
+    <rect x="13" y="13" width="6.5" height="6.5" rx="3.2" />
+  </>,
+);
+
+/**
+ * Logo Nuvilla/PDE: N de verdade, com a diagonal virando rota em curva
+ * que desce do topo esquerdo até a base direita. Origem no topo,
+ * anel de destino na base. Mesma marca do ícone/splash Android.
+ */
+export function LogoNuvilla({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="#2b2721" />
+      <path d="M10.5 9v14" stroke="#f3eee3" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M21.5 9v14" stroke="#f3eee3" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M10.5 9c4.8.6 6.2 12.4 11 14" stroke="#c08a3e" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="10.5" cy="9" r="2" fill="#c08a3e" />
+      <circle cx="21.5" cy="23" r="2.4" fill="#2b2721" stroke="#c08a3e" strokeWidth="1.7" />
+      <circle cx="21.5" cy="23" r="0.75" fill="#c08a3e" />
+    </svg>
+  );
+}
