@@ -211,6 +211,11 @@ async function processarEvento(admin: Admin, eventoId: string, enviadoPor: strin
   const { data: entrega } = await admin.from("entregas")
     .select("id,numero_pedido,cliente_nome,motorista_id,loja_id,status")
     .eq("id", evento.entrega_id).maybeSingle();
+  const { data: lojaDaEntrega } = entrega?.loja_id
+    ? await admin.from("lojas").select("nome_fantasia,razao_social").eq("id", entrega.loja_id).maybeSingle()
+    : { data: null };
+  const nomeLoja = lojaDaEntrega?.nome_fantasia?.trim() || lojaDaEntrega?.razao_social?.trim() || null;
+  const prefixoLoja = nomeLoja ? `Loja ${nomeLoja} · ` : "";
 
   let resultado: Resultado;
   if (evento.tipo === "entrega_concluida") {
@@ -229,7 +234,7 @@ async function processarEvento(admin: Admin, eventoId: string, enviadoPor: strin
       motoristaId: evento.motorista_id ?? entrega.motorista_id ?? null,
       lojaId,
       titulo: "Entrega concluída",
-      mensagem: `Pedido ${entrega.numero_pedido} entregue para ${entrega.cliente_nome}`,
+      mensagem: `${prefixoLoja}Pedido ${entrega.numero_pedido} entregue para ${entrega.cliente_nome}`,
       destino: `/app/entregas/${entrega.id}`,
       entregaId: entrega.id,
       origem: "automatica",
@@ -246,7 +251,7 @@ async function processarEvento(admin: Admin, eventoId: string, enviadoPor: strin
       publico: "motorista",
       motoristaId: evento.motorista_id,
       titulo: "Nova entrega",
-      mensagem: `Pedido ${entrega.numero_pedido} para ${entrega.cliente_nome}`,
+      mensagem: `${prefixoLoja}Pedido ${entrega.numero_pedido} para ${entrega.cliente_nome}`,
       destino: `/app/entregas/${entrega.id}`,
       entregaId: entrega.id,
       origem: "automatica",

@@ -2,10 +2,11 @@
 
 Push manual do admin e push automático de entrega:
 
-- nova entrega ou troca de motorista: avisa o motorista;
+- nova entrega ou troca de motorista: avisa o motorista
+  ("Nova entrega. Loja {nome} · Pedido X para cliente");
 - entrega concluída pelo motorista: avisa os usuários da loja dona
-  e os administradores ("Entrega concluída. Pedido X entregue para
-  cliente"), uma única vez por entrega.
+  e os administradores ("Entrega concluída. Loja {nome} · Pedido X
+  entregue para cliente"), uma única vez por entrega.
 
 ## Deploy
 

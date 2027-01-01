@@ -6,7 +6,7 @@ interface StatusVisual {
   texto?: string;
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, className = "" }: { status: string; className?: string }) {
   const map: Record<string, StatusVisual> = {
     pendente: {
       label: "Pendente",
@@ -88,7 +88,7 @@ export function StatusBadge({ status }: { status: string }) {
   };
 
   return (
-    <span className={`status-badge ${s.cor} ${s.borda ?? ""}`} aria-label={`Status: ${s.label}`}>
+    <span className={`status-badge ${s.cor} ${s.borda ?? ""} ${className}`} aria-label={`Status: ${s.label}`}>
       <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${s.marcador}`} />
       <span className={`text-foreground ${s.texto ?? ""}`}>{s.label}</span>
     </span>

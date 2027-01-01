@@ -178,6 +178,7 @@ function Dashboard() {
           )}
 
           {role === "motorista" && <FaixaJornadaKmPendente motoristaId={motoristaId} />}
+          {role === "motorista" && !carregando && <RotaMotorista entregas={list} />}
 
           <section
             aria-label="Indicadores da operação"
@@ -277,7 +278,6 @@ function Dashboard() {
             </section>
           )}
 
-          {role === "motorista" && <RotaMotorista entregas={list} />}
           {role === "motorista" && <InstalarApp />}
 
           <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
@@ -287,7 +287,7 @@ function Dashboard() {
 
             <section className="painel flex min-w-0 flex-col overflow-hidden" aria-label="Entregas recentes">
               <div className="flex items-center justify-between border-b px-4 py-3">
-                <h2 className="text-sm font-semibold">Entregas recentes</h2>
+                <h2 className="text-base font-semibold">Entregas recentes</h2>
                 <Link to="/app/entregas" className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
                   Ver todas
                 </Link>
@@ -300,24 +300,24 @@ function Dashboard() {
                   return (
                     <div
                       key={e.id}
-                      className={`px-4 py-3 transition-colors ${noMapa ? "bg-bronze/8 shadow-[inset_3px_0_0_var(--bronze)]" : "hover:bg-muted/40"}`}
+                      className={`px-4 py-4 transition-colors ${noMapa ? "bg-bronze/8 shadow-[inset_3px_0_0_var(--bronze)]" : "hover:bg-muted/40"}`}
                     >
                       <div className="flex items-start gap-3">
                         <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
-                          <div className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground">
+                          <div className={role === "motorista" ? "text-lg font-semibold leading-snug" : "truncate text-sm font-medium"}>{e.cliente_nome}</div>
+                          <div className={role === "motorista" ? "mt-1.5 text-base font-medium leading-snug tabular-nums" : "mt-0.5 truncate text-xs tabular-nums text-muted-foreground"}>
                             {e.ordem_rota ? `Parada ${e.ordem_rota} · ` : ""}
                             Pedido {e.numero_pedido}
-                            {e.lojas?.nome_fantasia ? ` · ${e.lojas.nome_fantasia}` : ""}
-                            {e.motoristas?.nome ? ` · ${e.motoristas.nome}` : ""}
+                            {e.lojas?.nome_fantasia ? ` · Loja ${e.lojas.nome_fantasia}` : ""}
+                            {role !== "motorista" && e.motoristas?.nome ? ` · ${e.motoristas.nome}` : ""}
                           </div>
-                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                          <div className={role === "motorista" ? "mt-1 text-base leading-snug text-muted-foreground" : "mt-0.5 truncate text-xs text-muted-foreground"}>
                             {[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}
                           </div>
                         </Link>
                         <div className="flex shrink-0 flex-col items-end gap-1.5">
-                          <StatusBadge status={e.status} />
-                          <span className="text-xs tabular-nums text-muted-foreground">
+                          <StatusBadge status={e.status} className={role === "motorista" ? "px-3 py-1 text-sm" : ""} />
+                          <span className={role === "motorista" ? "text-sm tabular-nums text-muted-foreground" : "text-xs tabular-nums text-muted-foreground"}>
                             {new Date(e.created_at).toLocaleDateString("pt-BR")}
                           </span>
                           {emRota && (
@@ -325,7 +325,7 @@ function Dashboard() {
                               type="button"
                               aria-pressed={noMapa}
                               onClick={() => verNoMapa(e.id)}
-                              className={`flex min-h-9 items-center justify-center rounded-sm border px-2.5 text-xs font-semibold transition-colors ${
+                              className={`flex min-h-11 items-center justify-center rounded-sm border px-3 text-sm font-semibold transition-colors ${
                                 noMapa
                                   ? "border-bronze/50 bg-bronze/15 text-bronze"
                                   : "border-border bg-card hover:bg-muted/50"
@@ -341,8 +341,8 @@ function Dashboard() {
                 })}
                 {!carregando && list.length === 0 && (
                   <div className="px-4 py-10 text-center">
-                    <p className="text-sm font-medium">Nenhuma entrega registrada.</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="text-base font-semibold">Nenhuma entrega registrada.</p>
+                    <p className="mt-1 text-base text-muted-foreground">
                       {role === "loja"
                         ? "Crie a primeira entrega para ela aparecer aqui."
                         : "Quando uma entrega entrar no seu alcance, ela aparece aqui."}

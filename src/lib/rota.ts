@@ -7,6 +7,13 @@ export interface EntregaRota {
 
 export const STATUS_ANTES_DA_ROTA = ["pendente", "motorista_atribuido", "em_preparacao"] as const;
 
+/** Entregas que aparecem para montar/iniciar a rota e as já em rota. */
+export const STATUS_DA_ROTA = [...STATUS_ANTES_DA_ROTA, "em_rota"] as const;
+
+export function entregasParaRota<T extends EntregaRota>(entregas: readonly T[]): T[] {
+  return entregas.filter((e) => (STATUS_DA_ROTA as readonly string[]).includes(e.status));
+}
+
 export function ordenarPorRota<T extends EntregaRota>(entregas: readonly T[]): T[] {
   return [...entregas].sort((a, b) => {
     const oa = a.ordem_rota ?? Number.MAX_SAFE_INTEGER;
