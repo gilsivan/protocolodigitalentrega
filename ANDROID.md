@@ -36,6 +36,8 @@ Sem esse secret, o workflow para com erro explícito antes de compilar. O arquiv
 4. Abra a execução concluída e, em **Artifacts**, baixe `PDE-Motorista-debug-apk`.
 5. Descompacte o ZIP baixado. Dentro dele estará `app-debug.apk`. O artefato fica disponível por 14 dias.
 
+Quando a execução é da branch `main`, o workflow também atualiza a release `apk-latest` com o asset `PDE-Motorista.apk` e o checksum `PDE-Motorista.apk.sha256`. O link estável para enviar ao motorista é `https://nuvilla.com.br/baixar-apk`, que redireciona para esse asset. A primeira execução da `main` depois desta mudança cria a release; antes disso, o link ainda não tem APK para entregar.
+
 ### 3. Instalar no Android
 
 1. Copie `app-debug.apk` para o celular Android.

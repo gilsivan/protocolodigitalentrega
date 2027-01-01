@@ -14,11 +14,13 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: pde-android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # Não cancelar uma publicação da release no meio: execuções da mesma
+  # branch entram em fila e a última a terminar deixa o asset mais novo.
+  cancel-in-progress: false
 
 jobs:
   assemble-debug:
@@ -111,3 +113,58 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Link estável de download: a release apk-latest guarda sempre o
+      # asset PDE-Motorista.apk mais novo da main. A landing aponta
+      # nuvilla.com.br/baixar-apk para esse asset, então o endereço que
+      # o motorista recebe nunca muda. Só a main publica aqui; disparo
+      # manual em outra branch gera apenas o artefato acima.
+      - name: Publicar APK na release apk-latest
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cp android/app/build/outputs/apk/debug/app-debug.apk PDE-Motorista.apk
+          sha256sum PDE-Motorista.apk > PDE-Motorista.apk.sha256
+
+          cat > release-notes.md <<EOF
+          APK Android mais recente do PDE Motorista, gerado automaticamente da branch main.
+
+          - Commit: ${GITHUB_SHA}
+          - Execução: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          - Download estável: https://nuvilla.com.br/baixar-apk
+          - Integridade: confira o arquivo PDE-Motorista.apk.sha256 desta release.
+          EOF
+
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest PDE-Motorista.apk PDE-Motorista.apk.sha256 --clobber
+            gh release edit apk-latest \
+              --title "PDE Motorista Android (mais recente)" \
+              --notes-file release-notes.md \
+              --draft=false \
+              --prerelease \
+              --latest=false
+          else
+            gh release create apk-latest PDE-Motorista.apk PDE-Motorista.apk.sha256 \
+              --target "${GITHUB_SHA}" \
+              --title "PDE Motorista Android (mais recente)" \
+              --notes-file release-notes.md \
+              --prerelease \
+              --latest=false
+          fi
+
+          # Move a tag para o commit que gerou este APK, sem apagar a
+          # release: o link de download continua no ar durante a troca.
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/apk-latest" \
+            -f sha="${GITHUB_SHA}" -F force=true >/dev/null
+
+          {
+            echo "### APK Android publicado"
+            echo ""
+            echo "- Download estável: https://nuvilla.com.br/baixar-apk"
+            echo "- Asset direto: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/apk-latest/PDE-Motorista.apk"
+            echo "- SHA-256: \`$(cut -d' ' -f1 PDE-Motorista.apk.sha256)\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
