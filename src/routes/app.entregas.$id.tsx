@@ -21,6 +21,8 @@ import { useWakeLock } from "@/lib/pwa";
 import { ProvaEntregaCard } from "@/components/prova-entrega";
 import { ConfirmarAcao } from "@/components/confirmar-acao";
 import { EstadoErro } from "@/components/estado-erro";
+import { LinhaTempoEntrega } from "@/components/linha-tempo-entrega";
+import { idadeEntrega } from "@/lib/entregas-operacionais";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -255,12 +257,25 @@ function EntregaDetalhe() {
                 <Info label="Recebedor" value={entrega.recebedor_nome} />
                 <Info label="Documento" value={entrega.recebedor_documento} />
                 <Info label="Data / hora" value={new Date(entrega.entregue_at).toLocaleString("pt-BR")} />
-                <Info label="GPS" value={entrega.lat_entrega ? `${entrega.lat_entrega}, ${entrega.lng_entrega}` : null} />
+                <Info
+                  label="GPS da entrega"
+                  value={entrega.lat_entrega
+                    ? `Posição registrada perto de ${[entrega.endereco, entrega.cidade].filter(Boolean).join(", ") || "destino informado"}`
+                    : null}
+                />
                 <Info label="Observações" value={entrega.entrega_observacoes} className="md:col-span-2" />
                 {entrega.contestado_at && <Info label="Contestação" value={entrega.contestacao_motivo} className="md:col-span-2" />}
               </dl>
             </div>
           )}
+
+          <div className="painel p-5">
+            <h2 className="mb-4 font-semibold">Linha do tempo operacional</h2>
+            <LinhaTempoEntrega
+              entrega={entrega}
+              motoristaNome={(entrega as never as { motoristas?: { nome: string } }).motoristas?.nome}
+            />
+          </div>
 
           <EvidenciasEGps entrega={entrega} />
           <ProvaEntregaCard entrega={entrega} />
@@ -789,12 +804,31 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
   const assinatura = evidencias?.find((v) => v.tipo === "assinatura")?.url ?? e.assinatura_url;
   const foto = evidencias?.find((v) => v.tipo === "foto")?.url ?? e.foto_recebedor_url ?? e.foto_fachada_url;
 
+  const destino = [e.endereco, e.cidade, e.estado].filter(Boolean).join(", ");
   const pontos = [
-    { rotulo: "Início da rota", lat: e.lat_inicial, lng: e.lng_inicial, quando: e.data_inicio_rota ?? e.rota_inicio_at },
+    {
+      rotulo: "Início da rota",
+      descricao: "Ponto registrado quando o motorista saiu",
+      lat: e.lat_inicial,
+      lng: e.lng_inicial,
+      quando: e.data_inicio_rota ?? e.rota_inicio_at,
+    },
     ...(e.status === "em_rota"
-      ? [{ rotulo: "Posição atual do motorista", lat: e.gps_lat_atual, lng: e.gps_lng_atual, quando: e.gps_atualizado_em }]
+      ? [{
+        rotulo: "Posição atual do motorista",
+        descricao: destino ? `A caminho de ${destino}` : "A caminho do destino informado",
+        lat: e.gps_lat_atual,
+        lng: e.gps_lng_atual,
+        quando: e.gps_atualizado_em,
+      }]
       : []),
-    { rotulo: "Entrega", lat: e.lat_entrega ?? e.lat_final, lng: e.lng_entrega ?? e.lng_final, quando: e.entregue_at },
+    {
+      rotulo: "Entrega",
+      descricao: destino ? `Perto de ${destino}` : "Perto do destino informado",
+      lat: e.lat_entrega ?? e.lat_final,
+      lng: e.lng_entrega ?? e.lng_final,
+      quando: e.entregue_at,
+    },
   ].filter((pt) => pt.lat != null && pt.lng != null);
   const foco = pontos[pontos.length - 1];
 
@@ -848,16 +882,20 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
           <>
             <ul className="space-y-2 text-sm">
               {pontos.map((pt) => (
-                <li key={pt.rotulo} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                  <span className="font-medium">{pt.rotulo}</span>
-                  <span className="tabular-nums text-muted-foreground">{Number(pt.lat).toFixed(5)}, {Number(pt.lng).toFixed(5)}</span>
-                  {pt.quando && <span className="tabular-nums text-xs text-muted-foreground">{new Date(pt.quando).toLocaleString("pt-BR")}</span>}
+                <li key={pt.rotulo} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="min-w-48 flex-1">
+                    <span className="block font-medium">{pt.rotulo}</span>
+                    <span className="block text-xs leading-relaxed text-muted-foreground">
+                      {pt.descricao}
+                      {pt.quando ? ` · ${idadeEntrega(pt.quando)} · ${new Date(pt.quando).toLocaleString("pt-BR")}` : ""}
+                    </span>
+                  </span>
                   <a
                     href={`https://www.google.com/maps?q=${pt.lat},${pt.lng}`}
                     target="_blank" rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium underline decoration-bronze underline-offset-4 hover:decoration-2"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-[9px] border border-input bg-card px-3 text-xs font-semibold hover:bg-muted/60"
                   >
-                    ver no mapa <ExternalLink className="h-3 w-3" />
+                    Abrir no mapa <ExternalLink className="h-3 w-3" />
                   </a>
                 </li>
               ))}
@@ -878,8 +916,8 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
                   className="mt-3"
                   rodape={
                     <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-                      <span className="tabular-nums">{Number(foco.lat).toFixed(5)}, {Number(foco.lng).toFixed(5)}</span>
-                      {foco.quando && <> · {new Date(foco.quando).toLocaleString("pt-BR")}</>}
+                      {foco.descricao}
+                      {foco.quando && <> · {idadeEntrega(foco.quando)} · {new Date(foco.quando).toLocaleString("pt-BR")}</>}
                     </p>
                   }
                 />
@@ -1094,9 +1132,17 @@ function PosicaoAoVivo({ entrega }: { entrega: EntregaRow }) {
         {entrega.gps_lat_atual != null && entrega.gps_lng_atual != null ? (
           <span>
             Motorista a caminho · posição <span className="tabular-nums">{ha ?? "-"}</span>
-            <span className="block text-xs tabular-nums text-muted-foreground">
-              {Number(entrega.gps_lat_atual).toFixed(5)}, {Number(entrega.gps_lng_atual).toFixed(5)}
+            <span className="block text-xs text-muted-foreground">
+              Destino: {[entrega.endereco, entrega.cidade].filter(Boolean).join(", ") || "endereço informado"}
             </span>
+            <a
+              href={`https://www.google.com/maps?q=${entrega.gps_lat_atual},${entrega.gps_lng_atual}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-[9px] border border-input bg-card px-3 text-xs font-semibold hover:bg-muted/60"
+            >
+              Abrir posição no mapa <ExternalLink className="h-3 w-3" />
+            </a>
           </span>
         ) : (
           <span className="text-muted-foreground">Aguardando posição do motorista…</span>
