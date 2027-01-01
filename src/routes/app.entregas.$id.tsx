@@ -381,13 +381,14 @@ function DriverView({
   const [etapa, setEtapa] = useState<"rota" | "cheguei" | "assinatura" | "concluir">("rota");
   const [assinaturaSalva, setAssinaturaSalva] = useState(false);
   const [fotoSalva, setFotoSalva] = useState(false);
+  const [provaPendente, setProvaPendente] = useState(false);
   const step = done ? 5 : canFinish ? (etapa === "rota" ? 2 : etapa === "cheguei" ? 3 : etapa === "assinatura" ? 4 : 5) : 1;
 
   return (
     <>
-    <div className="mx-auto max-w-2xl space-y-5 pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-24 print:hidden">
+    <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-24 print:hidden">
       {/* Header */}
-      <div className="flex items-center gap-3">
+      <div className="order-1 flex items-center gap-3">
         <button onClick={onBack} className="p-2 -ml-2 rounded-[9px] hover:bg-muted">
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -395,12 +396,11 @@ function DriverView({
           <div className="text-[11px] text-muted-foreground font-mono truncate">{entrega.protocolo}</div>
           <h1 className="truncate font-serif text-[22px] font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
         </div>
-        <BotaoImprimir className="h-9 px-3" />
         <StatusBadge status={entrega.status} />
       </div>
 
       {rotaInfo && rotaInfo.total > 1 && (
-        <div className="border bg-card px-4 py-3 text-sm" role="status">
+        <div className="order-2 border bg-card px-4 py-3 text-sm" role="status">
           <strong>Parada {rotaInfo.parada} de {rotaInfo.total}</strong>
           {rotaInfo.antes > 0
             ? <span className="text-muted-foreground">. Antes desta, {rotaInfo.antes} {rotaInfo.antes === 1 ? "entrega" : "entregas"} na sua rota.</span>
@@ -411,7 +411,7 @@ function DriverView({
 
       {/* Passos da entrega: onde estou, o que faço agora e o que vem depois */}
       {!done && entrega.status !== "cancelada" && (
-        <div className="painel p-4" aria-label={`Passo ${step} de 5`}>
+        <div className="painel order-5 p-4" aria-label={`Passo ${step} de 5`}>
           <ol className="flex items-start">
             {[
               { n: 1, label: "Iniciar" },
@@ -451,13 +451,6 @@ function DriverView({
               {step === 4 && "Pegue a assinatura de quem recebeu"}
               {step === 5 && "Confira e conclua a entrega"}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {step === 1 && "Quando sair, toque em Iniciar rota no botão abaixo. O cliente passa a ver a sua posição no mapa."}
-              {step === 2 && "Siga até o endereço abaixo. Quando chegar, toque em Cheguei."}
-              {step === 3 && "Entregue o pacote para a pessoa. Depois toque em Pegar assinatura."}
-              {step === 4 && "Preencha o nome de quem recebeu e peça a assinatura no quadro. Foto e ocorrência são opcionais, só se precisar."}
-              {step === 5 && "Se estiver tudo certo, toque em Concluir entrega. A loja recebe o comprovante na hora."}
-            </p>
             {step === 3 && (
               <button type="button" onClick={() => setEtapa("rota")} className="mt-2 text-sm font-medium text-primary underline decoration-bronze underline-offset-4">
                 Ainda não cheguei, voltar para Em rota
@@ -472,7 +465,7 @@ function DriverView({
         </div>
       )}
       {entrega.status === "cancelada" && (
-        <div className="painel p-4 text-sm">
+        <div className="painel order-2 p-4 text-sm">
           <p className="font-semibold">Entrega cancelada</p>
           <p className="mt-1 text-muted-foreground">Não precisa ir até o endereço. Se tiver dúvida, fale com a loja.</p>
         </div>
@@ -480,6 +473,7 @@ function DriverView({
 
       {/* Live map when em_rota */}
       {canFinish && enderecoCompleto && (
+        <div className="order-[14]">
         <MapaEntrega
           titulo="Mapa da rota"
           origem={gps.lat != null && gps.lng != null ? `${gps.lat.toFixed(4)},${gps.lng.toFixed(4)}` : null}
@@ -495,11 +489,12 @@ function DriverView({
             ) : undefined
           }
         />
+        </div>
       )}
 
 
       {canFinish && (
-        <div className="flex flex-wrap items-center gap-2 border bg-card px-4 py-3 text-sm" role="status">
+        <div className="order-[15] flex flex-wrap items-center gap-2 border bg-card px-4 py-3 text-sm" role="status">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${gps.status === "ao-vivo" ? "bg-success" : gps.status === "negado" || gps.status === "indisponivel" ? "bg-destructive" : "bg-warning"}`} />
           {gps.status === "ao-vivo" ? (
             <span>GPS ao vivo · posição enviada ao cliente <span className="tabular-nums text-muted-foreground">{formatHa(gps.atualizadoEm, agora)}</span></span>
@@ -538,7 +533,7 @@ function DriverView({
       )}
 
       {/* Address card - primary focus */}
-      <div className="painel overflow-hidden">
+      <div className="painel order-3 overflow-hidden">
         <div className="p-5">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze">
@@ -565,8 +560,23 @@ function DriverView({
         </div>
       </div>
 
+      {canFinish && (
+        <div className="order-4 flex min-h-11 items-center gap-2 border bg-card px-4 py-2 text-sm" role="status">
+          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${gps.status === "ao-vivo" ? "bg-success" : gps.status === "negado" || gps.status === "indisponivel" ? "bg-destructive" : "bg-warning"}`} />
+          <span className="min-w-0 truncate">
+            {gps.status === "ao-vivo"
+              ? <>GPS ao vivo · posição enviada {formatHa(gps.atualizadoEm, agora)}</>
+              : gps.status === "negado"
+                ? "Localização negada · a entrega pode continuar"
+                : gps.status === "indisponivel"
+                  ? "GPS indisponível neste aparelho · a entrega pode continuar"
+                  : "Procurando posição do GPS..."}
+          </span>
+        </div>
+      )}
+
       {/* Customer card */}
-      <div className="painel overflow-hidden">
+      <div className="painel order-6 overflow-hidden">
         <div className="p-5">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze">
@@ -584,7 +594,7 @@ function DriverView({
       </div>
 
       {/* Products */}
-      <div className="painel p-5">
+      <div className="painel order-7 p-5">
         <div className="flex items-center gap-2 mb-3">
           <IconProtocolo className="w-4 h-4 text-muted-foreground" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Produtos</h2>
@@ -603,7 +613,7 @@ function DriverView({
 
       {/* Data prevista */}
       {entrega.data_prevista && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground px-1">
+        <div className="order-8 flex items-center gap-2 px-1 text-sm text-muted-foreground">
           <IconTempo className="w-4 h-4" />
           Previsão: {new Date(entrega.data_prevista).toLocaleDateString("pt-BR")}
         </div>
@@ -611,7 +621,7 @@ function DriverView({
 
       {/* Finish form */}
       {canFinish && etapa === "assinatura" && (
-        <div className="painel p-5 space-y-3">
+        <div className="painel order-9 space-y-3 p-5">
           <h2 className="font-semibold flex items-center gap-2">
             <IconConfirmado className="w-5 h-5 text-success" /> Quem recebeu a entrega?
           </h2>
@@ -649,16 +659,19 @@ function DriverView({
       )}
 
       {canFinish && etapa === "assinatura" && (
+        <div className="order-10">
         <ConfirmacaoEntrega
           entregaId={entrega.id}
           onAssinaturaSalva={() => setAssinaturaSalva(true)}
           onFotoSalva={() => setFotoSalva(true)}
+          onProvaPendenteChange={setProvaPendente}
         />
+        </div>
       )}
 
       {/* Confirmation summary */}
       {done && entrega.entregue_at && (
-        <div className="rounded-md border border-success/40 bg-success/5 p-5">
+        <div className="order-11 rounded-md border border-success/40 bg-success/5 p-5">
           <div className="flex items-center gap-2 text-success font-semibold mb-3">
             <IconConfirmado className="w-5 h-5" /> Entrega concluída
           </div>
@@ -672,11 +685,11 @@ function DriverView({
         </div>
       )}
 
-      {done && <ProvaEntregaCard entrega={entrega} />}
+      {done && <div className="order-12"><ProvaEntregaCard entrega={entrega} /></div>}
 
       {/* Etapa concluir: resumo */}
       {canFinish && etapa === "concluir" && (
-        <div className="painel p-5 space-y-3">
+        <div className="painel order-[13] space-y-3 p-5">
           <h2 className="font-semibold flex items-center gap-2">
             <IconConfirmado className="w-5 h-5 text-success" /> Pronto para concluir
           </h2>
@@ -708,17 +721,6 @@ function DriverView({
       {(canStart || canFinish) && (
         <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/92 px-3 py-3 shadow-[0_-10px_28px_-16px_oklch(0.32_0.03_70/40%)] backdrop-blur-sm lg:sticky lg:bottom-4 lg:rounded-2xl lg:border lg:bg-card lg:shadow-md">
           <div className="max-w-2xl mx-auto">
-            <p className="mb-2 text-center text-xs text-muted-foreground" role="status">
-              {canStart && "Passo 1 de 5. Ao iniciar, o cliente acompanha você no mapa."}
-              {canFinish && etapa === "rota" && "Passo 2 de 5, em rota. Chegou no endereço? Toque em Cheguei."}
-              {canFinish && etapa === "cheguei" && "Passo 3 de 5. Entregou o pacote? Toque em Pegar assinatura."}
-              {canFinish && etapa === "assinatura" && (receiver.nome
-                ? assinaturaSalva
-                  ? "Passo 4 de 5. Assinatura salva. Pode continuar."
-                  : "Passo 4 de 5. Sem assinatura também dá para continuar, só com o nome."
-                : "Falta o nome de quem recebeu para continuar.")}
-              {canFinish && etapa === "concluir" && "Passo 5 de 5. Depois de concluir, a entrega sai da sua lista."}
-            </p>
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
                 className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
@@ -739,9 +741,9 @@ function DriverView({
               </button>
             )}
             {canFinish && etapa === "assinatura" && (
-              <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome}
+              <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome || provaPendente}
                 className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
-                <IconDocumento className="w-5 h-5" /> {receiver.nome ? "Continuar para concluir" : "Falta o nome do recebedor"}
+                <IconDocumento className="w-5 h-5" /> {!receiver.nome ? "Falta o nome do recebedor" : provaPendente ? "Salve a assinatura ou foto para continuar" : "Continuar para concluir"}
               </button>
             )}
             {canFinish && etapa === "concluir" && (
@@ -755,7 +757,6 @@ function DriverView({
         </div>
       )}
     </div>
-    <ComprovanteImpressao entrega={entrega} />
     </>
   );
 }
