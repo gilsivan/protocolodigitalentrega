@@ -67,8 +67,8 @@ export const NAV_GRUPOS: Record<AppRole, NavGrupo[]> = {
       label: "Acompanhamento",
       items: [
         { to: "/app/mapa", label: "Rota Ativa" },
-        { to: "/app/jornada-km", label: "Jornada de KM" },
         { to: "/app/historico", label: "Histórico" },
+        { to: "/app/jornada-km", label: "Jornada de KM" },
       ],
     },
   ],
@@ -100,8 +100,8 @@ const NAV_MOBILE_PRINCIPAL: Record<AppRole, NavItemDef[]> = {
   motorista: [
     { to: "/app", label: "Entregas" },
     { to: "/app/mapa", label: "Rota" },
-    { to: "/app/jornada-km", label: "Jornada KM" },
     { to: "/app/historico", label: "Histórico" },
+    { to: "/app/jornada-km", label: "Jornada KM" },
   ],
 };
 

@@ -35,12 +35,12 @@ describe("menu lateral por categoria", () => {
     ]);
   });
 
-  test("motorista mantem Pendentes, Rota Ativa, Jornada de KM e Historico", () => {
+  test("motorista mantem Pendentes, Rota Ativa, Historico e Jornada de KM", () => {
     expect(itensDoPapel("motorista").map((i) => i.label)).toEqual([
       "Pendentes",
       "Rota Ativa",
-      "Jornada de KM",
       "Histórico",
+      "Jornada de KM",
     ]);
   });
 
@@ -54,7 +54,7 @@ describe("menu lateral por categoria", () => {
   });
 
   test("barra inferior do celular tem os destinos principais por papel", () => {
-    expect(itensMobilePrincipais("motorista").map((i) => i.label)).toEqual(["Entregas", "Rota", "Jornada KM", "Histórico"]);
+    expect(itensMobilePrincipais("motorista").map((i) => i.label)).toEqual(["Entregas", "Rota", "Histórico", "Jornada KM"]);
     expect(itensMobilePrincipais("loja").map((i) => i.to)).toEqual(["/app", "/app/entregas", "/app/relatorios"]);
     expect(itensMobilePrincipais("admin").map((i) => i.to)).toEqual(["/app", "/app/entregas", "/app/notificacoes"]);
   });
