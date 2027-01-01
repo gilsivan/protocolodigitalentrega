@@ -386,7 +386,7 @@ function DriverView({
 
   return (
     <>
-    <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-24 print:hidden">
+    <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-28 print:hidden">
       {/* Header */}
       <div className="order-1 flex items-center gap-3">
         <button onClick={onBack} className="p-2 -ml-2 rounded-sm hover:bg-muted">
@@ -722,36 +722,36 @@ function DriverView({
         </div>
       )}      {/* Sticky action bar */}
       {(canStart || canFinish) && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/92 px-3 py-3 shadow-[0_-10px_28px_-16px_oklch(0.32_0.03_70/40%)] backdrop-blur-sm lg:sticky lg:bottom-4 lg:rounded-2xl lg:border lg:bg-card lg:shadow-md">
-          <div className="max-w-2xl mx-auto">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 order-[16] transform-gpu border-t border-border/70 bg-background/95 px-3 py-3 backdrop-blur-sm md:left-20 md:bottom-4 md:border-t-0 md:bg-transparent md:backdrop-blur-none xl:left-60">
+          <div className="mx-auto w-full min-w-0 max-w-2xl">
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
-                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
                 {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconRota className="w-5 h-5" />}
                 {pending ? "Capturando GPS..." : "Iniciar rota"}
               </button>
             )}
             {canFinish && etapa === "rota" && (
               <button onClick={() => setEtapa("cheguei")} disabled={pending}
-                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
                 <IconLocal className="w-5 h-5" /> Cheguei
               </button>
             )}
             {canFinish && etapa === "cheguei" && (
               <button onClick={() => setEtapa("assinatura")} disabled={pending}
-                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
                 <IconDocumento className="w-5 h-5" /> Pegar assinatura
               </button>
             )}
             {canFinish && etapa === "assinatura" && (
               <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome || provaPendente}
-                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
+                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-50">
                 <IconDocumento className="w-5 h-5" /> {!receiver.nome ? "Falta o nome do recebedor" : provaPendente ? "Salve a assinatura ou foto para continuar" : "Continuar para concluir"}
               </button>
             )}
             {canFinish && etapa === "concluir" && (
               <button onClick={onConcluir} disabled={pending || !receiver.nome}
-                className="w-full h-14 rounded-md bg-success text-success-foreground text-base font-semibold hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-50">
+                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-success text-success-foreground text-base font-semibold hover:opacity-90 disabled:opacity-50">
                 {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
                 {pending ? "Capturando GPS..." : "Concluir entrega"}
               </button>
