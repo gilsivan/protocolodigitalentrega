@@ -24,6 +24,7 @@ import {
   type PeriodoEntregas,
 } from "@/lib/entregas-operacionais";
 import { gerarCsv } from "@/lib/relatorios";
+import { dispararPushEntrega } from "@/lib/push-automatico";
 import { ConfirmarAcao } from "@/components/confirmar-acao";
 import { EntregaDrawer } from "@/components/entrega-drawer";
 import { AvisoDadosDesatualizados, EstadoErro } from "@/components/estado-erro";
@@ -245,10 +246,15 @@ function EntregasPage() {
         .in("status", [...STATUS_ATRIBUIVEIS_LOTE_LISTA])
         .select("id");
       if (error) throw error;
-      return data?.length ?? 0;
+      // Push automático de cada entrega atribuída (evento já gravado
+      // no banco pelo trigger; falha aqui vira retry de pendentes).
+      const resultados = await Promise.all((data ?? []).map((e) => dispararPushEntrega(e.id)));
+      const semApp = resultados.filter((r) => r?.status === "sem_tokens").length;
+      return { quantidade: data?.length ?? 0, semApp };
     },
-    onSuccess: (quantidade) => {
+    onSuccess: ({ quantidade, semApp }) => {
       toast.success(`${quantidade} entrega(s) atribuída(s).`);
+      if (semApp) toast.warning("Motorista ainda sem o app cadastrado. Ele verá as entregas ao abrir o app.");
       setSelecionadas(new Map());
       setMotoristaLote("");
       qc.invalidateQueries({ queryKey: ["entregas-list-servidor"] });

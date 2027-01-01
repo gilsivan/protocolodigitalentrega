@@ -8,6 +8,7 @@ import { IconEnviar } from "@/components/icones";
 import { toast } from "sonner";
 import { CampoChaveNfe } from "@/components/nota-fiscal";
 import { validarChaveNfe } from "@/lib/nfe";
+import { dispararPushEntrega } from "@/lib/push-automatico";
 import { EstadoErro } from "@/components/estado-erro";
 import {
   apenasDigitos,
@@ -130,10 +131,18 @@ function NovaEntrega() {
       };
       const { data, error } = await supabase.from("entregas").insert(payload).select("id, protocolo, numero_pedido").single();
       if (error) throw error;
-      return data;
+      // Push automático para o motorista atribuído. O evento já nasceu
+      // no banco; se o disparo falhar, ele fica pendente para retry.
+      const push = form.motorista_id ? await dispararPushEntrega(data.id) : null;
+      return { ...data, push };
     },
     onSuccess: (d) => {
       toast.success(`Entrega criada. Pedido ${d.numero_pedido}, ${d.protocolo}`);
+      if (d.push?.status === "sem_tokens") {
+        toast.warning("Motorista ainda sem o app cadastrado. Ele verá a entrega ao abrir o app.");
+      } else if (d.push && d.push.status !== "enviado" && d.push.status !== "parcial") {
+        toast.warning("Entrega criada. O aviso ao motorista ficou pendente e será reenviado.");
+      }
       router.navigate({ to: "/app/entregas/$id", params: { id: d.id } });
     },
     onError: (e: Error) => toast.error(e.message),

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LinksLegais } from "@/components/pagina-legal";
 import { gruposDoPapel, itensDoPapel } from "@/lib/nav-grupos";
+import { processarPushPendentes } from "@/lib/push-automatico";
 
 const ICONE_POR_ROTA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   "/app": IconOperacao,
@@ -74,6 +75,12 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
 
   const portalLabel = { admin: "Portal do Administrador", loja: "Portal da Loja", motorista: "Portal do Motorista" }[role];
   const portalTitle = portalName ? `${portalLabel} · ${portalName}` : portalLabel;
+
+  // Retry do push automático que ficou pendente (rede, navegador
+  // fechado). Só admin/loja disparam; motorista não.
+  useEffect(() => {
+    if (role === "admin" || role === "loja") void processarPushPendentes();
+  }, [role]);
 
   useEffect(() => {
     if (!open) return;

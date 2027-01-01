@@ -64,6 +64,13 @@ export async function iniciarPushMotorista(userId: string, motoristaId: string |
       } as never, { onConflict: "token" });
     });
     await PushNotifications.addListener("registrationError", () => { /* sem Firebase configurado, app continua */ });
+    // Toque no push abre direto a entrega (destino validado: só rota interna).
+    await PushNotifications.addListener("pushNotificationActionPerformed", (acao) => {
+      const destino = acao.notification.data?.destino;
+      if (typeof destino === "string" && destino.startsWith("/app")) {
+        window.location.assign(destino);
+      }
+    });
     await PushNotifications.register();
   } catch { /* notificação nunca bloqueia o motorista */ }
 }

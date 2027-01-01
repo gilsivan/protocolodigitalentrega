@@ -1,1 +1,5 @@
 project_id = "wzdmrlpsgumsczyhzhbs"
+
+[functions.enviar-notificacao]
+# pg_net chama sem JWT de usuário; a função valida admin/loja/segredo interno.
+verify_jwt = false

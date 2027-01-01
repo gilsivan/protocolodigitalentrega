@@ -352,9 +352,15 @@ export type Database = {
         Relationships: []
       }
       notificacoes_enviadas: {
-        Row: { id: string; enviado_por: string | null; publico: string; motorista_id: string | null; titulo: string; mensagem: string; tokens_alvo: number; enviados: number; falhas: number; status: string; erro: string | null; criado_em: string }
-        Insert: { id?: string; enviado_por?: string | null; publico: string; motorista_id?: string | null; titulo: string; mensagem: string; tokens_alvo?: number; enviados?: number; falhas?: number; status?: string; erro?: string | null; criado_em?: string }
-        Update: { id?: string; enviado_por?: string | null; publico?: string; motorista_id?: string | null; titulo?: string; mensagem?: string; tokens_alvo?: number; enviados?: number; falhas?: number; status?: string; erro?: string | null; criado_em?: string }
+        Row: { id: string; enviado_por: string | null; publico: string; motorista_id: string | null; titulo: string; mensagem: string; tokens_alvo: number; enviados: number; falhas: number; status: string; erro: string | null; criado_em: string; entrega_id: string | null; origem: string }
+        Insert: { id?: string; enviado_por?: string | null; publico: string; motorista_id?: string | null; titulo: string; mensagem: string; tokens_alvo?: number; enviados?: number; falhas?: number; status?: string; erro?: string | null; criado_em?: string; entrega_id?: string | null; origem?: string }
+        Update: { id?: string; enviado_por?: string | null; publico?: string; motorista_id?: string | null; titulo?: string; mensagem?: string; tokens_alvo?: number; enviados?: number; falhas?: number; status?: string; erro?: string | null; criado_em?: string; entrega_id?: string | null; origem?: string }
+        Relationships: []
+      }
+      notificacoes_entrega_eventos: {
+        Row: { id: string; entrega_id: string; motorista_id: string; tipo: string; status: string; tentativas: number; erro: string | null; notificacao_id: string | null; criado_em: string; processando_desde: string | null; processado_em: string | null }
+        Insert: { id?: string; entrega_id: string; motorista_id: string; tipo: string; status?: string; tentativas?: number; erro?: string | null; notificacao_id?: string | null; criado_em?: string; processando_desde?: string | null; processado_em?: string | null }
+        Update: { id?: string; entrega_id?: string; motorista_id?: string; tipo?: string; status?: string; tentativas?: number; erro?: string | null; notificacao_id?: string | null; criado_em?: string; processando_desde?: string | null; processado_em?: string | null }
         Relationships: []
       }
       km_jornadas: {
