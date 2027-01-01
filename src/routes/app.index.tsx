@@ -277,8 +277,8 @@ function Dashboard() {
           {role === "motorista" && <RotaMotorista entregas={list} />}
           {role === "motorista" && <InstalarApp />}
 
-          <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div ref={mapaRef} className="min-w-0 scroll-mt-20 [&>section]:h-full">
+          <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+            <div ref={mapaRef} className="min-w-0 scroll-mt-20">
               <MapaOperacao entregas={list} selecionadaId={rotaMapaId} />
             </div>
 
@@ -289,7 +289,7 @@ function Dashboard() {
                   Ver todas
                 </Link>
               </div>
-              <div className="max-h-[30rem] divide-y overflow-y-auto lg:max-h-none lg:flex-1">
+              <div className="max-h-[26rem] divide-y overflow-y-auto">
                 {carregando && <CardSkeletonGrid count={4} />}
                 {!carregando && recentes.map((e) => {
                   const emRota = e.status === "em_rota";

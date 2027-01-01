@@ -63,6 +63,7 @@ export function MapaOperacao({
 
   return (
     <MapaEntrega
+      tamanho="compacto"
       identidade={selecionada?.id ?? focoSemRota?.id ?? null}
       titulo="Mapa da operação"
       consulta={consulta}
@@ -72,7 +73,7 @@ export function MapaOperacao({
       destino={destino}
       cabecalho={
         <>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2.5">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <IconLocal className="h-4 w-4 text-bronze" /> Mapa da operação
             </h2>
@@ -89,7 +90,7 @@ export function MapaOperacao({
           </div>
           {selecionada && (
             <p
-              className="truncate border-b bg-muted/40 px-4 py-2 text-xs tabular-nums text-muted-foreground"
+              className="truncate border-b bg-muted/40 px-4 py-1.5 text-xs tabular-nums text-muted-foreground"
               aria-live="polite"
               title={destino ? `Destino: ${destino}` : undefined}
             >

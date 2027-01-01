@@ -39,6 +39,7 @@ export function MapaEntrega({
   vazioTitulo = "Nenhuma rota ativa",
   vazioTexto = "Quando um motorista iniciar uma rota, a posição aparece aqui.",
   className = "",
+  tamanho = "padrao",
 }: {
   titulo: string;
   /** Pino único: endereço completo ou "lat,lng". Ignorado se origem/destino vierem. */
@@ -58,6 +59,8 @@ export function MapaEntrega({
   vazioTitulo?: string;
   vazioTexto?: string;
   className?: string;
+  /** Compacto: painel da Operação, sem dominar a tela. */
+  tamanho?: "padrao" | "compacto";
 }) {
   const temPonto = Boolean(origem || destino || consulta);
 
@@ -103,7 +106,7 @@ export function MapaEntrega({
     <section className={`painel flex min-w-0 max-w-full flex-col overflow-hidden ${className}`} aria-label={titulo}>
       {cabecalho}
       {!temPonto || !src ? (
-        <div className="flex min-h-52 flex-1 flex-col items-center justify-center gap-1.5 bg-[radial-gradient(oklch(0.42_0.03_72/7%)_1px,transparent_1.1px)] bg-[size:18px_18px] p-4 text-center text-muted-foreground sm:min-h-72 lg:min-h-[26rem] lg:gap-2 lg:p-6">
+        <div className={`flex flex-1 flex-col items-center justify-center gap-1.5 bg-[radial-gradient(oklch(0.42_0.03_72/7%)_1px,transparent_1.1px)] bg-[size:18px_18px] p-4 text-center text-muted-foreground ${tamanho === "compacto" ? "min-h-44 sm:min-h-52 lg:min-h-64" : "min-h-52 sm:min-h-72 lg:min-h-[26rem] lg:gap-2 lg:p-6"}`}>
           <IconRota className="h-7 w-7 text-bronze/70" />
           <p className="text-sm font-medium text-foreground">{vazioTitulo}</p>
           <p className="text-xs">{vazioTexto}</p>
@@ -113,7 +116,7 @@ export function MapaEntrega({
           key={chaveIframe}
           title={titulo}
           src={src}
-          className="h-60 w-full min-w-0 max-w-full shrink-0 border-0 sm:h-80 lg:h-[26rem]"
+          className={`w-full min-w-0 max-w-full shrink-0 border-0 ${tamanho === "compacto" ? "h-44 sm:h-52 lg:h-64 xl:h-72" : "h-60 sm:h-80 lg:h-[26rem]"}`}
           loading="eager"
           referrerPolicy="no-referrer-when-downgrade"
         />
