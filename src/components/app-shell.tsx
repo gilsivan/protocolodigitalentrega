@@ -200,10 +200,10 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
         <header className="print:hidden sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-background/85 px-3 sm:h-14 sm:gap-3 sm:px-4 backdrop-blur-sm md:px-6 xl:px-8">
           <span className="flex shrink-0 items-center gap-2 md:hidden">
             <LogoNuvilla className="h-8 w-8" />
-            <span className="text-sm font-bold tracking-[0.18em]">PDE</span>
+            <span className="text-sm font-bold tracking-[0.18em]">{role === "motorista" ? "PDE Motorista" : "PDE"}</span>
           </span>
           <div className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium xl:hidden">{portalTitle}</span>
+            {role !== "motorista" && <span className="block truncate text-sm font-medium xl:hidden">{portalTitle}</span>}
             <span className="hidden truncate text-sm font-medium xl:block">{items.find((it) => it.to === activeTo)?.label ?? "Operação"}</span>
           </div>
           {role === "loja" && pathname !== "/app/entregas/nova" && (
@@ -223,15 +223,19 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
         </header>
         <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-3 py-3 sm:px-4 sm:py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", "pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>
           {children}
-          {role === "motorista" && (
-            <footer className="mt-8 border-t pt-4 text-xs text-muted-foreground md:hidden">
-              <div className="truncate" title={userEmail}>{userEmail}</div>
+          {/* Conta e links legais só no fim do Histórico: nas outras
+              telas do motorista o rodapé roubava altura do trabalho. */}
+          {role === "motorista" && pathname === "/app/historico" && (
+            <footer className="mt-6 border-t pt-3 text-xs text-muted-foreground md:hidden">
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <span className="min-w-0 truncate" title={userEmail}>{userEmail}</span>
+                <span className="shrink-0 whitespace-nowrap"><LinksLegais /></span>
+              </div>
               {permissaoPush === "default" && (
-                <button onClick={ativarAvisos} className="mt-2 flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm text-foreground/85 hover:bg-muted">
+                <button onClick={ativarAvisos} className="mt-1 flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm text-foreground/85 hover:bg-muted">
                   <IconNotificacao className="h-4 w-4" /> Ativar avisos de entrega
                 </button>
               )}
-              <div className="mt-2"><LinksLegais /></div>
             </footer>
           )}
         </main>

@@ -9,6 +9,7 @@ import { MapaOperacao } from "@/components/mapa-operacao";
 import { AvisoDadosDesatualizados, EstadoErro } from "@/components/estado-erro";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
 import { RotaMotorista } from "@/components/rota-motorista";
 import { FaixaJornadaKmPendente } from "@/components/jornada-km-motorista";
@@ -177,10 +178,12 @@ function Dashboard() {
   return (
     <div className="space-y-3 sm:space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-3 sm:pb-1">
-        <div>
+        <div className="min-w-0">
           <p className="micro-label hidden sm:block">{hoje}</p>
           <h1 className="font-serif text-[22px] font-medium leading-tight sm:mt-1 sm:text-3xl">{title}</h1>
-          <p className="mt-0.5 truncate text-[13px] text-muted-foreground sm:mt-1 sm:text-sm">
+          {/* No celular do motorista o subtítulo some: a tela é para a
+              rota. Erro continua visível; atualizar vira o ícone ao lado. */}
+          <p className={`mt-0.5 truncate text-[13px] text-muted-foreground sm:mt-1 sm:text-sm ${role === "motorista" && !semDadosPorErro ? "hidden sm:block" : ""}`}>
             {carregando
               ? "Carregando registros..."
               : semDadosPorErro
@@ -198,6 +201,18 @@ function Dashboard() {
             )}
           </p>
         </div>
+        {role === "motorista" && (
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            aria-label="Atualizar entregas"
+            title={dataUpdatedAt > 0 ? `Atualizado às ${new Date(dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "Atualizar entregas"}
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground/80 transition-colors hover:bg-muted disabled:opacity-50 sm:hidden"
+          >
+            <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+          </button>
+        )}
         {role === "loja" && (
           <Link
             to="/app/entregas/nova"

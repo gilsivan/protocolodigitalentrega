@@ -69,7 +69,7 @@ function RotaAtiva() {
         <h1 className="font-serif text-[22px] font-medium leading-tight sm:mt-1 sm:text-3xl">
           {emRota > 0 ? "Rota em andamento" : "Iniciar rota"}
         </h1>
-        <p className="mt-0.5 truncate text-sm text-muted-foreground sm:mt-2 sm:text-base sm:leading-relaxed">
+        <p className="mt-0.5 hidden truncate text-sm text-muted-foreground sm:mt-2 sm:block sm:text-base sm:leading-relaxed">
           {lista.length === 0
             ? "Nenhuma entrega atribuída."
             : aguardando > 0 && emRota > 0
