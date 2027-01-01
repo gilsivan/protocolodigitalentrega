@@ -24,6 +24,7 @@ import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
 import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
 import { Route as AppMapaRouteImport } from './routes/app.mapa'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
+import { Route as AppJornadaKmRouteImport } from './routes/app.jornada-km'
 import { Route as AppHistoricoRouteImport } from './routes/app.historico'
 import { Route as AppFechamentoKmRouteImport } from './routes/app.fechamento-km'
 import { Route as AppEntregasRouteImport } from './routes/app.entregas'
@@ -107,6 +108,11 @@ const AppLojasRoute = AppLojasRouteImport.update({
   path: '/lojas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppJornadaKmRoute = AppJornadaKmRouteImport.update({
+  id: '/jornada-km',
+  path: '/jornada-km',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppHistoricoRoute = AppHistoricoRouteImport.update({
   id: '/historico',
   path: '/historico',
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/fechamento-km': typeof AppFechamentoKmRoute
   '/app/historico': typeof AppHistoricoRoute
+  '/app/jornada-km': typeof AppJornadaKmRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/fechamento-km': typeof AppFechamentoKmRoute
   '/app/historico': typeof AppHistoricoRoute
+  '/app/jornada-km': typeof AppJornadaKmRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/app/entregas': typeof AppEntregasRouteWithChildren
   '/app/fechamento-km': typeof AppFechamentoKmRoute
   '/app/historico': typeof AppHistoricoRoute
+  '/app/jornada-km': typeof AppJornadaKmRoute
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
@@ -229,6 +238,7 @@ export interface FileRouteTypes {
     | '/app/entregas'
     | '/app/fechamento-km'
     | '/app/historico'
+    | '/app/jornada-km'
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/app/configuracoes'
     | '/app/fechamento-km'
     | '/app/historico'
+    | '/app/jornada-km'
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/app/entregas'
     | '/app/fechamento-km'
     | '/app/historico'
+    | '/app/jornada-km'
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
@@ -406,6 +418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLojasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/jornada-km': {
+      id: '/app/jornada-km'
+      path: '/jornada-km'
+      fullPath: '/app/jornada-km'
+      preLoaderRoute: typeof AppJornadaKmRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/historico': {
       id: '/app/historico'
       path: '/historico'
@@ -479,6 +498,7 @@ interface AppRouteChildren {
   AppEntregasRoute: typeof AppEntregasRouteWithChildren
   AppFechamentoKmRoute: typeof AppFechamentoKmRoute
   AppHistoricoRoute: typeof AppHistoricoRoute
+  AppJornadaKmRoute: typeof AppJornadaKmRoute
   AppLojasRoute: typeof AppLojasRoute
   AppMapaRoute: typeof AppMapaRoute
   AppMotoristasRoute: typeof AppMotoristasRoute
@@ -492,6 +512,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEntregasRoute: AppEntregasRouteWithChildren,
   AppFechamentoKmRoute: AppFechamentoKmRoute,
   AppHistoricoRoute: AppHistoricoRoute,
+  AppJornadaKmRoute: AppJornadaKmRoute,
   AppLojasRoute: AppLojasRoute,
   AppMapaRoute: AppMapaRoute,
   AppMotoristasRoute: AppMotoristasRoute,

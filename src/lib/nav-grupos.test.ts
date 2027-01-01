@@ -34,10 +34,11 @@ describe("menu lateral por categoria", () => {
     ]);
   });
 
-  test("motorista mantem Pendentes, Rota Ativa e Historico", () => {
+  test("motorista mantem Pendentes, Rota Ativa, Jornada de KM e Historico", () => {
     expect(itensDoPapel("motorista").map((i) => i.label)).toEqual([
       "Pendentes",
       "Rota Ativa",
+      "Jornada de KM",
       "Histórico",
     ]);
   });

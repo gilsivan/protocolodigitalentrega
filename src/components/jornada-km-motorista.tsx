@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Camera, Check, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { EstadoErro } from "@/components/estado-erro";
 import { prepararFotoEvidencia } from "@/lib/foto-evidencia";
 import {
+  acaoPendenteJornadaKm,
   dataHojeSaoPaulo,
   formatarKm,
   KM_JORNADA_SELECT,
@@ -66,19 +68,9 @@ function FotoPainel({
   );
 }
 
-export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null }) {
-  const qc = useQueryClient();
-  const hoje = dataHojeSaoPaulo();
-  const [kmInicial, setKmInicial] = useState("");
-  const [kmFinal, setKmFinal] = useState("");
-  const [observacao, setObservacao] = useState("");
-  const [fotoInicial, setFotoInicial] = useState<string | null>(null);
-  const [fotoFinal, setFotoFinal] = useState<string | null>(null);
-  const [preparando, setPreparando] = useState<"inicial" | "final" | null>(null);
-  const [erroFoto, setErroFoto] = useState("");
-  const [confirmarAbsurdo, setConfirmarAbsurdo] = useState(false);
 
-  const consulta = useQuery({
+export function useJornadaKmAtual(motoristaId: string | null, hoje = dataHojeSaoPaulo()) {
+  return useQuery({
     queryKey: ["km-jornada-hoje", motoristaId, hoje],
     enabled: Boolean(motoristaId),
     queryFn: async (): Promise<JornadaKm | null> => {
@@ -98,6 +90,49 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
         ?? null;
     },
   });
+}
+
+/**
+ * Faixa compacta de Pendentes: só aparece com ação pendente.
+ * Aberta hoje ou fechada hoje não ocupam a tela das entregas.
+ */
+export function FaixaJornadaKmPendente({ motoristaId }: { motoristaId: string | null }) {
+  const hoje = dataHojeSaoPaulo();
+  const consulta = useJornadaKmAtual(motoristaId, hoje);
+  if (!motoristaId || consulta.isLoading) return null;
+  const acao = consulta.isError && !consulta.data
+    ? "erro"
+    : acaoPendenteJornadaKm(consulta.data, hoje);
+  if (!acao) return null;
+  const texto = acao === "abrir-hoje"
+    ? "Abrir KM de hoje"
+    : acao === "fechar-anterior"
+      ? "Fechar jornada aberta de ontem"
+      : "Jornada de KM não carregou. Toque para tentar";
+  return (
+    <Link
+      to="/app/jornada-km"
+      className="painel nao-selecionavel flex min-h-11 items-center justify-between gap-3 border-l-4 border-l-bronze px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted/40"
+    >
+      <span className="min-w-0 truncate">{texto}</span>
+      <span className="shrink-0 underline decoration-bronze underline-offset-4">Abrir</span>
+    </Link>
+  );
+}
+
+export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null }) {
+  const qc = useQueryClient();
+  const hoje = dataHojeSaoPaulo();
+  const [kmInicial, setKmInicial] = useState("");
+  const [kmFinal, setKmFinal] = useState("");
+  const [observacao, setObservacao] = useState("");
+  const [fotoInicial, setFotoInicial] = useState<string | null>(null);
+  const [fotoFinal, setFotoFinal] = useState<string | null>(null);
+  const [preparando, setPreparando] = useState<"inicial" | "final" | null>(null);
+  const [erroFoto, setErroFoto] = useState("");
+  const [confirmarAbsurdo, setConfirmarAbsurdo] = useState(false);
+
+  const consulta = useJornadaKmAtual(motoristaId, hoje);
   const jornada = consulta.data;
 
   const selecionarFoto = async (qual: "inicial" | "final", arquivo: File | undefined) => {

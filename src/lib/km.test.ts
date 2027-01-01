@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  acaoPendenteJornadaKm,
   agruparFechamentoKm,
   divergenciaKm,
   estimarKmGps,
@@ -22,6 +23,14 @@ const jornada = (extra: Partial<JornadaKm> = {}): JornadaKm => ({
 });
 
 describe("KM", () => {
+  test("faixa de Pendentes só com ação pendente", () => {
+    expect(acaoPendenteJornadaKm(null, "2027-01-02")).toBe("abrir-hoje");
+    expect(acaoPendenteJornadaKm(jornada({ data: "2027-01-01", status: "aberto" }), "2027-01-02")).toBe("fechar-anterior");
+    expect(acaoPendenteJornadaKm(jornada({ data: "2027-01-02", status: "aberto" }), "2027-01-02")).toBeNull();
+    expect(acaoPendenteJornadaKm(jornada({ data: "2027-01-02", status: "pendente" }), "2027-01-02")).toBeNull();
+    expect(acaoPendenteJornadaKm(jornada({ data: "2027-01-02", status: "pago" }), "2027-01-02")).toBeNull();
+  });
+
   test("haversine São Paulo a Campinas aproxima 83 km", () => {
     expect(haversineKm({ lat: -23.5505, lng: -46.6333 }, { lat: -22.9099, lng: -47.0626 })).toBeGreaterThan(80);
     expect(haversineKm({ lat: -23.5505, lng: -46.6333 }, { lat: -22.9099, lng: -47.0626 })).toBeLessThan(86);

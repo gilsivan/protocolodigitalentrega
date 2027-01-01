@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useRef, useState } from "react";
 import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
 import { RotaMotorista } from "@/components/rota-motorista";
-import { JornadaKmMotorista } from "@/components/jornada-km-motorista";
+import { FaixaJornadaKmPendente } from "@/components/jornada-km-motorista";
 import { InstalarApp } from "@/components/instalar-app";
 import { ordenarPorRota } from "@/lib/rota";
 import { ordenarRecentesOperacao, selecionarRotaMapa } from "@/lib/mapa-recentes";
@@ -177,6 +177,8 @@ function Dashboard() {
             />
           )}
 
+          {role === "motorista" && <FaixaJornadaKmPendente motoristaId={motoristaId} />}
+
           <section
             aria-label="Indicadores da operação"
             className="painel nao-selecionavel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0"
@@ -275,7 +277,6 @@ function Dashboard() {
             </section>
           )}
 
-          {role === "motorista" && <JornadaKmMotorista motoristaId={motoristaId} />}
           {role === "motorista" && <RotaMotorista entregas={list} />}
           {role === "motorista" && <InstalarApp />}
 

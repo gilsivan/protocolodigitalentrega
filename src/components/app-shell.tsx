@@ -1,5 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { IconHistorico, IconLoja, IconMotorista, IconNovaEntrega, IconDocumento, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
+import { IconHistorico, IconHodometro, IconLoja, IconMotorista, IconNovaEntrega, IconDocumento, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
 import type { ComponentType, SVGProps } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { signOut as authSignOut, type AppRole } from "@/lib/auth";
@@ -21,6 +21,8 @@ const ICONE_POR_ROTA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   "/app/configuracoes": IconDocumento,
   "/app/mapa": IconRota,
   "/app/historico": IconHistorico,
+  "/app/jornada-km": IconHodometro,
+  "/app/fechamento-km": IconHodometro, IconHodometro,
 };
 
 export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
@@ -184,7 +186,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
       {/* Bottom nav: motorista only on mobile */}
       {role === "motorista" && (
         <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 shadow-[0_-6px_20px_-12px_oklch(0.32_0.03_70/35%)] backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Navegação do motorista">
-          <div className="grid grid-cols-3">
+          <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
             {items.map((it) => {
               const active = it.to === activeTo;
               const Icon = it.label === "Pendentes" ? IconPendentes : ICONE_POR_ROTA[it.to] ?? IconOperacao;

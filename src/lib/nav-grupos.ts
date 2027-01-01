@@ -64,6 +64,7 @@ export const NAV_GRUPOS: Record<AppRole, NavGrupo[]> = {
       label: "Acompanhamento",
       items: [
         { to: "/app/mapa", label: "Rota Ativa" },
+        { to: "/app/jornada-km", label: "Jornada de KM" },
         { to: "/app/historico", label: "Histórico" },
       ],
     },

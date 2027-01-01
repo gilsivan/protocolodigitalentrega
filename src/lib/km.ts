@@ -214,6 +214,22 @@ export function gerarCsvFechamentoKm(jornadas: readonly JornadaKm[]): string {
   return `\uFEFF${[cabecalho.join(";"), ...linhas].join("\r\n")}\r\n`;
 }
 
+export type AcaoPendenteJornadaKm = "abrir-hoje" | "fechar-anterior" | null;
+
+/**
+ * Faixa compacta em Pendentes só quando há ação: sem jornada de hoje
+ * (abrir) ou jornada aberta de dia anterior (fechar). Aberta hoje e
+ * fechada hoje são andamento normal, sem faixa.
+ */
+export function acaoPendenteJornadaKm(
+  jornada: Pick<JornadaKm, "data" | "status"> | null | undefined,
+  hoje: string,
+): AcaoPendenteJornadaKm {
+  if (!jornada) return "abrir-hoje";
+  if (jornada.status === "aberto" && jornada.data < hoje) return "fechar-anterior";
+  return null;
+}
+
 export function dataHojeSaoPaulo(agora = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",

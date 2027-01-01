@@ -141,6 +141,17 @@ export const IconHistorico = base(
   </>,
 );
 
+/** Hodômetro: arco de velocímetro com ponteiro e janela de KM: Jornada de KM. */
+export const IconHodometro = base(
+  <>
+    <path d="M4.5 16.5a8.5 8.5 0 1 1 15 0" />
+    <path d="m12 13.5 3.6-4.2" />
+    <circle cx="12" cy="13.5" r="1.15" fill="currentColor" stroke="none" />
+    <path d="M8.5 19.5h7" />
+    <path d="M10.2 19.5v-1.6M13.8 19.5v-1.6" />
+  </>,
+);
+
 /** Saída: porta entreaberta com seta: Sair. */
 export const IconSair = base(
   <>
