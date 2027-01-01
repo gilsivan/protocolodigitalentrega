@@ -12,8 +12,42 @@ O app abre `https://pde.nuvilla.com.br/app` dentro do Capacitor. Deploy web na `
 6. Aplique a migration `20270101150000_android_notificacoes_offline.sql` antes do front.
 Sem `google-services.json`, o APK abre e trabalha, mas push não registra. Sem secret no servidor, o admin recebe erro honesto e nada é marcado como enviado.
 
-## Gerar APK de teste
-Pré-requisitos: JDK 21, Android Studio/SDK e variáveis `ANDROID_HOME`/`JAVA_HOME`.
+## Gerar APK de teste pelo GitHub Actions
+
+O workflow `.github/workflows/android-apk.yml` gera o APK debug sem chave de assinatura de produção. Ele roda manualmente ou em push na `main` que altere `android/**`, `capacitor-web/**`, `capacitor.config.ts`, `package.json`, `bun.lock` ou o próprio workflow.
+
+### 1. Cadastrar o secret do Firebase
+
+1. No Firebase Console, abra o projeto **PDE Nuvilla** e baixe o `google-services.json` do app Android `br.com.nuvilla.pde.motorista`.
+2. No GitHub, abra o repositório `gilsivan/protocolodigitalentrega`.
+3. Vá em **Settings > Secrets and variables > Actions**.
+4. Clique em **New repository secret**.
+5. Em **Name**, informe exatamente `GOOGLE_SERVICES_JSON`.
+6. Em **Secret**, cole o conteúdo bruto completo do arquivo `google-services.json`, começando com `{` e terminando com `}`. Não use Base64, não coloque aspas em volta e não cole o caminho do arquivo.
+7. Clique em **Add secret**.
+
+Sem esse secret, o workflow para com erro explícito antes de compilar. O arquivo é injetado somente durante a execução em `android/app/google-services.json` e não é commitado.
+
+### 2. Executar e baixar o APK
+
+1. No GitHub, abra **Actions > PDE Android APK**.
+2. Clique em **Run workflow**, selecione a branch `main` e confirme em **Run workflow**.
+3. Aguarde o job **Gerar APK debug** ficar verde.
+4. Abra a execução concluída e, em **Artifacts**, baixe `PDE-Motorista-debug-apk`.
+5. Descompacte o ZIP baixado. Dentro dele estará `app-debug.apk`. O artefato fica disponível por 14 dias.
+
+### 3. Instalar no Android
+
+1. Copie `app-debug.apk` para o celular Android.
+2. Toque no arquivo e permita a instalação por essa fonte quando o Android pedir.
+3. Abra **PDE Motorista**, entre com a conta do motorista e permita ou negue notificações. Negar não pode bloquear a rota.
+
+APK debug é só para teste direto. Play Store exige AAB assinado com chave própria guardada fora do Git.
+
+### Alternativa local
+
+Pré-requisitos: JDK 21, Android Studio/SDK e variáveis `ANDROID_HOME`/`JAVA_HOME`. Coloque o `google-services.json` real em `android/app/google-services.json` e rode:
+
 ```bash
 bun install
 bun run build
@@ -21,9 +55,10 @@ bun run build
 cd android
 ./gradlew assembleDebug
 ```
-APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+
+APK local: `android/app/build/outputs/apk/debug/app-debug.apk`
+
 Instalar com cabo/USB depuração: `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`
-Ou copie o APK para o celular e permita instalar desta fonte. APK debug é só teste. Play Store exige AAB assinado com chave própria guardada fora do Git.
 
 ## O que atualiza sem novo APK
 Telas, textos, regras web, fila offline em JavaScript, painel admin e correções publicadas em `pde.nuvilla.com.br`.
