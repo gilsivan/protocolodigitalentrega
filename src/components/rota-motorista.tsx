@@ -139,34 +139,37 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
         {ordem.map((e, i) => {
           const ativa = e.status === "em_rota";
           return (
-            <li key={e.id} className={`flex items-center gap-1 px-2 py-1.5 sm:gap-3 sm:px-5 sm:py-4 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold tabular-nums text-primary-foreground sm:h-9 sm:w-9 sm:text-base">{i + 1}</span>
-              {!ativa && (
-                <label className="flex h-10 w-9 shrink-0 cursor-pointer items-center justify-center sm:h-11 sm:w-10" aria-label={`Incluir ${e.cliente_nome} nesta rota`}>
-                  <input
-                    type="checkbox"
-                    checked={selecionadas.has(e.id)}
-                    onChange={(ev) => setSelecionadas((s) => { const n = new Set(s); if (ev.target.checked) n.add(e.id); else n.delete(e.id); return n; })}
-                    className="h-5 w-5 shrink-0 accent-[#6f5836] sm:h-[22px] sm:w-[22px]"
-                  />
-                </label>
-              )}
-              <Link to="/app/entregas/$id" params={{ id: e.id }} className="flex min-h-10 min-w-0 flex-1 flex-col justify-center sm:min-h-11">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <strong className="min-w-0 truncate text-[15px] font-semibold leading-tight sm:text-lg">{e.cliente_nome}</strong>
-                  {proxima?.id === e.id && <span className="whitespace-nowrap rounded-full bg-bronze/15 px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-bronze">Próxima</span>}
-                  <StatusBadge status={e.status} className="hidden px-2 py-0.5 text-xs min-[380px]:inline-flex" />
+            <li key={e.id} className={`flex items-stretch gap-1.5 px-2 py-2 sm:gap-3 sm:px-5 sm:py-4 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
+              <span className="flex w-11 shrink-0 flex-col items-center gap-1 pt-0.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold tabular-nums text-primary-foreground sm:h-8 sm:w-8 sm:text-sm">{i + 1}</span>
+                {!ativa && (
+                  <label className="flex h-11 w-11 cursor-pointer items-center justify-center" aria-label={`Incluir ${e.cliente_nome} nesta rota`}>
+                    <input
+                      type="checkbox"
+                      checked={selecionadas.has(e.id)}
+                      onChange={(ev) => setSelecionadas((s) => { const n = new Set(s); if (ev.target.checked) n.add(e.id); else n.delete(e.id); return n; })}
+                      className="h-5 w-5 shrink-0 accent-[#6f5836] sm:h-[22px] sm:w-[22px]"
+                    />
+                  </label>
+                )}
+              </span>
+              <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1 py-0.5">
+                <strong className="block break-words text-[15px] font-semibold leading-snug sm:text-lg">{e.cliente_nome}</strong>
+                <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {proxima?.id === e.id && <span className="whitespace-nowrap rounded-full bg-bronze/15 px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-bronze">Próxima parada</span>}
+                  <StatusBadge status={e.status} className="px-2 py-0.5 text-xs" />
                 </span>
-                <span className="mt-0.5 block truncate text-[13px] font-medium leading-tight sm:mt-1 sm:text-[15px] sm:leading-snug">
-                  {e.lojas?.nome_fantasia ? `Loja ${e.lojas.nome_fantasia} · ` : ""}Pedido {e.numero_pedido}
+                <span className="mt-1.5 block break-words text-[13px] font-medium leading-snug sm:text-[15px]">
+                  {e.lojas?.nome_fantasia ? `Loja ${e.lojas.nome_fantasia}` : "Loja não informada"}
                 </span>
-                <span className="block truncate text-[13px] leading-tight text-muted-foreground sm:mt-0.5 sm:text-sm sm:leading-snug">
+                <span className="block break-words text-[13px] font-medium leading-snug sm:text-[15px]">Pedido {e.numero_pedido}</span>
+                <span className="mt-0.5 block break-words text-[13px] leading-snug text-muted-foreground sm:text-sm">
                   {[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}
                 </span>
               </Link>
-              <span className="flex shrink-0 flex-col gap-0.5 sm:gap-1.5">
-                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-[30px] w-9 items-center justify-center campo disabled:opacity-35 sm:h-11 sm:w-10"><ArrowUp className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></button>
-                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-[30px] w-9 items-center justify-center campo disabled:opacity-35 sm:h-11 sm:w-10"><ArrowDown className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></button>
+              <span className="flex shrink-0 flex-col justify-center gap-1 sm:gap-1.5">
+                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35"><ArrowUp className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></button>
+                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35"><ArrowDown className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></button>
               </span>
             </li>
           );
