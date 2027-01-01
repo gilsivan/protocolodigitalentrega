@@ -44,14 +44,14 @@ describe("entregas de hoje do motorista", () => {
     ];
 
     expect(entregasDeHojeMotorista(lista, agora).map((e) => e.id)).toEqual([
-      "confirmada-hoje",
-      "concluida-hoje",
       "criada-hoje",
+      "concluida-hoje",
+      "confirmada-hoje",
     ]);
     expect(instanteRelevanteHoje(lista[1], agora)).toBe("2027-01-01T18:00:00.000Z");
   });
 
-  it("ordena pelo movimento mais recente, não pela ordem da rota nem só pela criação", () => {
+  it("prioriza não concluída e, no mesmo status, o movimento mais recente", () => {
     const lista = [
       { id: "criada-antes", status: "motorista_atribuido", ordem_rota: 1, created_at: "2027-01-01T14:00:00.000Z" },
       { id: "criada-depois", status: "motorista_atribuido", ordem_rota: 2, created_at: "2027-01-01T16:00:00.000Z" },
@@ -64,9 +64,52 @@ describe("entregas de hoje do motorista", () => {
       },
     ];
     expect(entregasDeHojeMotorista(lista, agora).map((e) => e.id)).toEqual([
-      "concluida-agora",
       "criada-depois",
       "criada-antes",
+      "concluida-agora",
+    ]);
+  });
+
+  it("ordena todos os status e usa horário decrescente dentro de cada um", () => {
+    const em = (hora: number) => `2027-01-01T${String(hora).padStart(2, "0")}:00:00.000Z`;
+    const lista = [
+      // Horários propositalmente mais novos nos status de menor prioridade:
+      // status manda primeiro; horário só desempata dentro do mesmo status.
+      { id: "cancelada-nova", status: "cancelada", created_at: em(20) },
+      { id: "pendente-antiga", status: "pendente", created_at: em(10) },
+      { id: "confirmada-nova", status: "confirmada", created_at: em(9), entregue_at: em(18), confirmado_at: em(19) },
+      { id: "em-rota-antiga", status: "em_rota", created_at: em(8) },
+      { id: "contestada-nova", status: "contestada", created_at: em(9), entregue_at: em(18), contestado_at: em(20) },
+      { id: "atribuida-antiga", status: "motorista_atribuido", created_at: em(11) },
+      { id: "entregue-nova", status: "entregue", created_at: em(9), entregue_at: em(20) },
+      { id: "preparacao-antiga", status: "em_preparacao", created_at: em(12) },
+      { id: "cancelada-antiga", status: "cancelada", created_at: em(19) },
+      { id: "pendente-nova", status: "pendente", created_at: em(13) },
+      { id: "confirmada-antiga", status: "confirmada", created_at: em(8), entregue_at: em(17), confirmado_at: em(18) },
+      { id: "em-rota-nova", status: "em_rota", created_at: em(14) },
+      { id: "contestada-antiga", status: "contestada", created_at: em(8), entregue_at: em(17), contestado_at: em(19) },
+      { id: "atribuida-nova", status: "motorista_atribuido", created_at: em(15) },
+      { id: "entregue-antiga", status: "entregue", created_at: em(8), entregue_at: em(19) },
+      { id: "preparacao-nova", status: "em_preparacao", created_at: em(16) },
+    ];
+
+    expect(entregasDeHojeMotorista(lista, agora).map((e) => e.id)).toEqual([
+      "em-rota-nova",
+      "em-rota-antiga",
+      "atribuida-nova",
+      "atribuida-antiga",
+      "preparacao-nova",
+      "preparacao-antiga",
+      "pendente-nova",
+      "pendente-antiga",
+      "entregue-nova",
+      "entregue-antiga",
+      "confirmada-nova",
+      "confirmada-antiga",
+      "contestada-nova",
+      "contestada-antiga",
+      "cancelada-nova",
+      "cancelada-antiga",
     ]);
   });
 

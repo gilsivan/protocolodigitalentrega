@@ -113,6 +113,24 @@ export function instanteRelevanteHoje(
   return candidatos.sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0];
 }
 
+/**
+ * Ordem do Movimento de hoje: primeiro o trabalho não concluído, na
+ * sequência em rota, atribuída, em preparação e pendente; depois as
+ * encerradas. Dentro do mesmo status, o movimento mais recente vem
+ * primeiro. Status desconhecido fica no fim, sem esconder trabalho
+ * conhecido nem fingir que ele já terminou.
+ */
+const PRIORIDADE_STATUS_MOVIMENTO: Record<string, number> = {
+  em_rota: 0,
+  motorista_atribuido: 1,
+  em_preparacao: 2,
+  pendente: 3,
+  entregue: 4,
+  confirmada: 5,
+  contestada: 6,
+  cancelada: 7,
+};
+
 export function entregasDeHojeMotorista<T extends EntregaDoDia>(
   entregas: readonly T[],
   agora = new Date(),
@@ -121,6 +139,10 @@ export function entregasDeHojeMotorista<T extends EntregaDoDia>(
     .map((entrega) => ({ entrega, instante: instanteRelevanteHoje(entrega, agora) }))
     .filter((item): item is { entrega: T; instante: string } => item.instante !== null)
     .sort((a, b) => {
+      const prioridadeA = PRIORIDADE_STATUS_MOVIMENTO[a.entrega.status] ?? Number.MAX_SAFE_INTEGER;
+      const prioridadeB = PRIORIDADE_STATUS_MOVIMENTO[b.entrega.status] ?? Number.MAX_SAFE_INTEGER;
+      if (prioridadeA !== prioridadeB) return prioridadeA - prioridadeB;
+
       const porMovimento = new Date(b.instante).getTime() - new Date(a.instante).getTime();
       if (porMovimento !== 0) return porMovimento;
       const criadaA = instanteValido(a.entrega.created_at)?.getTime() ?? 0;

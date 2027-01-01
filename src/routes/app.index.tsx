@@ -344,7 +344,7 @@ function Dashboard() {
                       {role === "motorista" ? "Movimento de hoje" : "Entregas recentes"}
                     </h2>
                     {role === "motorista" && (
-                      <p className="mt-0.5 text-sm text-muted-foreground">Mais recentes primeiro</p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">Não concluídas primeiro · mais recentes por status</p>
                     )}
                   </div>
                   {role === "motorista" ? (
