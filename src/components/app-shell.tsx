@@ -99,18 +99,18 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="shrink-0 border-b border-sidebar-border px-5 pb-5 pt-6 md:px-3 md:text-center xl:px-5 xl:text-left">
-          <div className="flex items-center gap-2.5 text-sidebar-primary md:justify-center xl:justify-start"><IconSeloPde className="h-7 w-7" /><span className="text-xs font-semibold uppercase tracking-[0.22em] md:hidden xl:inline">PDE</span></div>
-          <div className="mt-2 font-serif text-xl font-medium leading-tight md:hidden xl:block">Protocolo Digital<br />de Entrega</div>
-          <div className="mt-3 border-t border-sidebar-border pt-3 md:hidden xl:block">
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">{portalLabel}</div>
-            {portalName && <div className="mt-0.5 break-words text-sm font-medium leading-snug text-sidebar-foreground">{portalName}</div>}
+        <div className="shrink-0 border-b border-sidebar-border px-5 pb-3 pt-4 md:px-3 md:pb-4 md:pt-5 md:text-center xl:px-5 xl:pb-3 xl:pt-4 xl:text-left">
+          <div className="flex items-center gap-2.5 text-sidebar-primary md:justify-center xl:justify-start"><IconSeloPde className="h-6 w-6" /><span className="text-xs font-semibold uppercase tracking-[0.22em] md:hidden xl:inline">PDE</span></div>
+          <div className="mt-1.5 font-serif text-lg font-medium leading-tight md:hidden xl:block">Protocolo Digital<br />de Entrega</div>
+          <div className="mt-1.5 md:hidden xl:block">
+            <div className="truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.16em] text-sidebar-primary">{portalLabel}</div>
+            {portalName && <div className="truncate text-sm font-medium leading-5 text-sidebar-foreground" title={portalName}>{portalName}</div>}
           </div>
         </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4" aria-label="Navegação principal">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-2" aria-label="Navegação principal">
           {grupos.map((grupo, indice) => (
-            <div key={grupo.label} className={indice > 0 ? "mt-5" : undefined} role="group" aria-label={grupo.label}>
-              <div className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45 md:hidden xl:block">
+            <div key={grupo.label} className={indice > 0 ? "mt-3" : undefined} role="group" aria-label={grupo.label}>
+              <div className="px-3 pb-1 text-[11px] font-semibold uppercase leading-4 tracking-[0.18em] text-sidebar-foreground/45 md:hidden xl:block">
                 {grupo.label}
               </div>
               <div className="space-y-0.5">
@@ -126,7 +126,7 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
                       aria-label={it.label}
                       title={it.label}
                       className={cn(
-                        "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-150 md:justify-center md:px-2 xl:justify-start xl:px-3",
+                        "relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition-all duration-150 md:justify-center md:px-2 xl:min-h-10 xl:justify-start xl:px-3 xl:py-1",
                         active
                           ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_0_1px_0_oklch(1_0_0/8%)]"
                           : "text-sidebar-foreground/72 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground"
@@ -141,22 +141,14 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
             </div>
           ))}
         </nav>
-        <div className="shrink-0 border-t border-sidebar-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="px-3 py-2 md:hidden xl:block">
-            <div className="break-words text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">{portalTitle}</div>
-            <div className="mt-0.5 text-xs leading-snug text-sidebar-foreground/90" title={userEmail}>
-              {userEmail?.includes("@") ? (
-                <>
-                  <span className="block truncate">{userEmail.split("@")[0]}</span>
-                  <span className="block truncate text-sidebar-foreground/60">@{userEmail.split("@").slice(1).join("@")}</span>
-                </>
-              ) : userEmail}
-            </div>
+        <div className="shrink-0 border-t border-sidebar-border p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+          <div className="px-3 py-1 md:hidden xl:block">
+            <div className="truncate text-xs leading-4 text-sidebar-foreground/90" title={userEmail}>{userEmail}</div>
           </div>
-          <div className="px-3 pb-1 text-xs text-sidebar-foreground/60 md:hidden xl:block"><LinksLegais /></div>
+          <div className="truncate whitespace-nowrap px-3 pb-0.5 text-[11px] leading-4 text-sidebar-foreground/60 md:hidden xl:block"><LinksLegais /></div>
           <button
             onClick={signOut}
-            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground md:justify-center xl:justify-start" aria-label="Sair" title="Sair"
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground md:justify-center xl:min-h-10 xl:justify-start xl:py-1" aria-label="Sair" title="Sair"
           >
             <IconSair className="h-4 w-4" /> <span className="md:hidden xl:inline">Sair</span>
           </button>
@@ -182,16 +174,9 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
           </button>
           <div className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium xl:hidden">{portalTitle}</span>
-            <span className="hidden truncate text-sm text-muted-foreground xl:block">
-              <span className="font-medium text-foreground">{portalTitle}</span>
-              <span aria-hidden="true"> · </span>
-              {items.find((it) => it.to === activeTo)?.label ?? "Operação"}
-            </span>
+            <span className="hidden truncate text-sm font-medium xl:block">{items.find((it) => it.to === activeTo)?.label ?? "Operação"}</span>
           </div>
-          <div className="hidden text-right xl:block">
-            <div className="micro-label">{portalLabel}</div>
-            <div className="max-w-56 truncate text-xs text-muted-foreground">{userEmail}</div>
-          </div>
+          <div className="hidden max-w-56 truncate text-xs text-muted-foreground xl:block" title={userEmail}>{userEmail}</div>
         </header>
         <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", role === "motorista" && "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>{children}</main>
       </div>
