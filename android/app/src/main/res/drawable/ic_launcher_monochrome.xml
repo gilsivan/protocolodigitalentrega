@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- N Nuvilla: hastes pedra, diagonal em curva S bronze, origem e destino.
+         Desenho dentro da zona segura adaptativa (66dp centrais). -->
+    <path android:pathData="M34,76L34,32" android:strokeColor="#f3eee3"
+        android:strokeWidth="9" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M74,32L74,76" android:strokeColor="#f3eee3"
+        android:strokeWidth="9" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M34,32C52,32 56,76 74,76" android:strokeColor="#c08a3e"
+        android:strokeWidth="9" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M27.5,32a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" android:fillColor="#c08a3e"/>
+    <path android:pathData="M66,76a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" android:fillColor="#2b2721"
+        android:strokeColor="#c08a3e" android:strokeWidth="5"/>
+    <path android:pathData="M71.6,76a2.4,2.4 0,1 1,4.8 0a2.4,2.4 0,1 1,-4.8 0" android:fillColor="#c08a3e"/>
+</vector>

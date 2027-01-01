@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Nuvilla/PDE: N cujas hastes sao pedra e a diagonal e uma rota em curva S,
+       da origem (ponto) ao destino (anel). Grafite, bronze e pedra. -->
+  <rect width="108" height="108" fill="#2b2721"/>
+  <path d="M34 76V32" fill="none" stroke="#f3eee3" stroke-width="9" stroke-linecap="round"/>
+  <path d="M74 32v44" fill="none" stroke="#f3eee3" stroke-width="9" stroke-linecap="round"/>
+  <path d="M34 32C52 32 56 76 74 76" fill="none" stroke="#c08a3e" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="34" cy="32" r="6.5" fill="#c08a3e"/>
+  <circle cx="74" cy="76" r="8" fill="#2b2721" stroke="#c08a3e" stroke-width="5"/>
+  <circle cx="74" cy="76" r="2.4" fill="#c08a3e"/>
+</svg>
