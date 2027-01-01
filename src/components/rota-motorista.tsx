@@ -126,9 +126,9 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
 
   return (
     <section className="painel overflow-hidden" aria-label="Minha rota">
-      <div className="border-b px-3 py-2.5 sm:px-5 sm:py-4">
+      <div className="border-b px-3 py-2 sm:px-5 sm:py-4">
         <p className="micro-label hidden items-center gap-2 sm:flex"><IconRota className="h-4 w-4 text-bronze" /> Minha rota</p>
-        <h2 className="font-serif text-xl font-medium leading-tight sm:mt-1 sm:text-3xl">
+        <h2 className="font-serif text-lg font-medium leading-tight sm:mt-1 sm:text-3xl">
           {emRota.length > 0 ? `Rota em andamento · ${emRota.length}` : "Ordem das entregas"}
         </h2>
         <p className="mt-1.5 hidden text-[15px] leading-snug text-muted-foreground sm:block">
@@ -139,10 +139,10 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
         {ordem.map((e, i) => {
           const ativa = e.status === "em_rota";
           return (
-            <li key={e.id} className={`flex items-center gap-1.5 px-2 py-2 sm:gap-3 sm:px-5 sm:py-4 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
+            <li key={e.id} className={`flex items-center gap-1 px-2 py-1.5 sm:gap-3 sm:px-5 sm:py-4 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold tabular-nums text-primary-foreground sm:h-9 sm:w-9 sm:text-base">{i + 1}</span>
               {!ativa && (
-                <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:w-10" aria-label={`Incluir ${e.cliente_nome} nesta rota`}>
+                <label className="flex h-10 w-9 shrink-0 cursor-pointer items-center justify-center sm:h-11 sm:w-10" aria-label={`Incluir ${e.cliente_nome} nesta rota`}>
                   <input
                     type="checkbox"
                     checked={selecionadas.has(e.id)}
@@ -151,7 +151,7 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
                   />
                 </label>
               )}
-              <Link to="/app/entregas/$id" params={{ id: e.id }} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+              <Link to="/app/entregas/$id" params={{ id: e.id }} className="flex min-h-10 min-w-0 flex-1 flex-col justify-center sm:min-h-11">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <strong className="min-w-0 truncate text-[15px] font-semibold leading-tight sm:text-lg">{e.cliente_nome}</strong>
                   {proxima?.id === e.id && <span className="whitespace-nowrap rounded-full bg-bronze/15 px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-bronze">Próxima</span>}
@@ -164,15 +164,15 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
                   {[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}
                 </span>
               </Link>
-              <span className="flex shrink-0 flex-col gap-1 sm:gap-1.5">
-                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35 sm:w-10"><ArrowUp className="h-[18px] w-[18px]" /></button>
-                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35 sm:w-10"><ArrowDown className="h-[18px] w-[18px]" /></button>
+              <span className="flex shrink-0 flex-col gap-0.5 sm:gap-1.5">
+                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-[30px] w-9 items-center justify-center campo disabled:opacity-35 sm:h-11 sm:w-10"><ArrowUp className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></button>
+                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-[30px] w-9 items-center justify-center campo disabled:opacity-35 sm:h-11 sm:w-10"><ArrowDown className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></button>
               </span>
             </li>
           );
         })}
       </ol>
-      <div className="sticky bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 border-t bg-card/95 px-3 py-2 backdrop-blur-sm sm:static sm:gap-3 sm:bg-transparent sm:px-5 sm:py-4 sm:backdrop-blur-none">
+      <div className="flex items-center gap-2 border-t px-3 py-2 sm:gap-3 sm:px-5 sm:py-4">
         <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted-foreground sm:text-[15px]" role="status">
           {aguardando.length === 0
             ? "Rota iniciada."
@@ -181,10 +181,10 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
               : `${escolhidas.length} selecionada${escolhidas.length === 1 ? "" : "s"}.`}
         </p>
         {proxima && emRota.length > 0 && (
-          <Link to="/app/entregas/$id" params={{ id: proxima.id }} className="flex min-h-11 shrink-0 items-center justify-center rounded-md border px-3 text-sm font-semibold hover:bg-muted/60 sm:min-h-12 sm:px-5 sm:text-[15px]">Próxima parada</Link>
+          <Link to="/app/entregas/$id" params={{ id: proxima.id }} className="flex min-h-10 shrink-0 items-center justify-center rounded-md border px-3 text-sm font-semibold hover:bg-muted/60 sm:min-h-12 sm:px-5 sm:text-[15px]">Próxima parada</Link>
         )}
         {aguardando.length > 0 && (
-          <button type="button" disabled={iniciando || escolhidas.length === 0} onClick={iniciarRota} className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 sm:min-h-12 sm:px-5 sm:text-[15px]">
+          <button type="button" disabled={iniciando || escolhidas.length === 0} onClick={iniciarRota} className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 sm:min-h-12 sm:px-5 sm:text-[15px]">
             {iniciando ? <Loader2 className="h-5 w-5 animate-spin" /> : <IconRota className="h-5 w-5" />}
             {iniciando ? "Iniciando..." : escolhidas.length > 1 ? `Iniciar rota (${escolhidas.length})` : "Iniciar rota"}
           </button>

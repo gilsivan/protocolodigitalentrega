@@ -4,7 +4,7 @@ export function InstalarApp() {
   const { instalado, ehIos, podeInstalar, instalar } = useInstalarApp();
   const online = useOnline();
   return (
-    <section className="painel p-3 sm:p-5" aria-label="App do motorista">
+    <section className="painel hidden p-3 sm:p-5 md:block" aria-label="App do motorista">
       <h2 className="font-serif text-lg font-medium leading-tight sm:text-2xl">App do motorista</h2>
       {!online && (
         <p className="mt-1.5 border-l-2 sm:mt-2 border-warning bg-warning/10 px-3 py-2 text-sm" role="status">
