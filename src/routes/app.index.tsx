@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { IconAlerta, IconNovaEntrega } from "@/components/icones";
+import { IconAlerta, IconLocal, IconLoja, IconNovaEntrega, IconProtocolo, IconTempo } from "@/components/icones";
 import { StatusBadge } from "@/components/status-badge";
 import { CardSkeletonGrid } from "@/components/loading";
 import { MapaOperacao } from "@/components/mapa-operacao";
@@ -13,7 +13,6 @@ import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
 import { RotaMotorista } from "@/components/rota-motorista";
 import { FaixaJornadaKmPendente } from "@/components/jornada-km-motorista";
 import { InstalarApp } from "@/components/instalar-app";
-import { ordenarPorRota } from "@/lib/rota";
 import { ordenarRecentesOperacao, selecionarRotaMapa } from "@/lib/mapa-recentes";
 import { ROTULO_EXCECAO, resumoOperacao, type MotivoExcecao } from "@/lib/operacao-excecoes";
 import { formatHa } from "@/lib/gps-ao-vivo";
@@ -171,7 +170,7 @@ function Dashboard() {
   const semDadosPorErro = isError && !entregas;
   const agora = new Date();
   const recentes = role === "motorista"
-    ? ordenarPorRota(entregasDeHojeMotorista(list, agora)).slice(0, 8)
+    ? entregasDeHojeMotorista(list, agora).slice(0, 8)
     : ordenarRecentesOperacao(list).slice(0, 20);
   const abertasAnteriores = role === "motorista" ? contarAbertasAnteriores(list, agora) : 0;
 
@@ -336,13 +335,18 @@ function Dashboard() {
 
             <section
               className="painel flex min-w-0 flex-col overflow-hidden"
-              aria-label={role === "motorista" ? "Entregas de hoje" : "Entregas recentes"}
+              aria-label={role === "motorista" ? "Movimento de hoje" : "Entregas recentes"}
             >
               <div className="border-b px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-base font-semibold">
-                    {role === "motorista" ? "Entregas de hoje" : "Entregas recentes"}
-                  </h2>
+                  <div>
+                    <h2 className="text-base font-semibold">
+                      {role === "motorista" ? "Movimento de hoje" : "Entregas recentes"}
+                    </h2>
+                    {role === "motorista" && (
+                      <p className="mt-0.5 text-sm text-muted-foreground">Mais recentes primeiro</p>
+                    )}
+                  </div>
                   {role === "motorista" ? (
                     <Link to="/app/historico" className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
                       Histórico
@@ -359,47 +363,70 @@ function Dashboard() {
                   </p>
                 )}
               </div>
-              <div className="max-h-[26rem] divide-y overflow-y-auto">
+              <div className={role === "motorista" ? "max-h-[32rem] space-y-3 overflow-y-auto bg-muted/25 p-3" : "max-h-[26rem] divide-y overflow-y-auto"}>
                 {carregando && <CardSkeletonGrid count={4} />}
                 {!carregando && recentes.map((e) => {
                   const emRota = e.status === "em_rota";
                   const noMapa = emRota && rotaNoMapa?.id === e.id;
+                  if (role === "motorista") {
+                    const hora = new Date(instanteRelevanteHoje(e, agora) ?? e.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO_PDE });
+                    return (
+                      <article key={e.id} className={`overflow-hidden rounded-2xl border bg-card shadow-sm ${noMapa ? "border-bronze/60 ring-1 ring-bronze/30" : "border-border"}`}>
+                        <Link to="/app/entregas/$id" params={{ id: e.id }} className="block min-h-28 px-4 py-4 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze/60" aria-label={`Abrir pedido ${e.numero_pedido} de ${e.cliente_nome}`}>
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="inline-flex max-w-[72%] items-center gap-1.5 rounded-full bg-bronze/12 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-bronze">
+                              <IconLoja className="h-3.5 w-3.5 shrink-0" />
+                              <span className="truncate">{e.lojas?.nome_fantasia ?? "Loja não informada"}</span>
+                            </span>
+                            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums text-muted-foreground">
+                              <IconTempo className="h-4 w-4" /> {hora}
+                            </span>
+                          </div>
+                          <h3 className="mt-3 text-xl font-bold leading-tight">{e.cliente_nome}</h3>
+                          <div className="mt-2 flex min-w-0 flex-col items-start gap-2 min-[430px]:flex-row min-[430px]:flex-wrap min-[430px]:items-center">
+                            <div className="flex max-w-full flex-wrap items-center gap-2">
+                              <span className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-sm font-bold tabular-nums">
+                                <IconProtocolo className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                <span className="truncate">Pedido {e.numero_pedido}</span>
+                              </span>
+                              {e.ordem_rota ? <span className="shrink-0 whitespace-nowrap rounded-md border border-bronze/35 px-2.5 py-1 text-sm font-bold text-bronze">Parada {e.ordem_rota}</span> : null}
+                            </div>
+                            <StatusBadge status={e.status} className="max-w-full shrink-0 whitespace-nowrap px-3 py-1 text-sm" />
+                          </div>
+                          <p className="mt-3 flex items-start gap-2 border-t pt-3 text-base leading-snug text-muted-foreground">
+                            <IconLocal className="mt-0.5 h-5 w-5 shrink-0 text-bronze" />
+                            <span>{[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}</span>
+                          </p>
+                        </Link>
+                        {emRota && (
+                          <div className="border-t bg-muted/25 px-4 py-2.5">
+                            <button type="button" aria-pressed={noMapa} onClick={() => verNoMapa(e.id)} className={`flex min-h-11 w-full items-center justify-center rounded-lg border px-3 text-sm font-bold transition-colors ${noMapa ? "border-bronze/50 bg-bronze/15 text-bronze" : "border-border bg-card hover:bg-muted/50"}`}>
+                              {noMapa ? "Mostrando no mapa" : "Ver no mapa"}
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  }
                   return (
-                    <div
-                      key={e.id}
-                      className={`px-4 py-4 transition-colors ${noMapa ? "bg-bronze/8 shadow-[inset_3px_0_0_var(--bronze)]" : "hover:bg-muted/40"}`}
-                    >
+                    <div key={e.id} className={`px-4 py-4 transition-colors ${noMapa ? "bg-bronze/8 shadow-[inset_3px_0_0_var(--bronze)]" : "hover:bg-muted/40"}`}>
                       <div className="flex items-start gap-3">
                         <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1">
-                          <div className={role === "motorista" ? "text-lg font-semibold leading-snug" : "truncate text-sm font-medium"}>{e.cliente_nome}</div>
-                          <div className={role === "motorista" ? "mt-1.5 text-base font-medium leading-snug tabular-nums" : "mt-0.5 truncate text-xs tabular-nums text-muted-foreground"}>
-                            {e.ordem_rota ? `Parada ${e.ordem_rota} · ` : ""}
-                            Pedido {e.numero_pedido}
+                          <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
+                          <div className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground">
+                            {e.ordem_rota ? `Parada ${e.ordem_rota} · ` : ""}Pedido {e.numero_pedido}
                             {e.lojas?.nome_fantasia ? ` · Loja ${e.lojas.nome_fantasia}` : ""}
-                            {role !== "motorista" && e.motoristas?.nome ? ` · ${e.motoristas.nome}` : ""}
+                            {e.motoristas?.nome ? ` · ${e.motoristas.nome}` : ""}
                           </div>
-                          <div className={role === "motorista" ? "mt-1 text-base leading-snug text-muted-foreground" : "mt-0.5 truncate text-xs text-muted-foreground"}>
+                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
                             {[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}
                           </div>
                         </Link>
                         <div className="flex shrink-0 flex-col items-end gap-1.5">
-                          <StatusBadge status={e.status} className={role === "motorista" ? "px-3 py-1 text-sm" : ""} />
-                          <span className={role === "motorista" ? "text-sm tabular-nums text-muted-foreground" : "text-xs tabular-nums text-muted-foreground"}>
-                            {role === "motorista"
-                              ? `Hoje às ${new Date(instanteRelevanteHoje(e, agora) ?? e.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO_PDE })}`
-                              : new Date(e.created_at).toLocaleDateString("pt-BR")}
-                          </span>
+                          <StatusBadge status={e.status} />
+                          <span className="text-xs tabular-nums text-muted-foreground">{new Date(e.created_at).toLocaleDateString("pt-BR")}</span>
                           {emRota && (
-                            <button
-                              type="button"
-                              aria-pressed={noMapa}
-                              onClick={() => verNoMapa(e.id)}
-                              className={`flex min-h-11 items-center justify-center rounded-sm border px-3 text-sm font-semibold transition-colors ${
-                                noMapa
-                                  ? "border-bronze/50 bg-bronze/15 text-bronze"
-                                  : "border-border bg-card hover:bg-muted/50"
-                              }`}
-                            >
+                            <button type="button" aria-pressed={noMapa} onClick={() => verNoMapa(e.id)} className={`flex min-h-11 items-center justify-center rounded-sm border px-3 text-sm font-semibold transition-colors ${noMapa ? "border-bronze/50 bg-bronze/15 text-bronze" : "border-border bg-card hover:bg-muted/50"}`}>
                               {noMapa ? "No mapa" : "Ver no mapa"}
                             </button>
                           )}
@@ -409,9 +436,9 @@ function Dashboard() {
                   );
                 })}
                 {!carregando && recentes.length === 0 && (
-                  <div className="px-4 py-10 text-center">
+                  <div className={role === "motorista" ? "rounded-2xl border bg-card px-4 py-10 text-center" : "px-4 py-10 text-center"}>
                     <p className="text-base font-semibold">
-                      {role === "motorista" ? "Nenhuma entrega de hoje." : "Nenhuma entrega registrada."}
+                      {role === "motorista" ? "Nenhum movimento hoje." : "Nenhuma entrega registrada."}
                     </p>
                     <p className="mt-1 text-base text-muted-foreground">
                       {role === "motorista"

@@ -117,7 +117,17 @@ export function entregasDeHojeMotorista<T extends EntregaDoDia>(
   entregas: readonly T[],
   agora = new Date(),
 ): T[] {
-  return entregas.filter((entrega) => instanteRelevanteHoje(entrega, agora) !== null);
+  return entregas
+    .map((entrega) => ({ entrega, instante: instanteRelevanteHoje(entrega, agora) }))
+    .filter((item): item is { entrega: T; instante: string } => item.instante !== null)
+    .sort((a, b) => {
+      const porMovimento = new Date(b.instante).getTime() - new Date(a.instante).getTime();
+      if (porMovimento !== 0) return porMovimento;
+      const criadaA = instanteValido(a.entrega.created_at)?.getTime() ?? 0;
+      const criadaB = instanteValido(b.entrega.created_at)?.getTime() ?? 0;
+      return criadaB - criadaA;
+    })
+    .map((item) => item.entrega);
 }
 
 /**

@@ -44,11 +44,30 @@ describe("entregas de hoje do motorista", () => {
     ];
 
     expect(entregasDeHojeMotorista(lista, agora).map((e) => e.id)).toEqual([
-      "criada-hoje",
-      "concluida-hoje",
       "confirmada-hoje",
+      "concluida-hoje",
+      "criada-hoje",
     ]);
     expect(instanteRelevanteHoje(lista[1], agora)).toBe("2027-01-01T18:00:00.000Z");
+  });
+
+  it("ordena pelo movimento mais recente, não pela ordem da rota nem só pela criação", () => {
+    const lista = [
+      { id: "criada-antes", status: "motorista_atribuido", ordem_rota: 1, created_at: "2027-01-01T14:00:00.000Z" },
+      { id: "criada-depois", status: "motorista_atribuido", ordem_rota: 2, created_at: "2027-01-01T16:00:00.000Z" },
+      {
+        id: "concluida-agora",
+        status: "entregue",
+        ordem_rota: 3,
+        created_at: "2027-01-01T13:00:00.000Z",
+        entregue_at: "2027-01-01T19:30:00.000Z",
+      },
+    ];
+    expect(entregasDeHojeMotorista(lista, agora).map((e) => e.id)).toEqual([
+      "concluida-agora",
+      "criada-depois",
+      "criada-antes",
+    ]);
   });
 
   it("manda concluída ontem para o histórico e não usa GPS/update para voltar", () => {
