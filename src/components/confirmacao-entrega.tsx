@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AlertTriangle, Camera, Check, Eraser, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,21 +13,56 @@ import {
 
 type EstadoEnvio = "idle" | "preparando" | "enviando" | "salva" | "erro";
 
+export interface EstadoProvaMotorista {
+  pendente: boolean;
+  avisoDispensa: string | null;
+  ocorrenciaPendente: boolean;
+  ocorrenciaTexto: string;
+  assinaturaRegistrada: boolean;
+  fotoRegistrada: boolean;
+}
+
+export interface ConfirmacaoEntregaHandle {
+  registrarOcorrencia: () => Promise<boolean>;
+  abrirOcorrencia: () => void;
+}
+
+const TIMEOUT_ENVIO_MS = 12_000;
+
+async function comTimeout<T>(promessa: PromiseLike<T>, rotulo: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(promessa),
+      new Promise<never>((_, rejeitar) => {
+        timer = setTimeout(
+          () => rejeitar(new Error(`${rotulo} demorou mais de 12 segundos. A internet pode estar oscilando.`)),
+          TIMEOUT_ENVIO_MS,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
  * Passo 4 do motorista: assinatura de quem recebeu, com foto e
  * ocorrência opcionais. Cada item salva na hora e mostra o estado.
  */
-export function ConfirmacaoEntrega({
-  entregaId,
-  onAssinaturaSalva,
-  onFotoSalva,
-  onProvaPendenteChange,
-}: {
+export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
   entregaId: string;
   onAssinaturaSalva?: () => void;
   onFotoSalva?: () => void;
   onProvaPendenteChange?: (pendente: boolean) => void;
-}) {
+  onEstadoChange?: (estado: EstadoProvaMotorista) => void;
+}>(function ConfirmacaoEntrega({
+  entregaId,
+  onAssinaturaSalva,
+  onFotoSalva,
+  onProvaPendenteChange,
+  onEstadoChange,
+}, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const drawing = useRef(false);
@@ -47,6 +82,14 @@ export function ConfirmacaoEntrega({
   const [ocorrencia, setOcorrencia] = useState("");
   const [estadoOcorrencia, setEstadoOcorrencia] = useState<EstadoEnvio>("idle");
   const [gps, setGps] = useState("");
+  const [assinaturaRegistrada, setAssinaturaRegistrada] = useState(false);
+  const [fotoRegistrada, setFotoRegistrada] = useState(false);
+  const [assinaturaDispensada, setAssinaturaDispensada] = useState(false);
+  const [fotoDispensada, setFotoDispensada] = useState(false);
+  const [secundariosAbertos, setSecundariosAbertos] = useState(false);
+  const ocorrenciaRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
+  const fotoDispensadaRef = useRef(false);
+  useEffect(() => { fotoDispensadaRef.current = fotoDispensada; }, [fotoDispensada]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -101,10 +144,26 @@ export function ConfirmacaoEntrega({
   }, [fotoPrevia]);
 
   useEffect(() => {
-    const assinaturaPendente = desenhado && estadoAssinatura !== "salva";
-    const fotoPendente = ["preparando", "enviando", "erro"].includes(estadoFoto);
+    const assinaturaPendente = desenhado && estadoAssinatura !== "salva" && !assinaturaDispensada;
+    const fotoPendente = ["preparando", "enviando", "erro"].includes(estadoFoto) && !fotoDispensada;
+    const dispensas = [
+      assinaturaDispensada && desenhado && estadoAssinatura !== "salva"
+        ? "Motorista concluiu sem salvar a assinatura desenhada por falha ou demora de envio."
+        : null,
+      fotoDispensada && ["preparando", "enviando", "erro"].includes(estadoFoto)
+        ? "Motorista concluiu sem salvar a foto selecionada por falha ou demora de envio."
+        : null,
+    ].filter(Boolean);
     onProvaPendenteChange?.(assinaturaPendente || fotoPendente);
-  }, [desenhado, estadoAssinatura, estadoFoto, onProvaPendenteChange]);
+    onEstadoChange?.({
+      pendente: assinaturaPendente || fotoPendente,
+      avisoDispensa: dispensas.length ? dispensas.join(" ") : null,
+      ocorrenciaPendente: Boolean(ocorrencia.trim()) || estadoOcorrencia === "enviando" || estadoOcorrencia === "erro",
+      ocorrenciaTexto: ocorrencia.trim(),
+      assinaturaRegistrada,
+      fotoRegistrada,
+    });
+  }, [desenhado, estadoAssinatura, estadoFoto, assinaturaDispensada, fotoDispensada, ocorrencia, estadoOcorrencia, assinaturaRegistrada, fotoRegistrada, onProvaPendenteChange, onEstadoChange]);
 
   const ponto = (evento: React.PointerEvent<HTMLCanvasElement>) => {
     const retangulo = canvasRef.current!.getBoundingClientRect();
@@ -126,6 +185,7 @@ export function ConfirmacaoEntrega({
     setDesenhado(false);
     setEstadoAssinatura("idle");
     setErroAssinatura("");
+    setAssinaturaDispensada(false);
   };
 
   const salvarAssinatura = async () => {
@@ -135,17 +195,35 @@ export function ConfirmacaoEntrega({
     }
     setEstadoAssinatura("enviando");
     setErroAssinatura("");
-    const { error } = await supabase.from("evidencias").insert({
+    setAssinaturaDispensada(false);
+    const envio = supabase.from("evidencias").insert({
       entrega_id: entregaId,
       tipo: "assinatura",
       url: canvasRef.current!.toDataURL("image/png"),
     });
-    if (error) {
+    // Se passar do timeout, o envio pode ainda chegar ao banco. Nesse
+    // caso o estado corrige para registrada, sem fingir que falhou.
+    void Promise.resolve(envio).then(({ error }) => {
+      if (!error) {
+        setAssinaturaRegistrada(true);
+        setAssinaturaDispensada(false);
+        setEstadoAssinatura((atual) => (atual === "erro" ? "salva" : atual));
+      }
+    });
+    try {
+      const { error } = await comTimeout(envio, "O envio da assinatura");
+      if (error) throw error;
+    } catch (erro) {
       setEstadoAssinatura("erro");
-      setErroAssinatura("A assinatura não foi salva. Confira a internet e toque em Tentar novamente.");
+      setErroAssinatura(
+        erro instanceof Error && erro.message.includes("12 segundos")
+          ? `${erro.message} Tente de novo ou continue sem salvar esta prova.`
+          : "A assinatura não foi salva. Confira a internet, tente de novo ou continue sem salvar esta prova.",
+      );
       return;
     }
     setEstadoAssinatura("salva");
+    setAssinaturaRegistrada(true);
     onAssinaturaSalva?.();
     toast.success("Assinatura salva");
   };
@@ -153,17 +231,33 @@ export function ConfirmacaoEntrega({
   const enviarFoto = async (preparada: FotoPreparada) => {
     setEstadoFoto("enviando");
     setErroFoto("");
-    const { error } = await supabase.from("evidencias").insert({
+    if (!fotoDispensadaRef.current) setFotoDispensada(false);
+    const envio = supabase.from("evidencias").insert({
       entrega_id: entregaId,
       tipo: "foto",
       url: preparada.dataUrl,
     });
-    if (error) {
+    void Promise.resolve(envio).then(({ error }) => {
+      if (!error) {
+        setFotoRegistrada(true);
+        setFotoDispensada(false);
+        setEstadoFoto((atual) => (atual === "erro" ? "salva" : atual));
+      }
+    });
+    try {
+      const { error } = await comTimeout(envio, "O envio da foto");
+      if (error) throw error;
+    } catch (erro) {
       setEstadoFoto("erro");
-      setErroFoto("A foto foi preparada, mas não foi enviada. Confira a internet e tente novamente.");
+      setErroFoto(
+        erro instanceof Error && erro.message.includes("12 segundos")
+          ? `${erro.message} A foto ficou aqui: tente de novo ou continue sem salvar esta prova.`
+          : "A foto foi preparada, mas não foi enviada. Confira a internet, tente de novo ou continue sem salvar esta prova.",
+      );
       return;
     }
     setEstadoFoto("salva");
+    setFotoRegistrada(true);
     onFotoSalva?.();
     toast.success("Foto salva");
   };
@@ -176,13 +270,14 @@ export function ConfirmacaoEntrega({
     setFotoPreparada(null);
     setEstadoFoto("preparando");
     setErroFoto("");
+    setFotoDispensada(false);
     try {
-      const preparada = await prepararFotoEvidencia(arquivo);
+      const preparada = await comTimeout(prepararFotoEvidencia(arquivo), "A preparação da foto");
       setFotoPreparada(preparada);
       await enviarFoto(preparada);
     } catch (erro) {
       setEstadoFoto("erro");
-      setErroFoto(erro instanceof Error ? erro.message : "Não foi possível preparar esta foto. Escolha outra imagem.");
+      setErroFoto(erro instanceof Error ? `${erro.message} Tente de novo ou continue sem salvar esta prova.` : "Não foi possível preparar esta foto. Escolha outra imagem ou continue sem salvar esta prova.");
     }
   };
 
@@ -193,25 +288,45 @@ export function ConfirmacaoEntrega({
     setFotoPreparada(null);
     setEstadoFoto("idle");
     setErroFoto("");
+    setFotoDispensada(false);
     if (inputFotoRef.current) inputFotoRef.current.value = "";
   };
 
-  const registrarOcorrencia = async () => {
-    if (!ocorrencia.trim()) return;
+  const registrarOcorrencia = async (): Promise<boolean> => {
+    const texto = ocorrencia.trim();
+    if (!texto) return true;
     setEstadoOcorrencia("enviando");
-    const { error } = await supabase.from("ocorrencias").insert({
-      entrega_id: entregaId,
-      motivo: ocorrencia.trim(),
+    const envio = supabase.from("ocorrencias").insert({ entrega_id: entregaId, motivo: texto });
+    void Promise.resolve(envio).then(({ error }) => {
+      if (!error) {
+        setEstadoOcorrencia((atual) => (atual === "erro" ? "salva" : atual));
+        setOcorrencia((atual) => (atual.trim() === texto ? "" : atual));
+      }
     });
-    if (error) {
+    try {
+      const { error } = await comTimeout(envio, "O registro da ocorrência");
+      if (error) throw error;
+    } catch {
       setEstadoOcorrencia("erro");
       toast.error("Não deu para registrar a ocorrência. O texto ficou aqui para tentar de novo.");
-      return;
+      return false;
     }
     setEstadoOcorrencia("salva");
     setOcorrencia("");
     toast.success("Ocorrência registrada");
+    return true;
   };
+
+  useImperativeHandle(ref, () => ({
+    registrarOcorrencia,
+    abrirOcorrencia: () => {
+      setSecundariosAbertos(true);
+      requestAnimationFrame(() => {
+        ocorrenciaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        ocorrenciaRef.current?.focus({ preventScroll: true });
+      });
+    },
+  }));
 
   const capturarGps = () => {
     setGps("Capturando GPS...");
@@ -251,6 +366,7 @@ export function ConfirmacaoEntrega({
               ultimoPonto.current = ponto(evento);
               setEstadoAssinatura("idle");
               setErroAssinatura("");
+              setAssinaturaDispensada(false);
               const contexto = canvasRef.current!.getContext("2d")!;
               contexto.beginPath();
               contexto.moveTo(ultimoPonto.current.x, ultimoPonto.current.y);
@@ -277,30 +393,47 @@ export function ConfirmacaoEntrega({
             onPointerCancel={() => { drawing.current = false; ultimoPonto.current = null; }}
           />
         </div>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-3 space-y-3">
           <Button
             type="button"
-            className="min-h-11 min-w-0 flex-1"
+            className="min-h-12 w-full"
             disabled={!desenhado || estadoAssinatura === "enviando" || estadoAssinatura === "salva"}
             onClick={() => void salvarAssinatura()}
           >
             {estadoAssinatura === "enviando" ? (
               <><Loader2 className="h-4 w-4 animate-spin" /> Salvando assinatura...</>
             ) : estadoAssinatura === "salva" ? (
-              <><Check className="h-4 w-4" /> Assinatura salva</>
+              <><Check className="h-4 w-4" /> Assinatura registrada</>
             ) : estadoAssinatura === "erro" ? (
-              <><RefreshCw className="h-4 w-4" /> Tentar novamente</>
+              <><RefreshCw className="h-4 w-4" /> Tentar salvar de novo</>
             ) : "Salvar assinatura"}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 shrink-0"
-            disabled={!desenhado && estadoAssinatura !== "salva"}
-            onClick={limparAssinatura}
-          >
-            <Eraser className="h-4 w-4" /> Limpar
-          </Button>
+          {desenhado && estadoAssinatura !== "salva" && (estadoAssinatura === "erro" || estadoAssinatura === "enviando") && !assinaturaDispensada && (
+            <Button type="button" variant="outline" className="min-h-12 w-full border-warning/60 font-semibold" onClick={() => setAssinaturaDispensada(true)}>
+              Continuar sem salvar esta prova
+            </Button>
+          )}
+          {assinaturaDispensada && desenhado && estadoAssinatura !== "salva" && (
+            <p className="text-sm font-medium text-warning-foreground" role="status">
+              Você escolheu continuar sem salvar a assinatura. Isso fica registrado nas observações da entrega.
+            </p>
+          )}
+          <div className="flex justify-end pt-1">
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11 px-4 text-muted-foreground"
+              disabled={!desenhado && estadoAssinatura !== "salva"}
+              onClick={limparAssinatura}
+            >
+              <Eraser className="h-4 w-4" /> {assinaturaRegistrada ? "Limpar quadro" : "Limpar rascunho"}
+            </Button>
+          </div>
+          {assinaturaRegistrada && (
+            <p className="text-xs text-muted-foreground">
+              Já existe assinatura registrada no sistema. Limpar o quadro não apaga a registrada. Desenhar e salvar de novo adiciona outra.
+            </p>
+          )}
         </div>
         {erroAssinatura ? (
           <p className="mt-2 flex items-start gap-2 text-sm font-medium text-destructive" role="alert">
@@ -342,38 +475,49 @@ export function ConfirmacaoEntrega({
               >
                 {estadoFoto === "preparando" && <><Loader2 className="h-4 w-4 animate-spin" /> Preparando e comprimindo a foto...</>}
                 {estadoFoto === "enviando" && <><Loader2 className="h-4 w-4 animate-spin" /> Enviando foto...</>}
-                {estadoFoto === "salva" && <><Check className="h-4 w-4" /> Foto salva</>}
+                {estadoFoto === "salva" && <><Check className="h-4 w-4" /> Foto registrada no sistema</>}
                 {estadoFoto === "erro" && <><AlertTriangle className="h-4 w-4 shrink-0" /> {erroFoto}</>}
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="space-y-3">
                 {estadoFoto === "erro" && fotoPreparada && (
-                  <Button type="button" className="min-h-11 flex-1" onClick={() => void enviarFoto(fotoPreparada)}>
+                  <Button type="button" className="min-h-12 w-full" onClick={() => void enviarFoto(fotoPreparada)}>
                     <RefreshCw className="h-4 w-4" /> Tentar enviar de novo
                   </Button>
                 )}
                 {estadoFoto === "erro" && !fotoPreparada && fotoOriginal && (
-                  <Button type="button" className="min-h-11 flex-1" onClick={() => void selecionarFoto(fotoOriginal)}>
+                  <Button type="button" className="min-h-12 w-full" onClick={() => void selecionarFoto(fotoOriginal)}>
                     <RefreshCw className="h-4 w-4" /> Preparar de novo
                   </Button>
+                )}
+                {["preparando", "enviando", "erro"].includes(estadoFoto) && !fotoDispensada && (
+                  <Button type="button" variant="outline" className="min-h-12 w-full border-warning/60 font-semibold" onClick={() => setFotoDispensada(true)}>
+                    Continuar sem salvar esta prova
+                  </Button>
+                )}
+                {fotoDispensada && ["preparando", "enviando", "erro"].includes(estadoFoto) && (
+                  <p className="text-sm font-medium text-warning-foreground" role="status">
+                    Você escolheu continuar sem salvar a foto. Isso fica registrado nas observações da entrega.
+                  </p>
                 )}
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 flex-1"
+                  className="min-h-12 w-full"
                   disabled={estadoFoto === "preparando" || estadoFoto === "enviando"}
                   onClick={() => inputFotoRef.current?.click()}
                 >
-                  <Camera className="h-4 w-4" /> Trocar foto
+                  <Camera className="h-4 w-4" /> {fotoRegistrada ? "Adicionar outra foto" : "Trocar foto da tela"}
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11"
-                  disabled={estadoFoto === "preparando" || estadoFoto === "enviando"}
-                  onClick={removerFoto}
-                >
-                  <Trash2 className="h-4 w-4" /> Remover
-                </Button>
+                <div className="flex justify-end pt-1">
+                  <Button type="button" variant="ghost" className="min-h-11 px-4 text-muted-foreground" onClick={removerFoto}>
+                    <Trash2 className="h-4 w-4" /> Remover da tela
+                  </Button>
+                </div>
+                {fotoRegistrada && (
+                  <p className="text-xs text-muted-foreground">
+                    Já existe foto registrada no sistema. Remover da tela ou adicionar outra não apaga a registrada.
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -385,18 +529,30 @@ export function ConfirmacaoEntrega({
           >
             <Camera className="h-6 w-6 text-bronze" />
             Tirar ou escolher foto
-            <span className="text-xs font-normal text-muted-foreground">Você confere a prévia antes de concluir</span>
+            <span className="text-xs font-normal text-muted-foreground">A foto é enviada ao selecionar. Confira a prévia e o estado abaixo</span>
           </button>
         )}
       </section>
 
-      <section>
+      <details
+        className="rounded-md border bg-card/60 px-4 py-2"
+        open={secundariosAbertos}
+        onToggle={(evento) => setSecundariosAbertos(evento.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
+          <span>Ocorrência e GPS manual (opcional)</span>
+          <span className="text-sm font-medium text-muted-foreground">
+            {ocorrencia.trim() ? "Texto pendente" : secundariosAbertos ? "Recolher" : "Abrir"}
+          </span>
+        </summary>
+      <section className="pb-3 pt-2">
         <p className="micro-label">Ocorrência (opcional)</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Só registre se aconteceu algum problema, como cliente ausente ou endereço errado.
         </p>
         <div className="mt-2 flex gap-2">
           <Input
+            ref={ocorrenciaRef as never}
             className="min-h-11 min-w-0 flex-1"
             placeholder="O que aconteceu?"
             value={ocorrencia}
@@ -432,6 +588,7 @@ export function ConfirmacaoEntrega({
         </Button>
         {gps && <p className="mt-2 text-sm text-muted-foreground" role="status">{gps}</p>}
       </section>
+      </details>
     </div>
   );
-}
+});

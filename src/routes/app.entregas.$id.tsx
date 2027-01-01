@@ -9,13 +9,13 @@ import { ArrowLeft, Copy, Loader2, MessageCircle, Check, ExternalLink } from "lu
 import { IconCliente, IconConfirmado, IconDocumento, IconLocal, IconMotorista, IconProtocolo, IconRota, IconTempo } from "@/components/icones";
 import { toast } from "sonner";
 import { LinksLegais } from "@/components/pagina-legal";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGpsAoVivo, useAgora, formatHa } from "@/lib/gps-ao-vivo";
 import { BotaoImprimir, ComprovanteImpressao } from "@/components/comprovante-impressao";
 import { BotoesNotaFiscal, CampoChaveNfe, ResumoNotaFiscal } from "@/components/nota-fiscal";
 import { MapaEntrega } from "@/components/mapa-entrega";
 import { formatarChaveNfe, validarChaveNfe } from "@/lib/nfe";
-import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type EntregaSemTelefone } from "@/lib/entrega-select";import { ConfirmacaoEntrega } from "@/components/confirmacao-entrega";
+import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type EntregaSemTelefone } from "@/lib/entrega-select";import { ConfirmacaoEntrega, type ConfirmacaoEntregaHandle, type EstadoProvaMotorista } from "@/components/confirmacao-entrega";
 import { posicaoNaRota, proximaDaRota } from "@/lib/rota";
 import { useWakeLock } from "@/lib/pwa";
 import { ProvaEntregaCard } from "@/components/prova-entrega";
@@ -125,58 +125,79 @@ function EntregaDetalhe() {
     });
   }
 
-  async function iniciarRota() {
-    setAcaoBusy(true);
+  async function anexarPosicao(patchPosicao: (pos: GeolocationPosition) => EntregaUpdate) {
     const pos = await getPos();
-    const now = new Date().toISOString();
-    update.mutate({
-      status: "em_rota",
-      rota_inicio_at: now,
-      data_inicio_rota: now,
-      lat_inicial: pos?.coords.latitude ?? null,
-      lng_inicial: pos?.coords.longitude ?? null,
-      gps_lat_atual: pos?.coords.latitude ?? null,
-      gps_lng_atual: pos?.coords.longitude ?? null,
-      gps_atualizado_em: pos ? now : null,
-    });
-    toast.success(pos ? "Rota iniciada. O cliente já vê sua posição." : "Rota iniciada. GPS indisponível neste aparelho.");
-    setAcaoBusy(false);
+    if (!pos) return;
+    const { error } = await supabase.from("entregas").update(patchPosicao(pos)).eq("id", id);
+    if (error) {
+      toast.warning("A ação foi registrada, mas a posição do GPS não foi anexada.");
+      return;
+    }
+    qc.invalidateQueries({ queryKey: ["entrega", id] });
   }
 
-  async function concluirEntrega() {
-    if (!receiver.nome) { toast.error("Informe o nome do recebedor"); return; }
+  async function iniciarRota() {
     setAcaoBusy(true);
-    const pos = await getPos();
     const now = new Date().toISOString();
-    const inicio = entrega?.data_inicio_rota ?? entrega?.rota_inicio_at;
-    const tempo = inicio ? Math.max(0, Math.round((Date.now() - new Date(inicio).getTime()) / 1000)) : null;
-    const proxima = proximaDaRota(rotaIrmaos ?? [], id);
     try {
       await update.mutateAsync({
-      status: "entregue",
-      entregue_at: now,
-      rota_fim_at: now,
-      data_fim_rota: now,
-      tempo_conclusao_segundos: tempo,
-      recebedor_nome: receiver.nome,
-      recebedor_documento: receiver.documento || null,
-      entrega_observacoes: receiver.observacoes || null,
-      lat_entrega: pos?.coords.latitude ?? null,
-      lng_entrega: pos?.coords.longitude ?? null,
-      lat_final: pos?.coords.latitude ?? null,
-      lng_final: pos?.coords.longitude ?? null,
-      gps_lat_atual: pos?.coords.latitude ?? entrega?.gps_lat_atual ?? null,
-      gps_lng_atual: pos?.coords.longitude ?? entrega?.gps_lng_atual ?? null,
-      gps_atualizado_em: pos ? now : entrega?.gps_atualizado_em ?? null,
+        status: "em_rota",
+        rota_inicio_at: now,
+        data_inicio_rota: now,
       });
     } catch {
       setAcaoBusy(false);
       return;
     }
-    toast.success(proxima ? "Entrega concluída. Abrindo a próxima parada." : pos ? "Entrega concluída. Comprovante enviado para a loja." : "Entrega concluída. GPS indisponível neste aparelho.");
+    toast.success("Rota iniciada.");
+    setAcaoBusy(false);
+    // GPS não segura a saída: anexa depois, sem bloquear o motorista.
+    void anexarPosicao((pos) => ({
+      lat_inicial: pos.coords.latitude,
+      lng_inicial: pos.coords.longitude,
+      gps_lat_atual: pos.coords.latitude,
+      gps_lng_atual: pos.coords.longitude,
+      gps_atualizado_em: new Date().toISOString(),
+    }));
+  }
+
+  async function concluirEntrega(avisoRegistro?: string | null) {
+    if (!receiver.nome.trim()) { toast.error("Informe o nome do recebedor"); return; }
+    setAcaoBusy(true);
+    const now = new Date().toISOString();
+    const inicio = entrega?.data_inicio_rota ?? entrega?.rota_inicio_at;
+    const tempo = inicio ? Math.max(0, Math.round((Date.now() - new Date(inicio).getTime()) / 1000)) : null;
+    const proxima = proximaDaRota(rotaIrmaos ?? [], id);
+    const observacoes = [receiver.observacoes.trim(), avisoRegistro?.trim()].filter(Boolean).join("\n");
+    try {
+      await update.mutateAsync({
+        status: "entregue",
+        entregue_at: now,
+        rota_fim_at: now,
+        data_fim_rota: now,
+        tempo_conclusao_segundos: tempo,
+        recebedor_nome: receiver.nome.trim(),
+        recebedor_documento: receiver.documento.trim() || null,
+        entrega_observacoes: observacoes || null,
+      });
+    } catch {
+      setAcaoBusy(false);
+      return;
+    }
+    toast.success(proxima ? "Entrega concluída. Abrindo a próxima parada." : "Entrega concluída. Comprovante enviado para a loja.");
     setAcaoBusy(false);
     qc.invalidateQueries({ queryKey: ["rota-irmaos"] });
     qc.invalidateQueries({ queryKey: ["entregas-dash"] });
+    // Posição final entra depois da conclusão confirmada pelo servidor.
+    void anexarPosicao((pos) => ({
+      lat_entrega: pos.coords.latitude,
+      lng_entrega: pos.coords.longitude,
+      lat_final: pos.coords.latitude,
+      lng_final: pos.coords.longitude,
+      gps_lat_atual: pos.coords.latitude,
+      gps_lng_atual: pos.coords.longitude,
+      gps_atualizado_em: new Date().toISOString(),
+    }));
     if (proxima) router.navigate({ to: "/app/entregas/$id", params: { id: proxima.id } });
   }
 
@@ -359,7 +380,7 @@ function DriverView({
   rotaInfo: { parada: number; total: number; antes: number } | null;
   proximaNome: string | null;
   onIniciar: () => void;
-  onConcluir: () => void;
+  onConcluir: (avisoRegistro?: string | null) => void;
   receiver: { nome: string; documento: string; observacoes: string };
   setReceiver: (r: { nome: string; documento: string; observacoes: string }) => void;
   pending: boolean;
@@ -378,18 +399,53 @@ function DriverView({
 
   // Fluxo do motorista: um botão grande por vez.
   // Iniciar rota -> Cheguei -> Assinatura/Foto -> Concluir
-  const [etapa, setEtapa] = useState<"rota" | "cheguei" | "assinatura" | "concluir">("rota");
-  const [assinaturaSalva, setAssinaturaSalva] = useState(false);
-  const [fotoSalva, setFotoSalva] = useState(false);
-  const [provaPendente, setProvaPendente] = useState(false);
-  const step = done ? 5 : canFinish ? (etapa === "rota" ? 2 : etapa === "cheguei" ? 3 : etapa === "assinatura" ? 4 : 5) : 1;
+  const [etapa, setEtapa] = useState<"rota" | "cheguei" | "assinatura">("rota");
+  const [confirmando, setConfirmando] = useState(false);
+  const [estadoProva, setEstadoProva] = useState<EstadoProvaMotorista>({
+    pendente: false,
+    avisoDispensa: null,
+    ocorrenciaPendente: false,
+    ocorrenciaTexto: "",
+    assinaturaRegistrada: false,
+    fotoRegistrada: false,
+  });
+  const [ocorrenciaDispensadaTexto, setOcorrenciaDispensadaTexto] = useState<string | null>(null);
+  const [registrandoOcorrencia, setRegistrandoOcorrencia] = useState(false);
+  const blocoConfirmacaoRef = useRef<HTMLDivElement>(null);
+  const nomeRecebedorRef = useRef<HTMLInputElement>(null);
+  const confirmacaoRef = useRef<ConfirmacaoEntregaHandle>(null);
+  const ocorrenciaPendente = estadoProva.ocorrenciaPendente
+    && ocorrenciaDispensadaTexto !== estadoProva.ocorrenciaTexto;
+  const step = done ? 5 : canFinish ? (etapa === "rota" ? 2 : etapa === "cheguei" ? 3 : confirmando ? 5 : 4) : 1;
+
+  useEffect(() => {
+    if (etapa !== "assinatura") return;
+    const timer = window.setTimeout(() => {
+      blocoConfirmacaoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!receiver.nome.trim()) nomeRecebedorRef.current?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(timer);
+    // Só ao entrar na etapa; digitar o nome não deve rolar de novo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etapa]);
+
+  useEffect(() => {
+    setConfirmando(false);
+  }, [receiver.nome, receiver.documento, receiver.observacoes, estadoProva.pendente, estadoProva.avisoDispensa, ocorrenciaPendente]);
+
+  const avisoConclusao = [
+    estadoProva.avisoDispensa,
+    ocorrenciaPendente || (estadoProva.ocorrenciaPendente && ocorrenciaDispensadaTexto === estadoProva.ocorrenciaTexto)
+      ? `Ocorrência não registrada pelo motorista: ${estadoProva.ocorrenciaTexto || "texto pendente na tela"}`
+      : null,
+  ].filter(Boolean).join("\n") || null;
 
   return (
     <>
     <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-28 print:hidden">
       {/* Header */}
       <div className="order-1 flex items-center gap-3">
-        <button onClick={onBack} className="p-2 -ml-2 rounded-sm hover:bg-muted">
+        <button onClick={onBack} aria-label="Voltar" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1 min-w-0">
@@ -621,54 +677,114 @@ function DriverView({
 
       {/* Finish form */}
       {canFinish && etapa === "assinatura" && (
-        <div className="painel order-9 space-y-3 p-5">
+        <div ref={blocoConfirmacaoRef} className="painel order-9 scroll-mt-4 space-y-3 p-5">
           <h2 className="font-semibold flex items-center gap-2">
             <IconConfirmado className="w-5 h-5 text-success" /> Quem recebeu a entrega?
           </h2>
-          <p className="text-sm text-muted-foreground">O nome é obrigatório para concluir. Documento e observações são opcionais.</p>
-          <div className="space-y-3">
-            <div>
-              <label htmlFor="recebedor-nome" className="text-xs font-medium text-muted-foreground">Nome do recebedor *</label>
-              <input
-                id="recebedor-nome"
-                placeholder="Ex: João Silva"
-                value={receiver.nome}
-                onChange={(e) => setReceiver({ ...receiver, nome: e.target.value })}
-                className="w-full h-11 px-3 mt-1 campo"
-              />
-            </div>
-            <div>
-              <label htmlFor="recebedor-documento" className="text-xs font-medium text-muted-foreground">Documento (opcional)</label>
-              <input
-                id="recebedor-documento"
-                placeholder="RG ou CPF"
-                value={receiver.documento}
-                onChange={(e) => setReceiver({ ...receiver, documento: e.target.value })}
-                className="w-full h-11 px-3 mt-1 campo"
-              />
-            </div>
-            <div>
-              <label htmlFor="recebedor-observacoes" className="text-xs font-medium text-muted-foreground">Observações (opcional)</label>
-              <textarea
-                id="recebedor-observacoes"
-                placeholder="Alguma observação sobre a entrega?"
-                value={receiver.observacoes}
-                onChange={(e) => setReceiver({ ...receiver, observacoes: e.target.value })}
-                className="w-full min-h-20 px-3 py-2 mt-1 campo"
-              />
-            </div>
+          <p className="text-sm text-muted-foreground">Informe o nome e pegue a assinatura logo abaixo. O resto é opcional.</p>
+          <div>
+            <label htmlFor="recebedor-nome" className="text-xs font-medium text-muted-foreground">Nome do recebedor *</label>
+            <input
+              ref={nomeRecebedorRef}
+              id="recebedor-nome"
+              autoComplete="name"
+              placeholder="Ex: João Silva"
+              value={receiver.nome}
+              onChange={(e) => setReceiver({ ...receiver, nome: e.target.value })}
+              className="w-full h-12 px-3 mt-1 campo text-base"
+            />
           </div>
+          <details className="rounded-md border bg-card/60 px-4 py-2">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
+              <span>Documento e observações (opcional)</span>
+              <span className="text-sm font-medium text-muted-foreground">
+                {receiver.documento.trim() || receiver.observacoes.trim() ? "Preenchido" : "Abrir"}
+              </span>
+            </summary>
+            <div className="space-y-3 pb-3 pt-2">
+              <div>
+                <label htmlFor="recebedor-documento" className="text-xs font-medium text-muted-foreground">Documento (opcional)</label>
+                <input
+                  id="recebedor-documento"
+                  placeholder="RG ou CPF"
+                  value={receiver.documento}
+                  onChange={(e) => setReceiver({ ...receiver, documento: e.target.value })}
+                  className="w-full h-11 px-3 mt-1 campo"
+                />
+              </div>
+              <div>
+                <label htmlFor="recebedor-observacoes" className="text-xs font-medium text-muted-foreground">Observações (opcional)</label>
+                <textarea
+                  id="recebedor-observacoes"
+                  placeholder="Alguma observação sobre a entrega?"
+                  value={receiver.observacoes}
+                  onChange={(e) => setReceiver({ ...receiver, observacoes: e.target.value })}
+                  className="w-full min-h-20 px-3 py-2 mt-1 campo"
+                />
+              </div>
+            </div>
+          </details>
         </div>
       )}
 
       {canFinish && etapa === "assinatura" && (
         <div className="order-10">
-        <ConfirmacaoEntrega
-          entregaId={entrega.id}
-          onAssinaturaSalva={() => setAssinaturaSalva(true)}
-          onFotoSalva={() => setFotoSalva(true)}
-          onProvaPendenteChange={setProvaPendente}
-        />
+          <ConfirmacaoEntrega
+            ref={confirmacaoRef}
+            entregaId={entrega.id}
+            onEstadoChange={setEstadoProva}
+          />
+        </div>
+      )}
+
+      {canFinish && etapa === "assinatura" && ocorrenciaPendente && (
+        <div className="order-11 space-y-3 rounded-md border border-warning/60 bg-warning/10 p-4" role="alert">
+          <p className="font-semibold">Há uma ocorrência digitada e não registrada.</p>
+          <p className="break-words text-sm text-muted-foreground">
+            {estadoProva.ocorrenciaTexto ? `“${estadoProva.ocorrenciaTexto}”` : "O registro ainda não foi confirmado."}
+            {" "}Registre agora ou conclua sem registrar. Se concluir sem registrar, o texto fica nas observações da entrega.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={registrandoOcorrencia}
+              onClick={async () => {
+                setRegistrandoOcorrencia(true);
+                const ok = await confirmacaoRef.current?.registrarOcorrencia();
+                setRegistrandoOcorrencia(false);
+                if (!ok) confirmacaoRef.current?.abrirOcorrencia();
+              }}
+              className="flex min-h-12 items-center justify-center rounded-md bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              {registrandoOcorrencia ? "Registrando ocorrência..." : "Registrar ocorrência agora"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOcorrenciaDispensadaTexto(estadoProva.ocorrenciaTexto)}
+              className="flex min-h-12 items-center justify-center rounded-md border border-warning/70 bg-card px-4 font-semibold"
+            >
+              Concluir sem registrar ocorrência
+            </button>
+          </div>
+        </div>
+      )}
+
+      {canFinish && etapa === "assinatura" && (
+        <div className="painel order-12 space-y-3 p-5" aria-label="Resumo antes de concluir">
+          <h2 className="font-semibold flex items-center gap-2">
+            <IconConfirmado className="w-5 h-5 text-success" /> Confira antes de concluir
+          </h2>
+          <ul className="space-y-1.5 text-sm">
+            <li>{receiver.nome.trim() ? <>Nome de quem recebeu: <strong>{receiver.nome.trim()}</strong></> : <span className="text-muted-foreground">Falta o nome de quem recebeu.</span>}</li>
+            <li>{estadoProva.assinaturaRegistrada ? "Assinatura registrada no sistema." : "Sem assinatura registrada. Pode concluir só com o nome."}</li>
+            <li>{estadoProva.fotoRegistrada ? "Foto registrada no sistema." : "Sem foto registrada. É opcional."}</li>
+            {estadoProva.avisoDispensa && <li className="font-medium text-warning-foreground">{estadoProva.avisoDispensa}</li>}
+            {estadoProva.ocorrenciaPendente && (
+              <li className="font-medium text-warning-foreground">
+                {ocorrenciaPendente ? "Ocorrência ainda não registrada." : "Ocorrência não registrada. O texto vai nas observações."}
+              </li>
+            )}
+          </ul>
         </div>
       )}
 
@@ -690,37 +806,7 @@ function DriverView({
 
       {done && <div className="order-12"><ProvaEntregaCard entrega={entrega} /></div>}
 
-      {/* Etapa concluir: resumo */}
-      {canFinish && etapa === "concluir" && (
-        <div className="painel order-[13] space-y-3 p-5">
-          <h2 className="font-semibold flex items-center gap-2">
-            <IconConfirmado className="w-5 h-5 text-success" /> Pronto para concluir
-          </h2>
-          <ul className="space-y-1.5 text-sm">
-            <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 shrink-0 text-success" /> Nome de quem recebeu: <strong>{receiver.nome}</strong>
-            </li>
-            <li className="flex items-center gap-2">
-              {assinaturaSalva
-                ? <><Check className="h-4 w-4 shrink-0 text-success" /> Assinatura registrada</>
-                : <span className="text-muted-foreground">Assinatura não registrada. Você pode concluir só com o nome, ou voltar e pegar a assinatura.</span>}
-            </li>
-            <li className="flex items-center gap-2">
-              {fotoSalva
-                ? <><Check className="h-4 w-4 shrink-0 text-success" /> Foto registrada</>
-                : <span className="text-muted-foreground">Sem foto. É opcional.</span>}
-            </li>
-          </ul>
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            <Info label="Documento" value={receiver.documento} />
-            <Info label="Endereço" value={enderecoCompleto} className="col-span-2" />
-            {receiver.observacoes && <Info label="Observações" value={receiver.observacoes} className="col-span-2" />}
-          </dl>
-          <button type="button" onClick={() => setEtapa("assinatura")} className="text-sm text-primary hover:underline">
-            Voltar para a assinatura
-          </button>
-        </div>
-      )}      {/* Sticky action bar */}
+      {/* Sticky action bar */}
       {(canStart || canFinish) && (
         <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 order-[16] transform-gpu border-t border-border/70 bg-background/95 px-3 py-3 backdrop-blur-sm md:left-20 md:bottom-4 md:border-t-0 md:bg-transparent md:backdrop-blur-none xl:left-60">
           <div className="mx-auto w-full min-w-0 max-w-2xl">
@@ -728,7 +814,7 @@ function DriverView({
               <button onClick={onIniciar} disabled={pending}
                 className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
                 {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconRota className="w-5 h-5" />}
-                {pending ? "Capturando GPS..." : "Iniciar rota"}
+                {pending ? "Iniciando rota..." : "Iniciar rota"}
               </button>
             )}
             {canFinish && etapa === "rota" && (
@@ -743,18 +829,46 @@ function DriverView({
                 <IconDocumento className="w-5 h-5" /> Pegar assinatura
               </button>
             )}
-            {canFinish && etapa === "assinatura" && (
-              <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome || provaPendente}
-                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-50">
-                <IconDocumento className="w-5 h-5" /> {!receiver.nome ? "Falta o nome do recebedor" : provaPendente ? "Salve a assinatura ou foto para continuar" : "Continuar para concluir"}
+            {canFinish && etapa === "assinatura" && !confirmando && (
+              <button
+                onClick={() => setConfirmando(true)}
+                disabled={pending || !receiver.nome.trim() || estadoProva.pendente || ocorrenciaPendente}
+                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-success px-3 text-center text-base font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50"
+              >
+                <IconConfirmado className="w-5 h-5 shrink-0" />
+                {!receiver.nome.trim()
+                  ? "Falta o nome do recebedor"
+                  : estadoProva.pendente
+                    ? "Salve a prova ou continue sem salvar"
+                    : ocorrenciaPendente
+                      ? "Registre a ocorrência ou dispense acima"
+                      : "Concluir entrega"}
               </button>
             )}
-            {canFinish && etapa === "concluir" && (
-              <button onClick={onConcluir} disabled={pending || !receiver.nome}
-                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-success text-success-foreground text-base font-semibold hover:opacity-90 disabled:opacity-50">
-                {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
-                {pending ? "Capturando GPS..." : "Concluir entrega"}
-              </button>
+            {canFinish && etapa === "assinatura" && confirmando && (
+              <div className="space-y-3 rounded-md border bg-card p-4 shadow-sm" role="group" aria-label="Confirmar conclusão">
+                <p className="font-semibold">Concluir para {receiver.nome.trim()}?</p>
+                <ul className="space-y-1 text-sm text-muted-foreground">
+                  <li>{estadoProva.assinaturaRegistrada ? "Assinatura registrada." : "Sem assinatura registrada."} {estadoProva.fotoRegistrada ? "Foto registrada." : "Sem foto registrada."}</li>
+                  {avisoConclusao && <li className="font-medium text-warning-foreground">{avisoConclusao}</li>}
+                </ul>
+                <button
+                  onClick={() => onConcluir(avisoConclusao)}
+                  disabled={pending}
+                  className="flex h-14 w-full items-center justify-center gap-2 rounded-md bg-success text-base font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
+                  {pending ? "Concluindo entrega..." : "Confirmar conclusão"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmando(false)}
+                  disabled={pending}
+                  className="flex min-h-11 w-full items-center justify-center rounded-md border font-semibold disabled:opacity-50"
+                >
+                  Voltar e conferir
+                </button>
+              </div>
             )}
           </div>
         </div>

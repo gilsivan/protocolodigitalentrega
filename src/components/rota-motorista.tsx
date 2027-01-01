@@ -69,34 +69,59 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
     salvarOrdem.mutate(nova);
   }
 
-  async function iniciarRota() {
-    if (escolhidas.length === 0) return;
-    setIniciando(true);
+  async function anexarPosicao(ids: string[]) {
     const pos = await new Promise<GeolocationPosition | null>((res) => {
       if (!navigator.geolocation) return res(null);
       navigator.geolocation.getCurrentPosition((p) => res(p), () => res(null), { enableHighAccuracy: true, timeout: 8000 });
     });
+    if (!pos) return;
     const agora = new Date().toISOString();
-    let ok = 0;
+    let falhas = 0;
+    for (const id of ids) {
+      const { error } = await supabase.from("entregas").update({
+        lat_inicial: pos.coords.latitude,
+        lng_inicial: pos.coords.longitude,
+        gps_lat_atual: pos.coords.latitude,
+        gps_lng_atual: pos.coords.longitude,
+        gps_atualizado_em: agora,
+      }).eq("id", id);
+      if (error) falhas += 1;
+    }
+    if (falhas > 0) {
+      toast.warning("A rota foi iniciada, mas a posição do GPS não foi anexada a todas as entregas.");
+      return;
+    }
+    qc.invalidateQueries({ queryKey: ["entregas-dash"] });
+  }
+
+  async function iniciarRota() {
+    if (escolhidas.length === 0) return;
+    setIniciando(true);
+    const agora = new Date().toISOString();
+    const iniciadas: EntregaPlano[] = [];
+    let falhas = 0;
+    // Transição primeiro: GPS não segura a saída do motorista.
     for (const e of escolhidas) {
       const { error } = await supabase.from("entregas").update({
         status: "em_rota",
         ordem_rota: e.ordem_rota,
         rota_inicio_at: agora,
         data_inicio_rota: agora,
-        lat_inicial: pos?.coords.latitude ?? null,
-        lng_inicial: pos?.coords.longitude ?? null,
-        gps_lat_atual: pos?.coords.latitude ?? null,
-        gps_lng_atual: pos?.coords.longitude ?? null,
-        gps_atualizado_em: pos ? agora : null,
       }).eq("id", e.id);
-      if (!error) ok += 1;
+      if (error) falhas += 1;
+      else iniciadas.push(e);
     }
     setIniciando(false);
     await qc.invalidateQueries({ queryKey: ["entregas-dash"] });
-    if (ok === 0) { toast.error("Não foi possível iniciar a rota. Tente de novo."); return; }
-    toast.success(ok === 1 ? "Rota iniciada com 1 entrega." : `Rota iniciada com ${ok} entregas.`);
-    const primeira = emRota[0] ?? escolhidas[0];
+    if (iniciadas.length === 0) { toast.error("Não foi possível iniciar a rota. Confira a conexão e tente de novo."); return; }
+    if (falhas > 0) {
+      toast.warning(`Rota iniciada com ${iniciadas.length} de ${escolhidas.length} entregas. ${falhas} não saíram, tente iniciar de novo.`);
+    } else {
+      toast.success(iniciadas.length === 1 ? "Rota iniciada com 1 entrega." : `Rota iniciada com ${iniciadas.length} entregas.`);
+    }
+    // Posição entra depois, em segundo plano, para todas que saíram.
+    void anexarPosicao(iniciadas.map((e) => e.id));
+    const primeira = emRota[0] ?? iniciadas[0];
     if (primeira) router.navigate({ to: "/app/entregas/$id", params: { id: primeira.id } });
   }
 
@@ -118,15 +143,16 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
             <li key={e.id} className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold tabular-nums text-primary-foreground">{i + 1}</span>
               {!ativa && (
-                <input
-                  type="checkbox"
-                  aria-label={`Incluir ${e.cliente_nome} nesta rota`}
-                  checked={selecionadas.has(e.id)}
-                  onChange={(ev) => setSelecionadas((s) => { const n = new Set(s); if (ev.target.checked) n.add(e.id); else n.delete(e.id); return n; })}
-                  className="h-5 w-5 shrink-0 accent-[#6f5836]"
-                />
+                <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center" aria-label={`Incluir ${e.cliente_nome} nesta rota`}>
+                  <input
+                    type="checkbox"
+                    checked={selecionadas.has(e.id)}
+                    onChange={(ev) => setSelecionadas((s) => { const n = new Set(s); if (ev.target.checked) n.add(e.id); else n.delete(e.id); return n; })}
+                    className="h-6 w-6 shrink-0 accent-[#6f5836]"
+                  />
+                </label>
               )}
-              <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1">
+              <Link to="/app/entregas/$id" params={{ id: e.id }} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <strong className="truncate text-sm">{e.cliente_nome}</strong>
                   {proxima?.id === e.id && <span className="rounded-full bg-bronze/15 px-2 py-0.5 text-xs font-semibold text-bronze">Próxima parada</span>}
@@ -136,9 +162,9 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
                   {e.lojas?.nome_fantasia ? `${e.lojas.nome_fantasia} · ` : ""}Pedido {e.numero_pedido} · {[e.endereco, e.cidade].filter(Boolean).join(", ")}
                 </span>
               </Link>
-              <span className="flex shrink-0 flex-col gap-1">
-                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-9 w-10 items-center justify-center campo disabled:opacity-35"><ArrowUp className="h-4 w-4" /></button>
-                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-9 w-10 items-center justify-center campo disabled:opacity-35"><ArrowDown className="h-4 w-4" /></button>
+              <span className="flex shrink-0 flex-col gap-2">
+                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35"><ArrowUp className="h-4 w-4" /></button>
+                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35"><ArrowDown className="h-4 w-4" /></button>
               </span>
             </li>
           );
