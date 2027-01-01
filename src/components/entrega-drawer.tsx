@@ -90,7 +90,7 @@ export function EntregaDrawer({
           <SheetTitle className="font-serif text-2xl font-medium leading-tight">
             {entrega ? `Pedido ${entrega.numero_pedido}` : "Entrega"}
           </SheetTitle>
-          <SheetDescription className="font-mono text-xs">
+          <SheetDescription className="texto-copiavel font-mono text-xs">
             {entrega?.protocolo ?? "Carregando registro..."}
           </SheetDescription>
         </SheetHeader>
@@ -121,8 +121,8 @@ export function EntregaDrawer({
               <section className="painel p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold">{entrega.cliente_nome}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{endereco || "Endereço não informado"}</p>
+                    <h3 className="texto-copiavel truncate text-base font-semibold">{entrega.cliente_nome}</h3>
+                    <p className="texto-copiavel mt-1 text-sm leading-relaxed text-muted-foreground">{endereco || "Endereço não informado"}</p>
                   </div>
                   <StatusBadge status={entrega.status} />
                 </div>
@@ -172,7 +172,7 @@ export function EntregaDrawer({
                     href={mapaUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-input bg-card px-4 text-sm font-semibold hover:bg-muted/60"
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-semibold hover:bg-muted/60"
                   >
                     Abrir no mapa <ExternalLink className="h-4 w-4" />
                   </a>
@@ -180,7 +180,7 @@ export function EntregaDrawer({
                 <Link
                   to="/app/entregas/$id"
                   params={{ id: entrega.id }}
-                  className="flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
                 >
                   <Expand className="h-4 w-4" /> Página completa
                 </Link>

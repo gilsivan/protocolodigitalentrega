@@ -5,10 +5,11 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
-import { Plus, X, Loader2 } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmarAcao } from "@/components/confirmar-acao";
 import { EstadoErro } from "@/components/estado-erro";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/app/lojas")({
   component: LojasPage,
@@ -75,12 +76,12 @@ function LojasPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <p className="micro-label">Cadastro</p>
-          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Lojas</h1>
+          <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">Lojas</h1>
           <p className="text-sm text-muted-foreground">Gerencie as lojas que utilizam a plataforma</p>
         </div>
         <button
           onClick={() => setOpen(true)}
-          className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2"
+          className="h-control px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2"
         >
           <Plus className="w-4 h-4" /> Nova Loja
         </button>
@@ -97,7 +98,7 @@ function LojasPage() {
       <div className="painel overflow-hidden">
         <div className="@container overflow-x-hidden">
           <table className="w-full table-fixed text-sm">
-            <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <thead className="border-b bg-muted/45 text-xs uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-3 py-3 sm:px-4">Nome Fantasia</th>
                 <th className="hidden w-[176px] px-4 py-3 text-left @[560px]:table-cell">CNPJ</th>
@@ -151,13 +152,12 @@ function LojasPage() {
       </div>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-md border bg-card shadow-md" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="font-semibold">Nova Loja</h3>
-              <button onClick={() => setOpen(false)} className="p-1 hover:bg-muted rounded"><X className="w-4 h-4" /></button>
-            </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90dvh] sm:max-w-2xl overflow-y-auto p-0">
+          <DialogHeader className="border-b p-4 pr-14 text-left">
+            <DialogTitle>Nova Loja</DialogTitle>
+            <DialogDescription>Preencha os dados e confirme para cadastrar.</DialogDescription>
+          </DialogHeader>
             <form
               onSubmit={(e) => { e.preventDefault(); create.mutate(form); }}
               className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4"
@@ -174,26 +174,26 @@ function LojasPage() {
                 ["estado", "Estado (UF)"],
               ] as Array<[keyof LojaForm, string, boolean?]>).map(([key, label, required]) => (
                 <div key={key} className={`min-w-0 ${key === "endereco" ? "md:col-span-2" : ""}`}>
-                  <label className="text-xs font-medium text-muted-foreground">{label}{required && " *"}</label>
+                  <label htmlFor={`loja-${key}`} className="text-xs font-medium text-muted-foreground">{label}{required && " *"}</label>
                   <input
+                    id={`loja-${key}`}
                     required={required}
                     value={form[key]}
                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                    className="mt-1 h-10 w-full min-w-0 px-3 campo"
+                    className="mt-1 h-control w-full min-w-0 px-3 campo"
                   />
                 </div>
               ))}
               <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setOpen(false)} className="h-10 px-4 rounded-[10px] border bg-card shadow-xs hover:bg-muted text-sm">Cancelar</button>
-                <button disabled={create.isPending} type="submit" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
+                <button type="button" onClick={() => setOpen(false)} className="h-control px-4 rounded-md border bg-card shadow-xs hover:bg-muted text-sm">Cancelar</button>
+                <button disabled={create.isPending} type="submit" className="h-control px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
                   {create.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                   Cadastrar
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

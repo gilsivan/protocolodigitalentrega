@@ -25,7 +25,7 @@ export function EstadoErro({
           </span>
           <div className="min-w-0">
             <h2 className="text-sm font-semibold">{titulo}</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{descricao}</p>
+            <p className="texto-copiavel mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{descricao}</p>
           </div>
         </div>
         {onTentarNovamente && (
@@ -33,7 +33,7 @@ export function EstadoErro({
             type="button"
             onClick={onTentarNovamente}
             disabled={tentando}
-            className="flex min-h-11 shrink-0 items-center justify-center rounded-[10px] border border-input bg-card px-4 text-sm font-semibold hover:bg-muted/60 disabled:opacity-60"
+            className="flex min-h-11 shrink-0 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-semibold hover:bg-muted/60 disabled:opacity-60"
           >
             {tentando ? "Tentando..." : "Tentar de novo"}
           </button>

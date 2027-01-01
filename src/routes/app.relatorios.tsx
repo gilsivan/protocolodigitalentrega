@@ -1,10 +1,10 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { agrupar, filtrarPeriodo, gerarCsv, resumoRelatorio, type PeriodoRelatorio } from "@/lib/relatorios";
+import { agrupar, compararMetrica, filtrarPeriodo, filtrarPeriodoAnterior, gerarCsv, resumoRelatorio, type PeriodoRelatorio } from "@/lib/relatorios";
 import { AvisoDadosDesatualizados, EstadoErro } from "@/components/estado-erro";
 
 
@@ -76,7 +76,16 @@ function Relatorios() {
   const list = useMemo(() => filtrarPeriodo(todas, periodo), [todas, periodo]);
   const idsPeriodo = useMemo(() => new Set(list.map((e) => e.id)), [list]);
   const ocorrenciasPeriodo = (ocorrencias ?? []).filter((o) => idsPeriodo.has(o.entrega_id)).length;
+  const listaAnterior = filtrarPeriodoAnterior(todas, periodo);
+  const idsAnterior = new Set((listaAnterior ?? []).map((e) => e.id));
+  const ocorrenciasAnterior = listaAnterior
+    ? (ocorrencias ?? []).filter((o) => idsAnterior.has(o.entrega_id)).length
+    : null;
   const resumo = resumoRelatorio(list, ocorrenciasPeriodo);
+  const resumoAnterior = listaAnterior
+    ? resumoRelatorio(listaAnterior, ocorrenciasAnterior ?? 0)
+    : null;
+  const periodoBusca = periodo === "tudo" ? undefined : periodo;
   const porMotorista = agrupar(list, "motorista");
   const porLoja = agrupar(list, "loja");
   const total = resumo.total;
@@ -128,7 +137,7 @@ function Relatorios() {
       <div className="space-y-5">
         <div className="pb-1">
           <p className="micro-label">Indicadores</p>
-          <h1 className="font-serif text-[30px] font-medium leading-tight">Relatórios</h1>
+          <h1 className="font-serif text-3xl font-medium leading-tight">Relatórios</h1>
         </div>
         <EstadoErro
           titulo="Não foi possível carregar os relatórios"
@@ -147,7 +156,7 @@ function Relatorios() {
     <div className="space-y-5">
       <div className="pb-1">
         <p className="micro-label">Indicadores</p>
-        <h1 className="font-serif text-[30px] font-medium leading-tight">Relatórios</h1>
+        <h1 className="font-serif text-3xl font-medium leading-tight">Relatórios</h1>
         <p className="mt-1 text-sm text-muted-foreground">Estatísticas operacionais {role === "loja" ? "da sua loja" : "gerais"}, pela data em que a entrega foi criada.</p>
       </div>
 
@@ -165,7 +174,7 @@ function Relatorios() {
       <div className="flex flex-wrap items-center gap-2">
         {([["hoje", "Hoje"], ["7d", "7 dias"], ["30d", "30 dias"], ["tudo", "Tudo"]] as const).map(([valor, rotulo]) => (
           <button key={valor} type="button" onClick={() => setPeriodo(valor)} aria-pressed={periodo === valor}
-            className={`h-10 rounded-[10px] px-4 text-sm font-medium ${periodo === valor ? "bg-primary text-primary-foreground" : "campo hover:bg-muted/60"}`}>
+            className={`h-10 rounded-md px-4 text-sm font-medium ${periodo === valor ? "bg-primary text-primary-foreground" : "campo hover:bg-muted/60"}`}>
             {rotulo}
           </button>
         ))}
@@ -182,22 +191,34 @@ function Relatorios() {
         </button>
       </div>
 
-      <section aria-label="Indicadores" className="painel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0">
-        <Kpi label="Total" value={total} />
-        <Kpi label="Entregues" value={entregues} />
-        <Kpi label="Contestadas" value={contestadas} alert={contestadas > 0} />
-        <Kpi label="Taxa de confirmação" value={`${taxaConf}%`} hint={`${confirmadas} de ${entregues} entregues confirmadas pelo cliente`} />
-        <Kpi label="No prazo" value={resumo.noPrazo} hint="entregues até a data prevista" />
-        <Kpi label="Atrasadas" value={resumo.atrasadas} alert={resumo.atrasadas > 0} hint="entregues depois do previsto ou vencidas em aberto" />
-        <Kpi label="Tempo médio de rota" value={formatDuration(tempoMedio)} />
-        <Kpi label="Ocorrências" value={resumo.ocorrencias} alert={resumo.ocorrencias > 0} hint="registradas nas entregas do período" />
-        <Kpi label="Pendentes" value={pendentes} />
-        <Kpi label="Em rota" value={emRota} />
-        <Kpi label="Confirmadas" value={confirmadas} hint="pelo link do cliente" />
-        <Kpi label="Sem data prevista" value={resumo.semPrazo} hint="não entram na conta de prazo" />
+      <section aria-label="Indicadores" className="painel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4">
+        <Kpi label="Total" value={total} hint="entregas criadas no período" comparacao={compararMetrica(total, resumoAnterior?.total)} busca={{ periodo: periodoBusca }} />
+        <Kpi label="Entregues" value={entregues} hint="entregue ou confirmada pelo cliente" comparacao={compararMetrica(entregues, resumoAnterior?.entregues)} sentidoBom="subir" busca={{ periodo: periodoBusca, status: "entregue" }} />
+        <Kpi label="Contestadas" value={contestadas} alert={contestadas > 0} hint="cliente contestou o recebimento" comparacao={compararMetrica(contestadas, resumoAnterior?.contestadas)} sentidoBom="descer" busca={{ periodo: periodoBusca, status: "contestada" }} />
+        <Kpi label="Taxa de confirmação" value={`${taxaConf}%`} hint={`${confirmadas} de ${entregues} entregues confirmadas pelo cliente`} comparacao={compararMetrica(taxaConf, resumoAnterior?.taxaConfirmacao)} sentidoBom="subir" busca={{ periodo: periodoBusca, status: "confirmada" }} />
+        <Kpi label="No prazo" value={resumo.noPrazo} hint="entregues até a data prevista" comparacao={compararMetrica(resumo.noPrazo, resumoAnterior?.noPrazo)} sentidoBom="subir" busca={{ periodo: periodoBusca }} />
+        <Kpi label="Atrasadas" value={resumo.atrasadas} alert={resumo.atrasadas > 0} hint="entregues depois do previsto ou vencidas em aberto" comparacao={compararMetrica(resumo.atrasadas, resumoAnterior?.atrasadas)} sentidoBom="descer" busca={{ periodo: periodoBusca }} />
+        <Kpi label="Tempo médio de rota" value={formatDuration(tempoMedio)} hint="média das entregas concluídas com tempo registrado" comparacao={compararMetrica(Math.round(tempoMedio / 60), resumoAnterior ? Math.round(resumoAnterior.tempoMedioSegundos / 60) : null)} comparacaoUnidade="min" sentidoBom="descer" busca={{ periodo: periodoBusca }} />
+        <Kpi label="Ocorrências" value={resumo.ocorrencias} alert={resumo.ocorrencias > 0} hint="registradas nas entregas do período" comparacao={compararMetrica(resumo.ocorrencias, resumoAnterior?.ocorrencias)} sentidoBom="descer" busca={{ periodo: periodoBusca }} />
+        <Kpi label="Pendentes" value={pendentes} hint="aguardando saída, com ou sem motorista" comparacao={compararMetrica(pendentes, resumoAnterior?.pendentes)} busca={{ periodo: periodoBusca, status: "pendente" }} />
+        <Kpi label="Em rota" value={emRota} hint="motorista saiu e ainda não concluiu" comparacao={compararMetrica(emRota, resumoAnterior?.emRota)} busca={{ periodo: periodoBusca, status: "em_rota" }} />
+        <Kpi label="Confirmadas" value={confirmadas} hint="recebimento confirmado pelo link do cliente" comparacao={compararMetrica(confirmadas, resumoAnterior?.confirmadas)} sentidoBom="subir" busca={{ periodo: periodoBusca, status: "confirmada" }} />
+        <Kpi label="Sem data prevista" value={resumo.semPrazo} hint="não entram na conta de prazo" comparacao={compararMetrica(resumo.semPrazo, resumoAnterior?.semPrazo)} sentidoBom="descer" busca={{ periodo: periodoBusca }} />
       </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <details className="painel p-5">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Como cada métrica é calculada</summary>
+        <dl className="mt-2 grid gap-3 text-sm leading-relaxed text-muted-foreground md:grid-cols-2">
+          <div><dt className="font-semibold text-foreground">Período</dt><dd>Usa a data de criação da entrega. A comparação usa o período imediatamente anterior, com a mesma duração. Em Tudo, não há comparação.</dd></div>
+          <div><dt className="font-semibold text-foreground">Entregues e confirmação</dt><dd>Entregues soma os status entregue e confirmada. A taxa divide confirmadas por entregues.</dd></div>
+          <div><dt className="font-semibold text-foreground">Prazo</dt><dd>No prazo compara a data de entrega com a data prevista. Atrasada inclui entrega depois do previsto e entrega aberta vencida.</dd></div>
+          <div><dt className="font-semibold text-foreground">Tempo médio</dt><dd>Usa somente entregas concluídas com tempo de rota registrado; entregas sem esse dado não entram na média.</dd></div>
+          <div><dt className="font-semibold text-foreground">Ocorrências</dt><dd>Conta ocorrências ligadas às entregas criadas no período selecionado.</dd></div>
+          <div><dt className="font-semibold text-foreground">Aprofundar</dt><dd>Toque em um indicador ou grupo para abrir Entregas já filtrada. Alguns indicadores abrem o período inteiro porque a tabela não tem filtro específico de prazo ou ocorrência.</dd></div>
+        </dl>
+      </details>
+
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="painel min-w-0 p-5">
           <h2 className="mb-4 text-sm font-semibold">Distribuição por status</h2>
           <div className="space-y-3">
@@ -220,25 +241,25 @@ function Relatorios() {
           <div className="flex items-end gap-2 h-40">
             {dias.map((d) => (
               <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <div className="text-[11px] font-medium">{d.value}</div>
+                <div className="text-xs font-medium">{d.value}</div>
                 <div className="relative flex w-full flex-1 items-end overflow-hidden rounded-t-lg bg-muted/60">
                   <div className="w-full rounded-t-lg bg-primary transition-all duration-500" style={{ height: `${(d.value / maxDia) * 100}%` }} />
                 </div>
-                <div className="text-[10px] text-muted-foreground uppercase">{d.label}</div>
+                <div className="text-xs text-muted-foreground uppercase">{d.label}</div>
               </div>
             ))}
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <TabelaGrupo titulo="Por motorista" linhas={porMotorista} />
-        <TabelaGrupo titulo="Por loja" linhas={porLoja} />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <TabelaGrupo titulo="Por motorista" linhas={porMotorista} tipo="motorista" periodo={periodoBusca} />
+        <TabelaGrupo titulo="Por loja" linhas={porLoja} tipo="loja" periodo={periodoBusca} />
       </div>
     </div>
   );
 }
 
-function TabelaGrupo({ titulo, linhas }: { titulo: string; linhas: ReturnType<typeof agrupar> }) {
+function TabelaGrupo({ titulo, linhas, tipo, periodo }: { titulo: string; linhas: ReturnType<typeof agrupar>; tipo: "motorista" | "loja"; periodo?: "hoje" | "7d" | "30d" }) {
   const max = Math.max(1, ...linhas.map((l) => l.total));
   return (
     <section className="painel min-w-0 overflow-hidden">
@@ -248,7 +269,15 @@ function TabelaGrupo({ titulo, linhas }: { titulo: string; linhas: ReturnType<ty
       ) : (
         <div className="divide-y">
           {linhas.map((l) => (
-            <div key={l.nome} className="px-5 py-3">
+            <Link
+              key={l.id ?? l.nome}
+              to="/app/entregas"
+              search={tipo === "motorista"
+                ? { periodo, motorista: l.id ?? "__sem__" }
+                : { periodo, loja: l.id ?? undefined }}
+              className="block px-5 py-3 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+              aria-label={`Ver entregas de ${l.nome}`}
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                 <strong className="min-w-0 truncate">{l.nome}</strong>
                 <span className="tabular-nums text-muted-foreground">{l.entregues} de {l.total} entregues</span>
@@ -259,7 +288,7 @@ function TabelaGrupo({ titulo, linhas }: { titulo: string; linhas: ReturnType<ty
               <p className="mt-1.5 text-xs text-muted-foreground">
                 {l.atrasadas} {l.atrasadas === 1 ? "atrasada" : "atrasadas"} · tempo médio {formatDuration(l.tempoMedioSegundos)}
               </p>
-            </div>
+            </Link>
           ))}
         </div>
       )}
@@ -267,12 +296,52 @@ function TabelaGrupo({ titulo, linhas }: { titulo: string; linhas: ReturnType<ty
   );
 }
 
-function Kpi({ label, value, hint, alert }: { label: string; value: string | number; hint?: string; alert?: boolean }) {
+function Kpi({
+  label,
+  value,
+  hint,
+  alert,
+  comparacao,
+  comparacaoUnidade,
+  sentidoBom,
+  busca,
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  alert?: boolean;
+  comparacao?: ReturnType<typeof compararMetrica>;
+  comparacaoUnidade?: string;
+  sentidoBom?: "subir" | "descer";
+  busca: { periodo?: "hoje" | "7d" | "30d"; status?: string };
+}) {
+  const favoravel = comparacao && sentidoBom
+    ? sentidoBom === "subir" ? comparacao.diferenca > 0 : comparacao.diferenca < 0
+    : null;
+  const desfavoravel = comparacao && sentidoBom
+    ? sentidoBom === "subir" ? comparacao.diferenca < 0 : comparacao.diferenca > 0
+    : null;
+  const rotuloComparacao = comparacao
+    ? comparacaoUnidade && comparacao.diferenca !== 0
+      ? `${comparacao.diferenca > 0 ? "+" : ""}${comparacao.diferenca} ${comparacaoUnidade} vs. período anterior`
+      : comparacao.rotulo
+    : null;
+
   return (
-    <div className="min-w-0 px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
+    <Link
+      to="/app/entregas"
+      search={busca}
+      className="nao-selecionavel block min-w-0 px-4 py-4 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 sm:px-5"
+      aria-label={`Aprofundar indicador ${label}`}
+    >
       <div className="micro-label truncate">{label}</div>
-      <div className={`mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>{value}</div>
-      {hint && <div className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{hint}</div>}
-    </div>
+      <div className={`mt-1.5 font-serif text-3xl font-medium leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>{value}</div>
+      {hint && <div className="mt-1.5 text-xs leading-snug text-muted-foreground">{hint}</div>}
+      {rotuloComparacao && (
+        <div className={`mt-1 text-xs font-medium tabular-nums ${favoravel ? "text-success" : desfavoravel ? "text-destructive" : "text-muted-foreground"}`}>
+          {rotuloComparacao}
+        </div>
+      )}
+    </Link>
   );
 }

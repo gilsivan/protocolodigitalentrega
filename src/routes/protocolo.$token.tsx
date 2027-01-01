@@ -156,7 +156,7 @@ function ProtocoloPublico() {
       <div className="mx-auto max-w-2xl space-y-5">
         <header className="pb-2">
           <p className="micro-label flex items-center gap-2"><IconSeloPde className="h-6 w-6 text-bronze" /> PDE · Portal do Cliente</p>
-          <h1 className="mt-2 break-words font-serif text-[28px] font-medium leading-tight sm:text-[32px]">Confirmação de recebimento</h1>
+          <h1 className="mt-2 break-words font-serif text-3xl font-medium leading-tight sm:text-3xl">Confirmação de recebimento</h1>
           <p className="mt-1 text-sm text-muted-foreground">Loja {entrega.loja_nome ?? "-"}</p>
         </header>
 
@@ -164,7 +164,7 @@ function ProtocoloPublico() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="micro-label">Protocolo</div>
-              <div className="mt-1 break-all font-mono text-[15px] font-semibold tabular-nums">{entrega.protocolo}</div>
+              <div className="texto-copiavel mt-1 break-all font-mono text-base font-semibold tabular-nums">{entrega.protocolo}</div>
             </div>
             <StatusBadge status={entrega.status} />
           </div>
@@ -172,15 +172,15 @@ function ProtocoloPublico() {
           <dl className="grid grid-cols-1 gap-4 border-t pt-4 text-sm sm:grid-cols-2 [&>*]:min-w-0">
             <div>
               <dt className="micro-label">Pedido</dt>
-              <dd className="break-words font-medium [overflow-wrap:anywhere]">{entrega.numero_pedido}</dd>
+              <dd className="texto-copiavel break-words font-medium [overflow-wrap:anywhere]">{entrega.numero_pedido}</dd>
             </div>
             <div>
               <dt className="micro-label">Destinatário</dt>
-              <dd className="break-words font-medium [overflow-wrap:anywhere]">{entrega.cliente_nome}</dd>
+              <dd className="texto-copiavel break-words font-medium [overflow-wrap:anywhere]">{entrega.cliente_nome}</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="micro-label flex items-center gap-1"><IconLocal className="w-3 h-3" /> Endereço</dt>
-              <dd>{entrega.endereco}{entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}</dd>
+              <dd className="texto-copiavel">{entrega.endereco}{entrega.cidade && `, ${entrega.cidade}/${entrega.estado ?? ""}`}</dd>
             </div>
             {entrega.data_prevista && (
               <div>
@@ -209,7 +209,7 @@ function ProtocoloPublico() {
           <section className="space-y-3 painel p-5 md:p-6" aria-label="Nota fiscal">
             <div>
               <p className="micro-label">Nota fiscal da sua compra</p>
-              <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Abrir a NF-e</h2>
+              <h2 className="mt-1.5 font-serif text-2xl font-medium leading-tight">Abrir a NF-e</h2>
             </div>
             <ResumoNotaFiscal chave={entrega.chave_nfe} />
             <BotoesNotaFiscal chave={entrega.chave_nfe} />
@@ -232,7 +232,7 @@ function ProtocoloPublico() {
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 onClick={() => confirmar.mutate()} disabled={confirmar.isPending}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[11px] bg-success font-medium text-success-foreground shadow-sm transition-all hover:-translate-y-px hover:shadow-md disabled:opacity-60"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-md bg-success font-medium text-success-foreground shadow-sm transition-all hover:-translate-y-px hover:shadow-md disabled:opacity-60"
               >
                 {confirmar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
                 Confirmar recebimento
@@ -272,7 +272,7 @@ function ProtocoloPublico() {
                 <button onClick={() => setContestOpen(false)} className="h-10 campo px-4 text-sm font-medium hover:bg-muted/60">Cancelar</button>
                 <button
                   onClick={() => contestar.mutate()} disabled={contestar.isPending}
-                  className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md disabled:opacity-60"
+                  className="flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md disabled:opacity-60"
                 >
                   {contestar.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                   Enviar contestação
@@ -288,7 +288,7 @@ function ProtocoloPublico() {
             Não repasse este link. Dúvida sobre seus dados: fale com a loja onde comprou.
           </p>
           <p className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] uppercase tracking-[0.12em]">Protocolo Digital de Entrega · Registro de confirmação</span>
+            <span className="text-xs uppercase tracking-[0.12em]">Protocolo Digital de Entrega · Registro de confirmação</span>
             <LinksLegais />
           </p>
         </footer>
@@ -345,7 +345,7 @@ function MotoristaACaminho({ entrega }: { entrega: ProtocoloData }) {
           <p className="micro-label flex items-center gap-2">
             <IconRota className="h-3.5 w-3.5 text-bronze" /> Entrega em andamento
           </p>
-          <h2 className="mt-1.5 font-serif text-[24px] font-medium leading-tight">Motorista a caminho</h2>
+          <h2 className="mt-1.5 font-serif text-2xl font-medium leading-tight">Motorista a caminho</h2>
           <p className="mt-1 text-sm text-muted-foreground" role="status">
             {entrega.motorista_nome ? `${entrega.motorista_nome} saiu com o seu pedido` : "Seu pedido saiu para entrega"}
             {entrega.data_inicio_rota &&

@@ -242,7 +242,7 @@ export function ConfirmacaoEntrega({
           <canvas
             ref={canvasRef}
             aria-label="Quadro para a assinatura de quem recebeu"
-            className="block h-40 w-full touch-none rounded-[10px] border border-input bg-white"
+            className="block h-40 w-full touch-none rounded-md border border-input bg-white"
             style={{ touchAction: "none" }}
             onPointerDown={(evento) => {
               evento.preventDefault();
@@ -328,7 +328,7 @@ export function ConfirmacaoEntrega({
           onChange={(evento) => void selecionarFoto(evento.target.files?.[0])}
         />
         {fotoPrevia ? (
-          <div className="mt-3 overflow-hidden rounded-[10px] border bg-card">
+          <div className="mt-3 overflow-hidden rounded-md border bg-card">
             <img src={fotoPrevia} alt="Prévia da foto da entrega" className="max-h-64 w-full bg-muted/40 object-contain" />
             <div className="space-y-3 p-3">
               <p className="truncate text-xs text-muted-foreground">
@@ -381,7 +381,7 @@ export function ConfirmacaoEntrega({
           <button
             type="button"
             onClick={() => inputFotoRef.current?.click()}
-            className="mt-3 flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-input bg-muted/25 px-4 py-4 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            className="mt-3 flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-muted/25 px-4 py-4 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <Camera className="h-6 w-6 text-bronze" />
             Tirar ou escolher foto

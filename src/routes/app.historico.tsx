@@ -56,7 +56,7 @@ function HistoricoMotorista() {
       <div className="mx-auto max-w-2xl space-y-5">
         <div className="pb-1">
           <p className="micro-label">Motorista</p>
-          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Histórico</h1>
+          <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">Histórico</h1>
         </div>
         <EstadoErro
           titulo="Não foi possível carregar seu histórico"
@@ -86,7 +86,7 @@ function HistoricoMotorista() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="pb-1">
         <p className="micro-label">Motorista</p>
-        <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Histórico</h1>
+        <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">Histórico</h1>
       </div>
 
       {isError && (
@@ -97,14 +97,14 @@ function HistoricoMotorista() {
         />
       )}
 
-      <section aria-label="Resumo do histórico" className="painel grid grid-cols-2 divide-x overflow-hidden">
+      <section aria-label="Resumo do histórico" className="painel nao-selecionavel grid grid-cols-2 divide-x overflow-hidden">
         <div className="px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
           <div className="micro-label">Entregas concluídas</div>
-          <div className="mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums">{total}</div>
+          <div className="mt-1.5 font-serif text-3xl font-medium leading-none tabular-nums">{total}</div>
         </div>
         <div className="px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
           <div className="micro-label">Tempo médio</div>
-          <div className="mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums">{formatDuration(tempoMedio)}</div>
+          <div className="mt-1.5 font-serif text-3xl font-medium leading-none tabular-nums">{formatDuration(tempoMedio)}</div>
         </div>
       </section>
 
@@ -138,7 +138,7 @@ function HistoricoMotorista() {
               className="block px-4 py-4 transition-colors hover:bg-muted/40">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[11px] font-mono text-muted-foreground truncate">{e.protocolo}</div>
+                  <div className="text-xs font-mono text-muted-foreground truncate">{e.protocolo}</div>
                   <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
                     <IconLoja className="w-3 h-3 shrink-0" /> {e.lojas?.nome_fantasia ?? "-"}

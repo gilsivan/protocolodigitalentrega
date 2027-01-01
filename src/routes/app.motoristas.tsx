@@ -5,10 +5,11 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
-import { Plus, X, Loader2 } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmarAcao } from "@/components/confirmar-acao";
 import { EstadoErro } from "@/components/estado-erro";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/app/motoristas")({
   component: MotoristasPage,
@@ -75,10 +76,10 @@ function MotoristasPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <p className="micro-label">Cadastro</p>
-          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Motoristas</h1>
+          <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">Motoristas</h1>
           <p className="text-sm text-muted-foreground">Cadastro e controle da frota</p>
         </div>
-        <button onClick={() => setOpen(true)} className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
+        <button onClick={() => setOpen(true)} className="h-control px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
           <Plus className="w-4 h-4" /> Novo Motorista
         </button>
       </div>
@@ -94,7 +95,7 @@ function MotoristasPage() {
       <div className="painel overflow-hidden">
         <div className="@container overflow-x-hidden">
           <table className="w-full table-fixed text-sm">
-            <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <thead className="border-b bg-muted/45 text-xs uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-3 py-3 sm:px-4">Nome</th>
                 <th className="hidden w-[160px] px-4 py-3 text-left @[640px]:table-cell">Veículo</th>
@@ -128,7 +129,7 @@ function MotoristasPage() {
                           updateStatus.mutate({ id: m.id, status });
                         }
                       }}
-                      className="min-h-11 max-w-[7.5rem] rounded-[9px] border bg-background px-2 py-1 text-xs"
+                      className="min-h-11 max-w-[7.5rem] rounded-sm border bg-background px-2 py-1 text-xs"
                     >
                       <option value="ativo">Ativo</option>
                       <option value="inativo">Inativo</option>
@@ -165,13 +166,12 @@ function MotoristasPage() {
         }}
       />
 
-      {open && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="bg-card rounded-md w-full max-w-3xl shadow-md border max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-card">
-              <h3 className="font-semibold">Novo Motorista</h3>
-              <button onClick={() => setOpen(false)} className="p-1 hover:bg-muted rounded"><X className="w-4 h-4" /></button>
-            </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90dvh] sm:max-w-3xl overflow-y-auto p-0">
+          <DialogHeader className="border-b p-4 pr-14 text-left">
+            <DialogTitle>Novo Motorista</DialogTitle>
+            <DialogDescription>Preencha os dados e confirme para cadastrar.</DialogDescription>
+          </DialogHeader>
             <form onSubmit={(e) => { e.preventDefault(); create.mutate(form); }} className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
               {([
                 ["nome","Nome completo",true],
@@ -182,26 +182,26 @@ function MotoristasPage() {
                 ["tipo_veiculo","Tipo do veículo"],["capacidade_carga","Capacidade de carga"],
               ] as Array<[keyof MForm, string, boolean?]>).map(([k,l,req]) => (
                 <div key={k} className="min-w-0">
-                  <label className="text-xs font-medium text-muted-foreground">{l}{req && " *"}</label>
+                  <label htmlFor={`motorista-${k}`} className="text-xs font-medium text-muted-foreground">{l}{req && " *"}</label>
                   <input
+                    id={`motorista-${k}`}
                     required={req}
                     type={k === "cnh_validade" ? "date" : "text"}
                     value={form[k]}
                     onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                    className="mt-1 h-10 w-full min-w-0 px-3 campo"
+                    className="mt-1 h-control w-full min-w-0 px-3 campo"
                   />
                 </div>
               ))}
               <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setOpen(false)} className="h-10 px-4 rounded-[10px] border bg-card shadow-xs hover:bg-muted text-sm">Cancelar</button>
-                <button disabled={create.isPending} type="submit" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
+                <button type="button" onClick={() => setOpen(false)} className="h-control px-4 rounded-md border bg-card shadow-xs hover:bg-muted text-sm">Cancelar</button>
+                <button disabled={create.isPending} type="submit" className="h-control px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
                   {create.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Cadastrar
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function ConfirmarAcao({
   return (
     <AlertDialog open={aberto} onOpenChange={onAbertoChange}>
       {children && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
-      <AlertDialogContent className="max-w-md rounded-[18px] border-border bg-card p-5 shadow-lg sm:p-6">
+      <AlertDialogContent className="max-w-md rounded-xl border-border bg-card p-5 shadow-lg sm:p-6">
         <AlertDialogHeader>
           <p className="micro-label text-destructive">Confirme antes de continuar</p>
           <AlertDialogTitle className="font-serif text-2xl font-medium leading-tight">
@@ -48,14 +48,14 @@ export function ConfirmarAcao({
         <AlertDialogFooter className="gap-2 sm:space-x-0">
           <AlertDialogCancel
             disabled={pendente}
-            className="min-h-11 rounded-[10px] border-input bg-card px-4 font-semibold hover:bg-muted/60"
+            className="min-h-11 rounded-md border-input bg-card px-4 font-semibold hover:bg-muted/60"
           >
             {rotuloCancelar}
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={pendente}
             onClick={onConfirmar}
-            className="min-h-11 rounded-[10px] bg-destructive px-4 font-semibold text-destructive-foreground hover:bg-destructive/90"
+            className="min-h-11 rounded-md bg-destructive px-4 font-semibold text-destructive-foreground hover:bg-destructive/90"
           >
             {pendente ? "Aplicando..." : rotuloConfirmar}
           </AlertDialogAction>

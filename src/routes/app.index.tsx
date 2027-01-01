@@ -38,11 +38,11 @@ function KPI({
 }) {
   return (
     <div className={`min-w-0 px-4 py-4 sm:px-5 ${alert ? "bg-destructive/5" : ""}`}>
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         {marca && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${marca}`} />}
         {label}
       </div>
-      <div className={`mt-1.5 text-[32px] font-semibold leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
+      <div className={`mt-1.5 text-3xl font-semibold leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
         {loading ? <Skeleton className="h-8 w-12" /> : value}
       </div>
       <p className="mt-1.5 truncate text-xs text-muted-foreground" title={hint}>{hint}</p>
@@ -132,7 +132,7 @@ function Dashboard() {
       <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
         <div>
           <p className="micro-label">{hoje}</p>
-          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">{title}</h1>
+          <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {carregando
               ? "Carregando registros..."
@@ -152,7 +152,7 @@ function Dashboard() {
         {role === "loja" && (
           <Link
             to="/app/entregas/nova"
-            className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md"
+            className="flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md"
           >
             <IconNovaEntrega className="h-4 w-4" /> Nova Entrega
           </Link>
@@ -178,7 +178,7 @@ function Dashboard() {
 
           <section
             aria-label="Indicadores da operação"
-            className="painel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0"
+            className="painel nao-selecionavel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0"
           >
             <KPI
               marca="bg-bronze"
@@ -240,7 +240,7 @@ function Dashboard() {
                         {motivos.map((motivo) => (
                           <span
                             key={motivo}
-                            className="rounded-full border border-destructive/25 bg-destructive/8 px-2 py-0.5 text-[11px] font-semibold text-destructive"
+                            className="rounded-full border border-destructive/25 bg-destructive/8 px-2 py-0.5 text-xs font-semibold text-destructive"
                           >
                             {ROTULO_EXCECAO[motivo]}
                           </span>
@@ -266,7 +266,7 @@ function Dashboard() {
               </div>
               {excecoes.length > 5 && (
                 <div className="border-t px-4 py-2.5 text-right">
-                  <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4">
+                  <Link to="/app/entregas" className="text-sm font-medium underline decoration-bronze underline-offset-4">
                     Ver todas as {excecoes.length} exceções em Entregas
                   </Link>
                 </div>
@@ -277,7 +277,7 @@ function Dashboard() {
           {role === "motorista" && <RotaMotorista entregas={list} />}
           {role === "motorista" && <InstalarApp />}
 
-          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div ref={mapaRef} className="min-w-0 scroll-mt-20 [&>section]:h-full">
               <MapaOperacao entregas={list} selecionadaId={rotaMapaId} />
             </div>
@@ -285,7 +285,7 @@ function Dashboard() {
             <section className="painel flex min-w-0 flex-col overflow-hidden" aria-label="Entregas recentes">
               <div className="flex items-center justify-between border-b px-4 py-3">
                 <h2 className="text-sm font-semibold">Entregas recentes</h2>
-                <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
+                <Link to="/app/entregas" className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
                   Ver todas
                 </Link>
               </div>
@@ -314,7 +314,7 @@ function Dashboard() {
                         </Link>
                         <div className="flex shrink-0 flex-col items-end gap-1.5">
                           <StatusBadge status={e.status} />
-                          <span className="text-[11px] tabular-nums text-muted-foreground">
+                          <span className="text-xs tabular-nums text-muted-foreground">
                             {new Date(e.created_at).toLocaleDateString("pt-BR")}
                           </span>
                           {emRota && (
@@ -322,7 +322,7 @@ function Dashboard() {
                               type="button"
                               aria-pressed={noMapa}
                               onClick={() => verNoMapa(e.id)}
-                              className={`flex min-h-9 items-center justify-center rounded-[9px] border px-2.5 text-xs font-semibold transition-colors ${
+                              className={`flex min-h-9 items-center justify-center rounded-sm border px-2.5 text-xs font-semibold transition-colors ${
                                 noMapa
                                   ? "border-bronze/50 bg-bronze/15 text-bronze"
                                   : "border-border bg-card hover:bg-muted/50"
@@ -347,7 +347,7 @@ function Dashboard() {
                     {role === "loja" && (
                       <Link
                         to="/app/entregas/nova"
-                        className="mt-4 inline-flex min-h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+                        className="mt-4 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
                       >
                         Nova Entrega
                       </Link>

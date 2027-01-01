@@ -52,7 +52,7 @@ function VerificarProva() {
       <div className="mx-auto max-w-xl space-y-5">
         <header>
           <p className="micro-label flex items-center gap-2"><IconSeloPde className="h-6 w-6 text-bronze" /> PDE · Protocolo Digital de Entrega</p>
-          <h1 className="mt-2 font-serif text-[32px] font-medium leading-tight">Verificar prova de entrega</h1>
+          <h1 className="mt-2 font-serif text-3xl font-medium leading-tight">Verificar prova de entrega</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Digite o protocolo e o código impressos no comprovante. Se combinarem com o registro guardado, mostramos o resumo da entrega.
           </p>
@@ -70,7 +70,7 @@ function VerificarProva() {
             <label htmlFor="codigo" className="text-sm font-medium">Código de verificação</label>
             <input id="codigo" required value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" className="campo mt-1 h-12 w-full px-3 font-mono uppercase" autoComplete="off" />
           </div>
-          <button type="submit" disabled={verificar.isPending} className="flex h-12 w-full items-center justify-center gap-2 rounded-[11px] bg-primary font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60">
+          <button type="submit" disabled={verificar.isPending} className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60">
             {verificar.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
             {verificar.isPending ? "Conferindo..." : "Conferir código"}
           </button>

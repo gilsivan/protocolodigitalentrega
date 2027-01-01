@@ -33,7 +33,7 @@ export function PaginaLegal({ titulo, resumo, children }: { titulo: string; resu
           <p className="micro-label flex items-center gap-2">
             <IconSeloPde className="h-6 w-6 text-bronze" /> PDE · Protocolo Digital de Entrega
           </p>
-          <h1 className="mt-2 font-serif text-[32px] font-medium leading-tight">{titulo}</h1>
+          <h1 className="mt-2 font-serif text-3xl font-medium leading-tight">{titulo}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{resumo}</p>
           <p className="mt-2 text-xs text-muted-foreground">Vigência a partir de 31/12/2026.</p>
         </header>

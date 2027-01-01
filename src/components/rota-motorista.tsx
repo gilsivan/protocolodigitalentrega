@@ -104,7 +104,7 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
     <section className="painel overflow-hidden" aria-label="Minha rota">
       <div className="border-b px-4 py-4 sm:px-5">
         <p className="micro-label flex items-center gap-2"><IconRota className="h-4 w-4 text-bronze" /> Minha rota</p>
-        <h2 className="mt-1 font-serif text-[24px] font-medium leading-tight">
+        <h2 className="mt-1 font-serif text-2xl font-medium leading-tight">
           {emRota.length > 0 ? `Rota em andamento com ${emRota.length} ${emRota.length === 1 ? "entrega" : "entregas"}` : "Monte a ordem das entregas"}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -129,7 +129,7 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
               <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <strong className="truncate text-sm">{e.cliente_nome}</strong>
-                  {proxima?.id === e.id && <span className="rounded-full bg-bronze/15 px-2 py-0.5 text-[11px] font-semibold text-bronze">Próxima parada</span>}
+                  {proxima?.id === e.id && <span className="rounded-full bg-bronze/15 px-2 py-0.5 text-xs font-semibold text-bronze">Próxima parada</span>}
                   <StatusBadge status={e.status} />
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -153,10 +153,10 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
               : `${escolhidas.length} ${escolhidas.length === 1 ? "entrega marcada" : "entregas marcadas"} para sair agora.`}
         </p>
         {proxima && emRota.length > 0 && (
-          <Link to="/app/entregas/$id" params={{ id: proxima.id }} className="flex h-12 items-center justify-center rounded-[11px] border px-5 font-semibold hover:bg-muted/60">Abrir próxima parada</Link>
+          <Link to="/app/entregas/$id" params={{ id: proxima.id }} className="flex h-12 items-center justify-center rounded-md border px-5 font-semibold hover:bg-muted/60">Abrir próxima parada</Link>
         )}
         {aguardando.length > 0 && (
-          <button type="button" disabled={iniciando || escolhidas.length === 0} onClick={iniciarRota} className="flex h-12 items-center justify-center gap-2 rounded-[11px] bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
+          <button type="button" disabled={iniciando || escolhidas.length === 0} onClick={iniciarRota} className="flex h-12 items-center justify-center gap-2 rounded-md bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
             {iniciando ? <Loader2 className="h-5 w-5 animate-spin" /> : <IconRota className="h-5 w-5" />}
             {iniciando ? "Iniciando..." : escolhidas.length > 1 ? `Iniciar rota com ${escolhidas.length} entregas` : "Iniciar rota"}
           </button>

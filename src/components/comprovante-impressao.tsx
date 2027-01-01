@@ -52,7 +52,7 @@ export function BotaoImprimir({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className={`flex h-10 items-center gap-2 rounded-[11px] border border-input bg-card px-4 text-sm font-medium shadow-xs transition-all hover:-translate-y-px hover:bg-muted/60 hover:shadow-sm print:hidden ${className}`}
+      className={`flex h-10 items-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium shadow-xs transition-all hover:-translate-y-px hover:bg-muted/60 hover:shadow-sm print:hidden ${className}`}
     >
       <IconImprimir className="h-4 w-4" /> Imprimir / PDF
     </button>
@@ -102,7 +102,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
   return (
     <article className="folha-impressao hidden print:block" aria-hidden="true">
       <header className="border-b-2 border-[#1c1a17] pb-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6b6257]">PDE · Protocolo Digital de Entrega</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#6b6257]">PDE · Protocolo Digital de Entrega</p>
         {(empresaNome || empresaCnpj || empresa?.endereco) && (
           <p className="mt-1 text-sm text-[#1c1a17]">
             {empresaNome && <strong>{empresaNome}</strong>}
@@ -110,7 +110,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
             {empresa?.endereco && <span className="block text-xs text-[#6b6257]">{empresa.endereco}</span>}
           </p>
         )}
-        <h1 className="mt-2 font-serif text-[28px] font-medium leading-tight text-[#1c1a17]">Comprovante de entrega</h1>
+        <h1 className="mt-2 font-serif text-3xl font-medium leading-tight text-[#1c1a17]">Comprovante de entrega</h1>
         <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-sm text-[#1c1a17]">
           <span>Protocolo <strong className="font-mono tabular-nums">{e.protocolo}</strong></span>
           <span>Pedido <strong className="tabular-nums">{e.numero_pedido}</strong></span>
@@ -162,7 +162,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
 
       {(assinatura || foto) && (
         <section className="mt-6">
-          <h2 className="border-b border-[#d8d2c7] pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6b6257]">Evidências</h2>
+          <h2 className="border-b border-[#d8d2c7] pb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#6b6257]">Evidências</h2>
           <div className="mt-3 flex flex-wrap gap-6">
             {assinatura && (
               <figure>
@@ -220,7 +220,7 @@ export function ComprovanteImpressao({ entrega: e, lojaNome, motoristaNome, moto
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className="border-b border-[#d8d2c7] pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6b6257]">{titulo}</h2>
+      <h2 className="border-b border-[#d8d2c7] pb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#6b6257]">{titulo}</h2>
       <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-3 text-sm text-[#1c1a17]">{children}</dl>
     </section>
   );
@@ -229,7 +229,7 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 function Campo({ label, valor, largo }: { label: string; valor: string | null | undefined; largo?: boolean }) {
   return (
     <div className={largo ? "col-span-2" : undefined}>
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6b6257]">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b6257]">{label}</dt>
       <dd className="mt-0.5 whitespace-pre-wrap tabular-nums">{valor || "-"}</dd>
     </div>
   );

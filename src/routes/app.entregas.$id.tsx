@@ -217,18 +217,18 @@ function EntregaDetalhe() {
     <>
     <div className="space-y-5 print:hidden">
       <div className="flex flex-wrap items-center gap-3">
-        <button onClick={() => router.history.back()} className="shrink-0 p-2 rounded-[9px] hover:bg-muted">
+        <button onClick={() => router.history.back()} className="shrink-0 p-2 rounded-sm hover:bg-muted">
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div className="min-w-0 flex-1 basis-40">
-          <div className="truncate text-xs text-muted-foreground font-mono">{entrega.protocolo}</div>
-          <h1 className="truncate font-serif text-[26px] font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
+          <div className="texto-copiavel truncate font-mono text-xs text-muted-foreground">{entrega.protocolo}</div>
+          <h1 className="truncate font-serif text-3xl font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
         </div>
         <BotaoImprimir />
         <StatusBadge status={entrega.status} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(15rem,2fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <div className="painel p-5">
             <h2 className="font-semibold mb-4">Destinatário</h2>
@@ -320,7 +320,7 @@ function EntregaDetalhe() {
             >
               <button
                 type="button"
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-destructive/40 text-sm font-semibold text-destructive hover:bg-destructive/10"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-destructive/40 text-sm font-semibold text-destructive hover:bg-destructive/10"
               >
                 Cancelar entrega
               </button>
@@ -389,12 +389,12 @@ function DriverView({
     <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-24 print:hidden">
       {/* Header */}
       <div className="order-1 flex items-center gap-3">
-        <button onClick={onBack} className="p-2 -ml-2 rounded-[9px] hover:bg-muted">
+        <button onClick={onBack} className="p-2 -ml-2 rounded-sm hover:bg-muted">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="text-[11px] text-muted-foreground font-mono truncate">{entrega.protocolo}</div>
-          <h1 className="truncate font-serif text-[22px] font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
+          <div className="texto-copiavel truncate font-mono text-xs text-muted-foreground">{entrega.protocolo}</div>
+          <h1 className="truncate font-serif text-2xl font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
         </div>
         <StatusBadge status={entrega.status} />
       </div>
@@ -436,7 +436,7 @@ function DriverView({
                 >
                   {step > item.n ? <Check className="h-4 w-4" /> : item.n}
                 </span>
-                <span className={`mt-1.5 px-0.5 text-[11px] leading-tight ${step === item.n ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                <span className={`mt-1.5 px-0.5 text-xs leading-tight ${step === item.n ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
                   {item.label}
                 </span>
               </li>
@@ -540,8 +540,8 @@ function DriverView({
               <IconLocal className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Endereço de entrega</div>
-              <div className="text-base font-semibold leading-snug mt-0.5 break-words">{entrega.endereco || "-"}</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Endereço de entrega</div>
+              <div className="texto-copiavel mt-0.5 break-words text-base font-semibold leading-snug">{entrega.endereco || "-"}</div>
               {(entrega.cidade || entrega.estado) && (
                 <div className="text-sm text-muted-foreground mt-0.5">{entrega.cidade}{entrega.estado ? ` / ${entrega.estado}` : ""}</div>
               )}
@@ -583,8 +583,8 @@ function DriverView({
               <IconCliente className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Cliente</div>
-              <div className="text-base font-semibold leading-snug mt-0.5 truncate">{entrega.cliente_nome}</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Cliente</div>
+              <div className="texto-copiavel mt-0.5 truncate text-base font-semibold leading-snug">{entrega.cliente_nome}</div>
             </div>
           </div>
         </div>
@@ -599,7 +599,7 @@ function DriverView({
           <IconProtocolo className="w-4 h-4 text-muted-foreground" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Produtos</h2>
           {entrega.quantidade != null && (
-            <span className="ml-auto rounded-[9px] border bg-card px-2 py-0.5 text-xs font-medium tabular-nums">Qtd: {entrega.quantidade}</span>
+            <span className="ml-auto rounded-sm border bg-card px-2 py-0.5 text-xs font-medium tabular-nums">Qtd: {entrega.quantidade}</span>
           )}
         </div>
         <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "-"}</p>
@@ -628,8 +628,9 @@ function DriverView({
           <p className="text-sm text-muted-foreground">O nome é obrigatório para concluir. Documento e observações são opcionais.</p>
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Nome do recebedor *</label>
+              <label htmlFor="recebedor-nome" className="text-xs font-medium text-muted-foreground">Nome do recebedor *</label>
               <input
+                id="recebedor-nome"
                 placeholder="Ex: João Silva"
                 value={receiver.nome}
                 onChange={(e) => setReceiver({ ...receiver, nome: e.target.value })}
@@ -637,8 +638,9 @@ function DriverView({
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Documento (opcional)</label>
+              <label htmlFor="recebedor-documento" className="text-xs font-medium text-muted-foreground">Documento (opcional)</label>
               <input
+                id="recebedor-documento"
                 placeholder="RG ou CPF"
                 value={receiver.documento}
                 onChange={(e) => setReceiver({ ...receiver, documento: e.target.value })}
@@ -646,8 +648,9 @@ function DriverView({
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Observações (opcional)</label>
+              <label htmlFor="recebedor-observacoes" className="text-xs font-medium text-muted-foreground">Observações (opcional)</label>
               <textarea
+                id="recebedor-observacoes"
                 placeholder="Alguma observação sobre a entrega?"
                 value={receiver.observacoes}
                 onChange={(e) => setReceiver({ ...receiver, observacoes: e.target.value })}
@@ -723,32 +726,32 @@ function DriverView({
           <div className="max-w-2xl mx-auto">
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
-                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
                 {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconRota className="w-5 h-5" />}
                 {pending ? "Capturando GPS..." : "Iniciar rota"}
               </button>
             )}
             {canFinish && etapa === "rota" && (
               <button onClick={() => setEtapa("cheguei")} disabled={pending}
-                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
                 <IconLocal className="w-5 h-5" /> Cheguei
               </button>
             )}
             {canFinish && etapa === "cheguei" && (
               <button onClick={() => setEtapa("assinatura")} disabled={pending}
-                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
+                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-60">
                 <IconDocumento className="w-5 h-5" /> Pegar assinatura
               </button>
             )}
             {canFinish && etapa === "assinatura" && (
               <button onClick={() => setEtapa("concluir")} disabled={pending || !receiver.nome || provaPendente}
-                className="w-full h-14 rounded-[10px] bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
+                className="w-full h-14 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover flex items-center justify-center gap-2 disabled:opacity-50">
                 <IconDocumento className="w-5 h-5" /> {!receiver.nome ? "Falta o nome do recebedor" : provaPendente ? "Salve a assinatura ou foto para continuar" : "Continuar para concluir"}
               </button>
             )}
             {canFinish && etapa === "concluir" && (
               <button onClick={onConcluir} disabled={pending || !receiver.nome}
-                className="w-full h-14 rounded-[10px] bg-success text-success-foreground text-base font-semibold hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-50">
+                className="w-full h-14 rounded-md bg-success text-success-foreground text-base font-semibold hover:opacity-90 flex items-center justify-center gap-2 disabled:opacity-50">
                 {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
                 {pending ? "Capturando GPS..." : "Concluir entrega"}
               </button>
@@ -856,13 +859,13 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
         <div className="flex flex-wrap gap-5">
           {assinatura && (
             <figure className="min-w-0 max-w-full">
-              <img src={assinatura} alt="Assinatura do recebedor" className="h-28 w-72 max-w-full rounded-[10px] border bg-white object-contain" />
+              <img src={assinatura} alt="Assinatura do recebedor" className="h-28 w-72 max-w-full rounded-md border bg-white object-contain" />
               <figcaption className="mt-1 text-xs text-muted-foreground">Assinatura do recebedor</figcaption>
             </figure>
           )}
           {foto && (
             <figure className="min-w-0 max-w-full">
-              <img src={foto} alt="Foto de evidência da entrega" className="h-40 w-56 max-w-full rounded-[10px] border object-cover" />
+              <img src={foto} alt="Foto de evidência da entrega" className="h-40 w-56 max-w-full rounded-md border object-cover" />
               <figcaption className="mt-1 text-xs text-muted-foreground">Foto de evidência</figcaption>
             </figure>
           )}
@@ -894,7 +897,7 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
                   <a
                     href={`https://www.google.com/maps?q=${pt.lat},${pt.lng}`}
                     target="_blank" rel="noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 rounded-[9px] border border-input bg-card px-3 text-xs font-semibold hover:bg-muted/60"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-sm border border-input bg-card px-3 text-xs font-semibold hover:bg-muted/60"
                   >
                     Abrir no mapa <ExternalLink className="h-3 w-3" />
                   </a>
@@ -997,7 +1000,7 @@ function NotaFiscalCard({
               >
                 <button
                   type="button" disabled={salvando}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-destructive px-4 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
                 >
                   {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Remover chave
                 </button>
@@ -1005,7 +1008,7 @@ function NotaFiscalCard({
             ) : (
               <button
                 type="button" onClick={salvar} disabled={salvando}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
               >
                 {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Salvar chave
               </button>
@@ -1103,7 +1106,7 @@ function EnviarLinkCliente({ entrega: e, lojaNome, publicLink, clienteTelefone }
       {waUrl ? (
         <a
           href={waUrl} target="_blank" rel="noreferrer"
-          className="mt-3 flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          className="mt-3 flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           <MessageCircle className="h-4 w-4" /> Enviar link ao cliente
         </a>
@@ -1140,7 +1143,7 @@ function PosicaoAoVivo({ entrega }: { entrega: EntregaRow }) {
               href={`https://www.google.com/maps?q=${entrega.gps_lat_atual},${entrega.gps_lng_atual}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-[9px] border border-input bg-card px-3 text-xs font-semibold hover:bg-muted/60"
+              className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-sm border border-input bg-card px-3 text-xs font-semibold hover:bg-muted/60"
             >
               Abrir posição no mapa <ExternalLink className="h-3 w-3" />
             </a>
@@ -1157,7 +1160,7 @@ function Info({ label, value, className }: { label: string; value: string | numb
   return (
     <div className={`min-w-0 ${className ?? ""}`}>
       <dt className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{label}</dt>
-      <dd className="mt-0.5 break-words [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">-</span>}</dd>
+      <dd className="texto-copiavel mt-0.5 break-words [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">-</span>}</dd>
     </div>
   );
 }

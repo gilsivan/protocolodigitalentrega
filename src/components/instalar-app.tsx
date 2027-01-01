@@ -5,7 +5,7 @@ export function InstalarApp() {
   const online = useOnline();
   return (
     <section className="painel p-4 sm:p-5" aria-label="App do motorista">
-      <h2 className="font-serif text-[22px] font-medium leading-tight">App do motorista</h2>
+      <h2 className="font-serif text-2xl font-medium leading-tight">App do motorista</h2>
       {!online && (
         <p className="mt-2 border-l-2 border-warning bg-warning/10 px-3 py-2 text-sm" role="status">
           Sem conexão agora. As entregas e o GPS voltam a atualizar quando a internet voltar.
@@ -16,7 +16,7 @@ export function InstalarApp() {
       ) : podeInstalar ? (
         <>
           <p className="mt-1 text-sm text-muted-foreground">Instale o PDE na tela inicial para abrir como app, sem procurar o endereço no navegador.</p>
-          <button type="button" onClick={() => void instalar()} className="mt-3 flex h-12 items-center rounded-[11px] bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover">
+          <button type="button" onClick={() => void instalar()} className="mt-3 flex h-12 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover">
             Instalar o app
           </button>
         </>

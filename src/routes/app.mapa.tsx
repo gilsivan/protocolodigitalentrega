@@ -66,9 +66,9 @@ function RotaAtiva() {
   return (
     <div className="mx-auto max-w-md border-t-2 border-foreground py-10">
       <p className="micro-label">Rota ativa</p>
-      <h1 className="mt-2 font-serif text-[28px] font-medium leading-tight">Nenhuma rota ativa</h1>
+      <h1 className="mt-2 font-serif text-3xl font-medium leading-tight">Nenhuma rota ativa</h1>
       <p className="mt-2 text-sm text-muted-foreground">Inicie uma entrega da sua lista de pendentes para começar a rota.</p>
-      <Link to="/app" className="mt-6 inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground hover:bg-primary-hover">
+      <Link to="/app" className="mt-6 inline-flex h-11 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground hover:bg-primary-hover">
         <IconPendentes className="w-4 h-4" /> Ver entregas pendentes
       </Link>
     </div>

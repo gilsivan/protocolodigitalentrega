@@ -62,7 +62,7 @@ function AuthPage() {
     <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(380px,5fr)_7fr]">
       <aside className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground shadow-lg lg:flex xl:p-14">
         <div>
-          <div className="flex items-center gap-3 text-sidebar-primary"><IconSeloPde className="h-9 w-9" /><span className="text-[11px] font-semibold uppercase tracking-[0.22em]">PDE</span></div>
+          <div className="flex items-center gap-3 text-sidebar-primary"><IconSeloPde className="h-9 w-9" /><span className="text-xs font-semibold uppercase tracking-[0.22em]">PDE</span></div>
           <h1 className="mt-4 max-w-sm font-serif text-4xl font-medium leading-[1.08]">
             Protocolo Digital de Entrega
           </h1>
@@ -79,18 +79,18 @@ function AuthPage() {
             ["Confirmação", "Validação pública por link ou QR"],
           ].map(([term, desc]) => (
             <div key={term} className="grid grid-cols-[110px_1fr] gap-4 border-b border-sidebar-border py-3">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/60">{term}</dt>
+              <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/60">{term}</dt>
               <dd className="text-sidebar-foreground/85">{desc}</dd>
             </div>
           ))}
         </dl>
-        <div className="text-[11px] uppercase tracking-[0.14em] text-sidebar-foreground/45">Acesso interno · uso operacional</div>
+        <div className="text-xs uppercase tracking-[0.14em] text-sidebar-foreground/45">Acesso interno · uso operacional</div>
       </aside>
 
       <main className="flex items-center justify-center px-5 py-10 lg:px-12">
         <div className="w-full max-w-[420px]">
           <div className="mb-10 lg:hidden">
-            <div className="flex items-center gap-2.5 text-bronze"><IconSeloPde className="h-8 w-8" /><span className="text-[11px] font-semibold uppercase tracking-[0.22em]">PDE</span></div>
+            <div className="flex items-center gap-2.5 text-bronze"><IconSeloPde className="h-8 w-8" /><span className="text-xs font-semibold uppercase tracking-[0.22em]">PDE</span></div>
             <div className="mt-2 font-serif text-2xl font-medium leading-tight">Protocolo Digital de Entrega</div>
           </div>
 
@@ -121,7 +121,7 @@ function AuthPage() {
             </div>
             <button
               type="submit" disabled={loading}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-primary font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {loading ? "Entrando…" : "Entrar"}
@@ -130,7 +130,7 @@ function AuthPage() {
 
           <div className="mt-10 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
             <p className="micro-label">Portais de acesso</p>
-            <p className="mt-1.5 text-[13px] text-foreground">
+            <p className="mt-1.5 text-sm text-foreground">
               Portal do Administrador · Portal da Loja · Portal do Motorista
             </p>
             <p className="mt-2">

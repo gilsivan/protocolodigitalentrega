@@ -61,17 +61,60 @@ export function resumoRelatorio(lista: readonly EntregaRelatorio[], ocorrencias:
   };
 }
 
-export interface LinhaGrupo { nome: string; total: number; entregues: number; atrasadas: number; tempoMedioSegundos: number }
+export function filtrarPeriodoAnterior<T extends { created_at: string }>(
+  lista: readonly T[],
+  periodo: PeriodoRelatorio,
+  agora = new Date(),
+): T[] | null {
+  if (periodo === "tudo") return null;
+  const dias = periodo === "hoje" ? 1 : periodo === "7d" ? 7 : 30;
+  const inicioAtual = new Date(agora);
+  inicioAtual.setHours(0, 0, 0, 0);
+  inicioAtual.setDate(inicioAtual.getDate() - (dias - 1));
+  const inicioAnterior = new Date(inicioAtual);
+  inicioAnterior.setDate(inicioAnterior.getDate() - dias);
+  return lista.filter((e) => {
+    const criada = new Date(e.created_at).getTime();
+    return criada >= inicioAnterior.getTime() && criada < inicioAtual.getTime();
+  });
+}
+
+export interface ComparacaoMetrica {
+  diferenca: number;
+  percentual: number | null;
+  rotulo: string;
+}
+
+export function compararMetrica(atual: number, anterior: number | null | undefined): ComparacaoMetrica | null {
+  if (anterior == null) return null;
+  const diferenca = atual - anterior;
+  const percentual = anterior === 0 ? null : Math.round((diferenca / anterior) * 100);
+  const sinal = diferenca > 0 ? "+" : "";
+  return {
+    diferenca,
+    percentual,
+    rotulo: diferenca === 0
+      ? "igual ao período anterior"
+      : `${sinal}${diferenca}${percentual == null ? "" : ` (${sinal}${percentual}%)`} vs. período anterior`,
+  };
+}
+
+export interface LinhaGrupo { id: string | null; nome: string; total: number; entregues: number; atrasadas: number; tempoMedioSegundos: number }
 export function agrupar(lista: readonly EntregaRelatorio[], chave: "motorista" | "loja", hoje = new Date()): LinhaGrupo[] {
-  const mapa = new Map<string, EntregaRelatorio[]>();
+  const mapa = new Map<string, { id: string | null; nome: string; itens: EntregaRelatorio[] }>();
   for (const e of lista) {
+    const id = chave === "motorista" ? e.motorista_id : e.loja_id;
     const nome = chave === "motorista" ? e.motoristas?.nome ?? "Sem motorista" : e.lojas?.nome_fantasia ?? "Loja sem nome";
-    mapa.set(nome, [...(mapa.get(nome) ?? []), e]);
+    const chaveMapa = id ?? "__sem__";
+    const grupo = mapa.get(chaveMapa) ?? { id, nome, itens: [] };
+    grupo.itens.push(e);
+    mapa.set(chaveMapa, grupo);
   }
-  return [...mapa.entries()]
-    .map(([nome, itens]) => {
+  return [...mapa.values()]
+    .map(({ id, nome, itens }) => {
       const comTempo = itens.filter((e) => e.tempo_conclusao_segundos);
       return {
+        id,
         nome,
         total: itens.length,
         entregues: itens.filter((e) => ["entregue", "confirmada"].includes(e.status)).length,

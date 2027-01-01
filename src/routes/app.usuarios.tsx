@@ -5,10 +5,11 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { listUsers, createUserAsAdmin, deleteUserAsAdmin } from "@/lib/admin-users.functions";
-import { Plus, X, Loader2, Trash2 } from "lucide-react";
+import { Plus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmarAcao } from "@/components/confirmar-acao";
 import { EstadoErro } from "@/components/estado-erro";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/app/usuarios")({
   component: UsuariosPage,
@@ -111,11 +112,11 @@ function UsuariosPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <p className="micro-label">Administração</p>
-          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Usuários</h1>
+          <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">Usuários</h1>
           <p className="text-sm text-muted-foreground">Cadastre e remova usuários de Loja, Motorista ou Admin.</p>
         </div>
         <button onClick={() => setOpen(true)}
-          className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
+          className="h-control px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2">
           <Plus className="w-4 h-4" /> Cadastrar Novo
         </button>
       </div>
@@ -131,7 +132,7 @@ function UsuariosPage() {
       <div className="painel overflow-hidden">
         <div className="@container overflow-x-hidden">
           <table className="w-full table-fixed text-sm">
-            <thead className="border-b bg-muted/45 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <thead className="border-b bg-muted/45 text-xs uppercase tracking-[0.08em] text-muted-foreground">
               <tr>
                 <th className="text-left px-3 py-3 sm:px-4">Nome</th>
                 <th className="hidden w-[240px] px-4 py-3 text-left @[620px]:table-cell">E-mail</th>
@@ -169,7 +170,7 @@ function UsuariosPage() {
                       >
                         <button
                           type="button"
-                          className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-destructive hover:bg-destructive/10"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-destructive hover:bg-destructive/10"
                           title="Excluir"
                           aria-label={`Excluir usuário ${u.email ?? u.nome ?? ""}`}
                         >
@@ -189,75 +190,73 @@ function UsuariosPage() {
       </div>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="painel max-h-[90dvh] w-full max-w-lg overflow-y-auto shadow-md" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="font-semibold">Cadastrar novo usuário</h3>
-              <button onClick={() => setOpen(false)} className="p-1 rounded hover:bg-muted"><X className="w-4 h-4" /></button>
-            </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90dvh] sm:max-w-lg overflow-y-auto p-0">
+          <DialogHeader className="border-b p-4 pr-14 text-left">
+            <DialogTitle>Cadastrar novo usuário</DialogTitle>
+            <DialogDescription>Preencha os dados e confirme para cadastrar.</DialogDescription>
+          </DialogHeader>
             <form
               onSubmit={(e) => { e.preventDefault(); create.mutate(form); }}
               className="p-4 space-y-3"
             >
-              <Field label="Nome completo *">
-                <input required value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })}
-                  className="w-full h-10 px-3 campo" />
+              <Field label="Nome completo *" id="usuario-nome">
+                <input id="usuario-nome" required value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })}
+                  className="h-control w-full px-3 campo" />
               </Field>
-              <Field label="E-mail *">
-                <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full h-10 px-3 campo" />
+              <Field label="E-mail *" id="usuario-email">
+                <input id="usuario-email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="h-control w-full px-3 campo" />
               </Field>
-              <Field label="Senha * (mín. 6 caracteres)">
-                <input type="password" minLength={6} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="w-full h-10 px-3 campo" />
+              <Field label="Senha * (mín. 6 caracteres)" id="usuario-senha">
+                <input id="usuario-senha" type="password" minLength={6} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  className="h-control w-full px-3 campo" />
               </Field>
-              <Field label="Tipo de usuário *">
-                <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as NewForm["role"] })}
-                  className="w-full h-10 px-3 campo">
+              <Field label="Tipo de usuário *" id="usuario-tipo">
+                <select id="usuario-tipo" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as NewForm["role"] })}
+                  className="h-control w-full px-3 campo">
                   <option value="loja">Loja</option>
                   <option value="motorista">Motorista</option>
                   <option value="admin">Administrador</option>
                 </select>
               </Field>
               {form.role === "loja" && (
-                <Field label="Vincular à loja">
-                  <select value={form.loja_id} onChange={(e) => setForm({ ...form, loja_id: e.target.value })}
-                    className="w-full h-10 px-3 campo">
+                <Field label="Vincular à loja" id="usuario-loja">
+                  <select id="usuario-loja" value={form.loja_id} onChange={(e) => setForm({ ...form, loja_id: e.target.value })}
+                    className="h-control w-full px-3 campo">
                     <option value="">Nenhum</option>
                     {(lojas ?? []).map((l) => <option key={l.id} value={l.id}>{l.nome_fantasia}</option>)}
                   </select>
                 </Field>
               )}
               {form.role === "motorista" && (
-                <Field label="Vincular ao motorista">
-                  <select value={form.motorista_id} onChange={(e) => setForm({ ...form, motorista_id: e.target.value })}
-                    className="w-full h-10 px-3 campo">
+                <Field label="Vincular ao motorista" id="usuario-motorista">
+                  <select id="usuario-motorista" value={form.motorista_id} onChange={(e) => setForm({ ...form, motorista_id: e.target.value })}
+                    className="h-control w-full px-3 campo">
                     <option value="">Nenhum</option>
                     {(motoristas ?? []).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
                   </select>
                 </Field>
               )}
               <div className="flex justify-end gap-2 pt-3 border-t">
-                <button type="button" onClick={() => setOpen(false)} className="h-10 px-4 rounded-md border text-sm">Cancelar</button>
+                <button type="button" onClick={() => setOpen(false)} className="h-control px-4 rounded-md border text-sm">Cancelar</button>
                 <button type="submit" disabled={create.isPending}
-                  className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
+                  className="h-control px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover flex items-center gap-2 disabled:opacity-60">
                   {create.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                   Criar usuário
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="text-xs font-medium text-muted-foreground">{label}</label>
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">{label}</label>
       <div className="mt-1">{children}</div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { agrupar, classificarPrazo, filtrarPeriodo, gerarCsv, resumoRelatorio, type EntregaRelatorio } from "./relatorios";
+import { agrupar, classificarPrazo, compararMetrica, filtrarPeriodo, filtrarPeriodoAnterior, gerarCsv, resumoRelatorio, type EntregaRelatorio } from "./relatorios";
 
 const hoje = new Date("2026-12-31T12:00:00");
 function entrega(p: Partial<EntregaRelatorio>): EntregaRelatorio {
@@ -26,6 +26,16 @@ describe("relatorios", () => {
     expect(r.taxaConfirmacao).toBe(50);
     expect(r.ocorrencias).toBe(2);
     expect(agrupar(lista, "motorista", hoje)[0]).toMatchObject({ nome: "João", total: 2, entregues: 2 });
+  });
+  test("periodo anterior e comparacao", () => {
+    const lista = [
+      entrega({ id: "atual", created_at: "2026-12-31T09:00:00" }),
+      entrega({ id: "anterior", created_at: "2026-12-30T09:00:00" }),
+      entrega({ id: "fora", created_at: "2026-12-20T09:00:00" }),
+    ];
+    expect(filtrarPeriodoAnterior(lista, "hoje", hoje)?.map((e) => e.id)).toEqual(["anterior"]);
+    expect(compararMetrica(12, 10)?.rotulo).toContain("+2 (+20%)");
+    expect(compararMetrica(2, 0)?.percentual).toBeNull();
   });
   test("csv abre no Excel e protege ponto e virgula", () => {
     const csv = gerarCsv([entrega({})], hoje);

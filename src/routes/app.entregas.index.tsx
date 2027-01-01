@@ -292,7 +292,7 @@ function EntregasPage() {
       <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
         <div>
           <p className="micro-label">{role === "motorista" ? "Atribuídas a você" : "Registro operacional"}</p>
-          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Entregas</h1>
+          <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">Entregas</h1>
           <p className="mt-1 text-sm tabular-nums text-muted-foreground">
             {carregando
               ? "Carregando registros..."
@@ -302,7 +302,7 @@ function EntregasPage() {
           </p>
         </div>
         {role === "loja" && (
-          <Link to="/app/entregas/nova" className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md">
+          <Link to="/app/entregas/nova" className="flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md">
             <Plus className="h-4 w-4" /> Nova Entrega
           </Link>
         )}
@@ -450,7 +450,7 @@ function EntregasPage() {
                       type="button"
                       disabled={!motoristaLote || atribuiveis.length === 0 || atribuirLote.isPending}
                       onClick={() => atribuirLote.mutate()}
-                      className="min-h-11 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+                      className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
                     >
                       {atribuirLote.isPending ? "Atribuindo..." : `Atribuir ${atribuiveis.length}`}
                     </button>
@@ -464,7 +464,7 @@ function EntregasPage() {
                       <button
                         type="button"
                         disabled={cancelaveis.length === 0 || cancelarLote.isPending}
-                        className="min-h-11 rounded-[10px] border border-destructive/40 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                        className="min-h-11 rounded-md border border-destructive/40 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
                       >
                         Cancelar {cancelaveis.length}
                       </button>
@@ -474,7 +474,7 @@ function EntregasPage() {
                 <button
                   type="button"
                   onClick={exportarSelecionadas}
-                  className="flex min-h-11 items-center gap-2 rounded-[10px] border border-input bg-card px-4 text-sm font-semibold hover:bg-muted/60"
+                  className="flex min-h-11 items-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-semibold hover:bg-muted/60"
                 >
                   <Download className="h-4 w-4" /> Exportar CSV
                 </button>
@@ -490,7 +490,7 @@ function EntregasPage() {
 
             <div className="@container max-h-[calc(100dvh-19rem)] min-h-72 overflow-auto">
               <table className="w-full table-fixed text-sm tabular-nums">
-                <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-[0.08em] text-muted-foreground shadow-[0_1px_0_var(--border)]">
+                <thead className="sticky top-0 z-10 bg-muted text-xs uppercase tracking-[0.08em] text-muted-foreground shadow-[0_1px_0_var(--border)]">
                   <tr>
                     <th className="w-12 px-3 py-2.5 text-left">
                       <input
@@ -558,8 +558,8 @@ function EntregasPage() {
                           />
                         </td>
                         <td className="min-w-0 px-3 py-3 sm:px-4">
-                          <span className="block truncate font-medium">{entrega.cliente_nome}</span>
-                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                          <span className="texto-copiavel block truncate font-medium">{entrega.cliente_nome}</span>
+                          <span className="texto-copiavel mt-0.5 block truncate text-xs text-muted-foreground">
                             Pedido {entrega.numero_pedido} · <span className="font-mono">{entrega.protocolo}</span>
                           </span>
                           <span className="mt-0.5 block truncate text-xs text-muted-foreground @[900px]:hidden">
@@ -618,7 +618,7 @@ function EntregasPage() {
                   type="button"
                   disabled={pagina <= 1 || consulta.isFetching}
                   onClick={() => atualizarBusca({ pagina: pagina - 1 > 1 ? pagina - 1 : undefined }, true)}
-                  className="flex min-h-11 items-center gap-1 rounded-[10px] border border-input bg-card px-3 text-sm font-semibold hover:bg-muted/60 disabled:opacity-50"
+                  className="flex min-h-11 items-center gap-1 rounded-md border border-input bg-card px-3 text-sm font-semibold hover:bg-muted/60 disabled:opacity-50"
                 >
                   <ChevronLeft className="h-4 w-4" /> Anterior
                 </button>
@@ -627,7 +627,7 @@ function EntregasPage() {
                   type="button"
                   disabled={pagina >= totalPaginas || consulta.isFetching}
                   onClick={() => atualizarBusca({ pagina: pagina + 1 }, true)}
-                  className="flex min-h-11 items-center gap-1 rounded-[10px] border border-input bg-card px-3 text-sm font-semibold hover:bg-muted/60 disabled:opacity-50"
+                  className="flex min-h-11 items-center gap-1 rounded-md border border-input bg-card px-3 text-sm font-semibold hover:bg-muted/60 disabled:opacity-50"
                 >
                   Próxima <ChevronRight className="h-4 w-4" />
                 </button>

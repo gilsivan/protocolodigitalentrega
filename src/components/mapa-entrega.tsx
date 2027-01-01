@@ -17,7 +17,7 @@ function seloLetra(letra: string) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#c5221f] text-[11px] font-semibold text-white shadow"
+      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#c5221f] text-xs font-semibold text-white shadow"
     >
       {letra}
     </span>

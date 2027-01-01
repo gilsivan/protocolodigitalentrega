@@ -156,7 +156,7 @@ function ConfiguracoesPage() {
         <button
           type="submit"
           disabled={isLoading || salvar.isPending}
-          className="flex h-11 items-center justify-center gap-2 rounded-[11px] bg-primary px-6 font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+          className="flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-6 font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
         >
           {salvar.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
           {salvar.isPending ? "Salvando..." : "Salvar dados da empresa"}
