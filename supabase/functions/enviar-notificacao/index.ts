@@ -2,10 +2,12 @@
 //
 // Modos:
 // 1. Manual (admin autenticado): { publico, motoristaId?, titulo, mensagem }
-// 2. Automático por entrega (admin ou loja dona autenticados):
+// 2. Automático por entrega (admin, loja dona ou motorista da entrega):
 //    { acao: "entrega", entregaId } — processa eventos pendentes da entrega.
-// 3. Retry de pendentes (admin: todos; loja: só as dela):
-//    { acao: "pendentes" }
+//    Eventos: nova entrega/troca de motorista avisa o motorista;
+//    entrega concluída avisa os usuários da loja dona e os admins.
+// 3. Retry de pendentes (admin: todos; loja: só as dela;
+//    motorista: só as entregas dele): { acao: "pendentes" }
 // 4. Interno via pg_net (header x-pde-internal-secret igual ao secret
 //    PDE_PUSH_INTERNAL_SECRET): { acao: "evento", eventoId }
 //
@@ -22,6 +24,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-pde-internal-secret" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const STATUS_ABERTOS = ["pendente", "motorista_atribuido", "em_preparacao", "em_rota"];
+const STATUS_CONCLUIDOS = ["entregue", "confirmada"];
 
 function b64url(data: string | ArrayBuffer) {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
@@ -51,37 +54,84 @@ async function tokenGoogle(conta: { client_email: string; private_key: string })
 type Admin = ReturnType<typeof createClient>;
 type Resultado = { id?: string; status: string; enviados: number; falhas: number; tokensAlvo: number; erro?: string };
 
+type TokenAlvo = { token: string; plataforma: string };
+
+async function tokensDoPublico(admin: Admin, opcoes: {
+  publico: "motorista" | "todos_motoristas" | "loja";
+  motoristaId: string | null;
+  lojaId: string | null;
+}): Promise<TokenAlvo[] | null> {
+  const base = () => admin.from("device_tokens")
+    .select("token,plataforma").eq("ativo", true).in("plataforma", ["android", "web"]);
+  if (opcoes.publico === "motorista") {
+    const { data, error } = await base().eq("motorista_id", opcoes.motoristaId);
+    return error ? null : (data ?? []);
+  }
+  if (opcoes.publico === "todos_motoristas") {
+    const { data: ativos } = await admin.from("motoristas").select("id").eq("status", "ativo");
+    const ids = (ativos ?? []).map((m: { id: string }) => m.id);
+    const { data, error } = await base()
+      .in("motorista_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+    return error ? null : (data ?? []);
+  }
+  // Loja dona: aparelhos dos usuários com papel loja desta loja, do
+  // usuário vinculado em lojas.user_id e dos administradores, mais
+  // qualquer token gravado direto com o loja_id. Sem duplicar token.
+  const [{ data: papeis }, { data: loja }] = await Promise.all([
+    admin.from("user_roles").select("user_id,role,loja_id"),
+    admin.from("lojas").select("user_id").eq("id", opcoes.lojaId).maybeSingle(),
+  ]);
+  const usuarios = new Set<string>();
+  for (const p of papeis ?? []) {
+    if (p.role === "admin" || (p.role === "loja" && p.loja_id === opcoes.lojaId)) {
+      usuarios.add(p.user_id);
+    }
+  }
+  if (loja?.user_id) usuarios.add(loja.user_id);
+  const [porUsuario, porLoja] = await Promise.all([
+    usuarios.size
+      ? base().in("user_id", [...usuarios])
+      : Promise.resolve({ data: [] as TokenAlvo[], error: null }),
+    base().eq("loja_id", opcoes.lojaId),
+  ]);
+  if (porUsuario.error || porLoja.error) return null;
+  const unicos = new Map<string, TokenAlvo>();
+  for (const t of [...(porUsuario.data ?? []), ...(porLoja.data ?? [])]) {
+    unicos.set(t.token, t);
+  }
+  return [...unicos.values()];
+}
+
 async function enviarPush(admin: Admin, opcoes: {
   enviadoPor: string | null;
-  publico: "motorista" | "todos_motoristas";
+  publico: "motorista" | "todos_motoristas" | "loja";
   motoristaId: string | null;
+  lojaId?: string | null;
   titulo: string;
   mensagem: string;
   destino: string;
   entregaId?: string | null;
   origem: "manual" | "automatica";
 }): Promise<Resultado> {
-  let consulta = admin.from("device_tokens").select("token,motorista_id").eq("ativo", true).eq("plataforma", "android");
-  if (opcoes.publico === "motorista") consulta = consulta.eq("motorista_id", opcoes.motoristaId);
-  else {
-    const { data: ativos } = await admin.from("motoristas").select("id").eq("status", "ativo");
-    const ids = (ativos ?? []).map((m: { id: string }) => m.id);
-    consulta = consulta.in("motorista_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-  }
-  const { data: tokens, error: erroTokens } = await consulta;
-  if (erroTokens) return { status: "erro", enviados: 0, falhas: 0, tokensAlvo: 0, erro: "Não foi possível ler os aparelhos cadastrados." };
+  const tokens = await tokensDoPublico(admin, {
+    publico: opcoes.publico,
+    motoristaId: opcoes.motoristaId,
+    lojaId: opcoes.lojaId ?? null,
+  });
+  if (!tokens) return { status: "erro", enviados: 0, falhas: 0, tokensAlvo: 0, erro: "Não foi possível ler os aparelhos cadastrados." };
 
   const registrar = async (status: string, enviados: number, falhas: number, erro: string | null) => {
     const { data } = await admin.from("notificacoes_enviadas").insert({
       enviado_por: opcoes.enviadoPor, publico: opcoes.publico, motorista_id: opcoes.motoristaId,
-      titulo: opcoes.titulo, mensagem: opcoes.mensagem, tokens_alvo: tokens?.length ?? 0,
+      loja_id: opcoes.lojaId ?? null,
+      titulo: opcoes.titulo, mensagem: opcoes.mensagem, tokens_alvo: tokens.length,
       enviados, falhas, status, erro, entrega_id: opcoes.entregaId ?? null, origem: opcoes.origem,
     }).select("id").single();
     return data?.id as string | undefined;
   };
 
-  if (!tokens?.length) {
-    const erro = "Nenhum aparelho Android cadastrado para este público.";
+  if (!tokens.length) {
+    const erro = "Nenhum aparelho cadastrado para este público.";
     const id = await registrar("sem_tokens", 0, 0, erro);
     return { id, status: "sem_tokens", enviados: 0, falhas: 0, tokensAlvo: 0, erro };
   }
@@ -112,6 +162,10 @@ async function enviarPush(admin: Admin, opcoes: {
           token: item.token,
           notification: { title: opcoes.titulo, body: opcoes.mensagem },
           android: { priority: "HIGH", notification: { channel_id: "pde_motorista" } },
+          webpush: {
+            notification: { title: opcoes.titulo, body: opcoes.mensagem, icon: "/icon-192.png" },
+            fcm_options: { link: opcoes.destino },
+          },
           data: { destino: opcoes.destino, ...(opcoes.entregaId ? { entrega_id: opcoes.entregaId } : {}) },
         },
       }),
@@ -133,7 +187,7 @@ async function enviarPush(admin: Admin, opcoes: {
 async function processarEvento(admin: Admin, eventoId: string, enviadoPor: string | null) {
   const limiteStale = new Date(Date.now() - 5 * 60_000).toISOString();
   const { data: evento } = await admin.from("notificacoes_entrega_eventos")
-    .select("id,entrega_id,motorista_id,status,tentativas,processando_desde")
+    .select("id,entrega_id,motorista_id,loja_id,tipo,status,tentativas,processando_desde")
     .eq("id", eventoId).maybeSingle();
   if (!evento) return { eventoId, status: "inexistente" };
   const reivindicavel = evento.status === "pendente"
@@ -155,25 +209,49 @@ async function processarEvento(admin: Admin, eventoId: string, enviadoPor: strin
   };
 
   const { data: entrega } = await admin.from("entregas")
-    .select("id,numero_pedido,cliente_nome,motorista_id,status")
+    .select("id,numero_pedido,cliente_nome,motorista_id,loja_id,status")
     .eq("id", evento.entrega_id).maybeSingle();
-  // Motorista trocou de novo, entrega cancelada/encerrada ou sumiu:
-  // evento obsoleto, sem push para quem não está mais com a entrega.
-  if (!entrega || entrega.motorista_id !== evento.motorista_id || !STATUS_ABERTOS.includes(entrega.status)) {
-    await finalizar("obsoleto", "Entrega sem este motorista ou já encerrada no momento do envio.");
-    return { eventoId, status: "obsoleto" };
-  }
 
-  const resultado = await enviarPush(admin, {
-    enviadoPor,
-    publico: "motorista",
-    motoristaId: evento.motorista_id,
-    titulo: "Nova entrega",
-    mensagem: `Pedido ${entrega.numero_pedido} para ${entrega.cliente_nome}`,
-    destino: `/app/entregas/${entrega.id}`,
-    entregaId: entrega.id,
-    origem: "automatica",
-  });
+  let resultado: Resultado;
+  if (evento.tipo === "entrega_concluida") {
+    // Conclusão: avisa a loja dona. Entrega cancelada, reaberta ou
+    // de outra loja no momento do envio: evento obsoleto, sem push.
+    // Contestada depois de entregue não apaga a conclusão.
+    const lojaId = evento.loja_id ?? entrega?.loja_id ?? null;
+    if (!entrega || !lojaId || entrega.loja_id !== lojaId
+        || (!STATUS_CONCLUIDOS.includes(entrega.status) && entrega.status !== "contestada")) {
+      await finalizar("obsoleto", "Entrega não está concluída para esta loja no momento do envio.");
+      return { eventoId, status: "obsoleto" };
+    }
+    resultado = await enviarPush(admin, {
+      enviadoPor,
+      publico: "loja",
+      motoristaId: evento.motorista_id ?? entrega.motorista_id ?? null,
+      lojaId,
+      titulo: "Entrega concluída",
+      mensagem: `Pedido ${entrega.numero_pedido} entregue para ${entrega.cliente_nome}`,
+      destino: `/app/entregas/${entrega.id}`,
+      entregaId: entrega.id,
+      origem: "automatica",
+    });
+  } else {
+    // Motorista trocou de novo, entrega cancelada/encerrada ou sumiu:
+    // evento obsoleto, sem push para quem não está mais com a entrega.
+    if (!entrega || entrega.motorista_id !== evento.motorista_id || !STATUS_ABERTOS.includes(entrega.status)) {
+      await finalizar("obsoleto", "Entrega sem este motorista ou já encerrada no momento do envio.");
+      return { eventoId, status: "obsoleto" };
+    }
+    resultado = await enviarPush(admin, {
+      enviadoPor,
+      publico: "motorista",
+      motoristaId: evento.motorista_id,
+      titulo: "Nova entrega",
+      mensagem: `Pedido ${entrega.numero_pedido} para ${entrega.cliente_nome}`,
+      destino: `/app/entregas/${entrega.id}`,
+      entregaId: entrega.id,
+      origem: "automatica",
+    });
+  }
   // sem_configuracao/erro de autenticação: volta para pendente para o
   // próximo retry, sem fingir envio. Parcial/enviado/sem_tokens é final
   // (repetir duplicaria para quem já recebeu).
@@ -210,12 +288,16 @@ Deno.serve(async (req) => {
   const auth = req.headers.get("Authorization") ?? "";
   const { data: { user } } = await admin.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
   if (!user) return json({ erro: "Faça login para enviar notificação." }, 401);
-  const { data: papeis } = await admin.from("user_roles").select("role,loja_id").eq("user_id", user.id);
+  const { data: papeis } = await admin.from("user_roles").select("role,loja_id,motorista_id").eq("user_id", user.id);
   const ehAdmin = (papeis ?? []).some((p: { role: string }) => p.role === "admin");
   const lojaId = (papeis ?? []).find((p: { role: string; loja_id: string | null }) => p.role === "loja")?.loja_id ?? null;
+  const motoristaId = (papeis ?? []).find((p: { role: string; motorista_id: string | null }) => p.role === "motorista")?.motorista_id ?? null;
 
   if (entrada.acao === "entrega" || entrada.acao === "pendentes") {
-    if (!ehAdmin && !lojaId) return json({ erro: "Somente administrador ou loja podem disparar o push da entrega." }, 403);
+    // Quem dispara só pede o processamento: conteúdo e destinatário
+    // são definidos pelo evento no banco, nunca por quem chamou.
+    // Motorista entra porque é ele quem conclui a entrega.
+    if (!ehAdmin && !lojaId && !motoristaId) return json({ erro: "Somente administrador, loja ou motorista podem disparar o push da entrega." }, 403);
     let consulta = admin.from("notificacoes_entrega_eventos")
       .select("id,entrega_id")
       .eq("status", "pendente")
@@ -223,15 +305,25 @@ Deno.serve(async (req) => {
       .limit(entrada.acao === "entrega" ? 5 : 20);
     if (entrada.acao === "entrega") {
       if (!entrada.entregaId) return json({ erro: "Informe a entrega." }, 400);
-      const { data: entrega } = await admin.from("entregas").select("id,loja_id").eq("id", String(entrada.entregaId)).maybeSingle();
+      const { data: entrega } = await admin.from("entregas").select("id,loja_id,motorista_id").eq("id", String(entrada.entregaId)).maybeSingle();
       if (!entrega) return json({ erro: "Entrega não encontrada." }, 404);
-      if (!ehAdmin && entrega.loja_id !== lojaId) return json({ erro: "Esta entrega não é da sua loja." }, 403);
+      const pode = ehAdmin
+        || (lojaId && entrega.loja_id === lojaId)
+        || (motoristaId && entrega.motorista_id === motoristaId);
+      if (!pode) return json({ erro: "Esta entrega não é sua." }, 403);
       consulta = consulta.eq("entrega_id", entrega.id);
-    } else if (!ehAdmin) {
+    } else if (!ehAdmin && lojaId) {
       consulta = admin.from("notificacoes_entrega_eventos")
         .select("id,entrega_id,entregas!inner(loja_id)")
         .eq("status", "pendente")
         .eq("entregas.loja_id", lojaId)
+        .order("criado_em", { ascending: true })
+        .limit(20);
+    } else if (!ehAdmin && motoristaId) {
+      consulta = admin.from("notificacoes_entrega_eventos")
+        .select("id,entrega_id,entregas!inner(motorista_id)")
+        .eq("status", "pendente")
+        .eq("entregas.motorista_id", motoristaId)
         .order("criado_em", { ascending: true })
         .limit(20);
     }
@@ -245,12 +337,12 @@ Deno.serve(async (req) => {
   // Manual: somente admin, como antes.
   if (!ehAdmin) return json({ erro: "Somente administrador pode enviar notificação." }, 403);
   const publico = entrada.publico === "motorista" ? "motorista" : "todos_motoristas";
-  const motoristaId = publico === "motorista" ? String(entrada.motoristaId ?? "") : null;
+  const motoristaManualId = publico === "motorista" ? String(entrada.motoristaId ?? "") : null;
   const titulo = String(entrada.titulo ?? "").trim().slice(0, 120);
   const mensagem = String(entrada.mensagem ?? "").trim().slice(0, 500);
-  if (!titulo || !mensagem || (publico === "motorista" && !motoristaId)) return json({ erro: "Informe público, título e mensagem." }, 400);
+  if (!titulo || !mensagem || (publico === "motorista" && !motoristaManualId)) return json({ erro: "Informe público, título e mensagem." }, 400);
   const resultado = await enviarPush(admin, {
-    enviadoPor: user.id, publico, motoristaId, titulo, mensagem,
+    enviadoPor: user.id, publico, motoristaId: motoristaManualId, titulo, mensagem,
     destino: "/app", origem: "manual",
   });
   return json(resultado, resultado.status === "sem_configuracao" ? 503 : 200);

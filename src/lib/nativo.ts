@@ -49,18 +49,26 @@ export async function agendarLembreteJornadaAberta() {
 export async function cancelarLembreteJornada() {
   if (ehAppNativo()) await LocalNotifications.cancel({ notifications: [{ id: 7102 }] }).catch(() => {});
 }
+export type VinculoPush = { motoristaId?: string | null; lojaId?: string | null };
+
 let pushIniciado = false;
-export async function iniciarPushMotorista(userId: string, motoristaId: string | null) {
+// Registro push no app Android para qualquer papel: motorista recebe
+// nova entrega, loja/admin recebem entrega concluída. O token fica
+// vinculado ao usuário e ao papel (motorista_id ou loja_id).
+export async function iniciarPushUsuario(userId: string, vinculo: VinculoPush) {
   if (!ehAppNativo() || pushIniciado) return;
   pushIniciado = true;
   try {
-    await LocalNotifications.createChannel({ id: "pde_motorista", name: "PDE Motorista", description: "Avisos de entrega, jornada e sincronização", importance: 4, visibility: 1 }).catch(() => {});
+    await LocalNotifications.createChannel({ id: "pde_motorista", name: "PDE Avisos", description: "Avisos de entrega, jornada e sincronização", importance: 4, visibility: 1 }).catch(() => {});
     let permissao = await PushNotifications.checkPermissions();
     if (permissao.receive !== "granted") permissao = await PushNotifications.requestPermissions();
     if (permissao.receive !== "granted") return;
     await PushNotifications.addListener("registration", async ({ value }) => {
       await supabase.from("device_tokens" as never).upsert({
-        user_id: userId, motorista_id: motoristaId, token: value, plataforma: "android", ativo: true, atualizado_em: new Date().toISOString(),
+        user_id: userId,
+        motorista_id: vinculo.motoristaId ?? null,
+        loja_id: vinculo.lojaId ?? null,
+        token: value, plataforma: "android", ativo: true, atualizado_em: new Date().toISOString(),
       } as never, { onConflict: "token" });
     });
     await PushNotifications.addListener("registrationError", () => { /* sem Firebase configurado, app continua */ });
@@ -72,7 +80,10 @@ export async function iniciarPushMotorista(userId: string, motoristaId: string |
       }
     });
     await PushNotifications.register();
-  } catch { /* notificação nunca bloqueia o motorista */ }
+  } catch { /* notificação nunca bloqueia o portal */ }
+}
+export async function iniciarPushMotorista(userId: string, motoristaId: string | null) {
+  return iniciarPushUsuario(userId, { motoristaId });
 }
 export async function iniciarSincronizacaoNativa() {
   const tentar = async () => { const r = await sincronizarFilaOffline(); if (r.restantes) await avisarFilaOffline(); };

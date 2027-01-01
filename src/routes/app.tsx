@@ -4,7 +4,8 @@ import { useAuth } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { Loader2 } from "lucide-react";
 import { FilaOfflineStatus } from "@/components/fila-offline-status";
-import { iniciarPushMotorista, iniciarSincronizacaoNativa } from "@/lib/nativo";
+import { ehAppNativo, iniciarPushUsuario, iniciarSincronizacaoNativa } from "@/lib/nativo";
+import { registrarPushWeb } from "@/lib/push-web";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
@@ -15,11 +16,15 @@ function AppLayout() {
   const { loading, session, role, user, lojaId, motoristaId } = useAuth();
 
   useEffect(() => {
-    if (role === "motorista" && user) {
-      void iniciarSincronizacaoNativa();
-      void iniciarPushMotorista(user.id, motoristaId);
-    }
-  }, [role, user, motoristaId]);
+    if (!role || !user) return;
+    if (role === "motorista") void iniciarSincronizacaoNativa();
+    // Push para todos os papéis: motorista recebe nova entrega,
+    // loja/admin recebem entrega concluída. No navegador só
+    // registra se a permissão já foi concedida (botão no menu pede).
+    const vinculo = { motoristaId, lojaId };
+    if (ehAppNativo()) void iniciarPushUsuario(user.id, vinculo);
+    else void registrarPushWeb(user.id, vinculo, false);
+  }, [role, user, motoristaId, lojaId]);
 
   useEffect(() => {
     if (loading) return;
@@ -36,7 +41,7 @@ function AppLayout() {
   }
 
   return (
-    <AppShell role={role} userEmail={user?.email ?? ""} lojaId={lojaId} motoristaId={motoristaId}>
+    <AppShell role={role} userId={user?.id ?? null} userEmail={user?.email ?? ""} lojaId={lojaId} motoristaId={motoristaId}>
       <>{role === "motorista" && <FilaOfflineStatus />}<Outlet /></>
     </AppShell>
   );

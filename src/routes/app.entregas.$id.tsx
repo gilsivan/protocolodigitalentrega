@@ -23,6 +23,7 @@ import { ConfirmarAcao } from "@/components/confirmar-acao";
 import { EstadoErro } from "@/components/estado-erro";
 import { LinhaTempoEntrega } from "@/components/linha-tempo-entrega";
 import { idadeEntrega } from "@/lib/entregas-operacionais";
+import { dispararPushEntrega } from "@/lib/push-automatico";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -184,6 +185,10 @@ function EntregaDetalhe() {
       setAcaoBusy(false);
       return;
     }
+    // Avisa a loja dona (push de entrega concluída). O evento já
+    // nasceu no banco; aqui só disparamos o processamento, sem
+    // travar o motorista se a rede falhar.
+    void dispararPushEntrega(id);
     toast.success(proxima ? "Entrega concluída. Abrindo a próxima parada." : "Entrega concluída. Comprovante enviado para a loja.");
     setAcaoBusy(false);
     qc.invalidateQueries({ queryKey: ["rota-irmaos"] });

@@ -1,10 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 
-// Disparo do push automático de nova entrega.
+// Disparo do push automático de entrega (nova entrega para o
+// motorista, entrega concluída para a loja).
 //
-// O evento nasce no banco (trigger + outbox) junto com a criação ou a
-// troca de motorista. Aqui só pedimos para a Edge Function processar;
-// ela valida loja/admin, reivindica o evento uma única vez e envia.
+// O evento nasce no banco (trigger + outbox) junto com a criação, a
+// troca de motorista ou a conclusão. Aqui só pedimos para a Edge
+// Function processar; ela valida o papel de quem chamou, reivindica
+// o evento uma única vez e envia.
 // Falha aqui nunca desfaz a entrega: o evento fica pendente e o
 // próximo disparo (abrir o portal) tenta de novo.
 

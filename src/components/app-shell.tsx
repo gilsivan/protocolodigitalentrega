@@ -10,6 +10,8 @@ import { useQuery } from "@tanstack/react-query";
 import { LinksLegais } from "@/components/pagina-legal";
 import { gruposDoPapel, itensDoPapel } from "@/lib/nav-grupos";
 import { processarPushPendentes } from "@/lib/push-automatico";
+import { ehAppNativo } from "@/lib/nativo";
+import { permissaoPushWeb, pushWebConfigurado, registrarPushWeb } from "@/lib/push-web";
 
 const ICONE_POR_ROTA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   "/app": IconOperacao,
@@ -27,8 +29,9 @@ const ICONE_POR_ROTA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   "/app/fechamento-km": IconHodometro, IconHodometro,
 };
 
-export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
+export function AppShell({ role, userId, userEmail, lojaId, motoristaId, children }: {
   role: AppRole;
+  userId?: string | null;
   userEmail?: string;
   lojaId?: string | null;
   motoristaId?: string | null;
@@ -77,10 +80,23 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
   const portalTitle = portalName ? `${portalLabel} · ${portalName}` : portalLabel;
 
   // Retry do push automático que ficou pendente (rede, navegador
-  // fechado). Só admin/loja disparam; motorista não.
+  // fechado). Cada papel só processa os eventos das suas entregas.
   useEffect(() => {
-    if (role === "admin" || role === "loja") void processarPushPendentes();
+    void processarPushPendentes();
   }, [role]);
+
+  // Push no navegador: o pedido de permissão sai de um clique, nunca
+  // automático na abertura. Some depois de concedido/negado ou sem
+  // configuração Firebase Web.
+  const [permissaoPush, setPermissaoPush] = useState<string>("indisponivel");
+  useEffect(() => {
+    if (!ehAppNativo() && pushWebConfigurado()) setPermissaoPush(permissaoPushWeb());
+  }, []);
+  async function ativarAvisos() {
+    if (!userId) return;
+    const ok = await registrarPushWeb(userId, { motoristaId, lojaId }, true);
+    setPermissaoPush(ok ? "granted" : permissaoPushWeb());
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -156,6 +172,14 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
             <div className="truncate text-xs leading-4 text-sidebar-foreground/90" title={userEmail}>{userEmail}</div>
           </div>
           <div className="truncate whitespace-nowrap px-3 pb-0.5 text-[11px] leading-4 text-sidebar-foreground/60 md:hidden xl:block"><LinksLegais /></div>
+          {permissaoPush === "default" && (
+            <button
+              onClick={ativarAvisos}
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground md:justify-center xl:min-h-10 xl:justify-start xl:py-1" aria-label="Ativar avisos de entrega" title="Ativar avisos de entrega"
+            >
+              <IconNotificacao className="h-4 w-4" /> <span className="md:hidden xl:inline">Ativar avisos</span>
+            </button>
+          )}
           <button
             onClick={signOut}
             className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground md:justify-center xl:min-h-10 xl:justify-start xl:py-1" aria-label="Sair" title="Sair"
