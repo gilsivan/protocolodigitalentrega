@@ -33,6 +33,35 @@ export interface JornadaKm {
 export const KM_JORNADA_SELECT =
   "id, motorista_id, data, km_inicial, km_final, foto_inicial_url, foto_final_url, km_declarado, km_gps_estimado, divergencia_km, divergencia_pct, valor_por_km_aplicado, valor_total, status, observacao, abertura_at, fechamento_at, created_at, updated_at";
 
+/** Jornada atual do motorista: sem R$/km nem total. */
+export const KM_JORNADA_MOTORISTA_SELECT =
+  "id, motorista_id, data, km_inicial, km_final, foto_inicial_url, foto_final_url, km_declarado, km_gps_estimado, status, observacao, abertura_at, fechamento_at, created_at, updated_at";
+
+/** Histórico do motorista: sem R$/km, sem total e sem fotos. */
+export const KM_HISTORICO_MOTORISTA_SELECT =
+  "id, data, km_inicial, km_final, km_declarado, km_gps_estimado, status";
+
+export interface JornadaKmHistoricoMotorista {
+  id: string;
+  data: string;
+  km_inicial: number;
+  km_final: number | null;
+  km_declarado: number | null;
+  km_gps_estimado: number | null;
+  status: StatusJornadaKm;
+}
+
+export function rotuloStatusJornadaKm(status: StatusJornadaKm): string {
+  return { aberto: "Aberto", pendente: "Pendente", aprovado: "Aprovado", pago: "Pago" }[status];
+}
+
+/** Primeiro dia da janela de 30 dias terminando em hoje (inclusive). */
+export function inicioHistoricoKm(hoje: string, dias = 30): string {
+  const data = new Date(`${hoje}T12:00:00Z`);
+  data.setUTCDate(data.getUTCDate() - (dias - 1));
+  return data.toISOString().slice(0, 10);
+}
+
 export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (graus: number) => (graus * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);

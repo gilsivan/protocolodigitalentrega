@@ -10,10 +10,14 @@ import {
   acaoPendenteJornadaKm,
   dataHojeSaoPaulo,
   formatarKm,
-  KM_JORNADA_SELECT,
+  inicioHistoricoKm,
+  KM_HISTORICO_MOTORISTA_SELECT,
+  KM_JORNADA_MOTORISTA_SELECT,
+  rotuloStatusJornadaKm,
   parseKm,
   validarFechamentoKm,
   type JornadaKm,
+  type JornadaKmHistoricoMotorista,
 } from "@/lib/km";
 
 function FotoPainel({
@@ -76,7 +80,7 @@ export function useJornadaKmAtual(motoristaId: string | null, hoje = dataHojeSao
     queryFn: async (): Promise<JornadaKm | null> => {
       const { data, error } = await supabase
         .from("km_jornadas")
-        .select(KM_JORNADA_SELECT)
+        .select(KM_JORNADA_MOTORISTA_SELECT)
         .eq("motorista_id", motoristaId!)
         .lte("data", hoje)
         .order("data", { ascending: false })
@@ -166,6 +170,7 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
     onSuccess: () => {
       toast.success("Jornada de KM aberta");
       qc.invalidateQueries({ queryKey: ["km-jornada-hoje"] });
+      qc.invalidateQueries({ queryKey: ["km-jornada-historico"] });
     },
     onError: () => toast.error("Não deu para abrir a jornada. Os dados ficaram aqui para tentar de novo."),
   });
@@ -190,12 +195,14 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
     onSuccess: (jornadaId) => {
       toast.success("Jornada fechada. O GPS será conferido em segundo plano.");
       qc.invalidateQueries({ queryKey: ["km-jornada-hoje"] });
+      qc.invalidateQueries({ queryKey: ["km-jornada-historico"] });
       // Não bloqueia o motorista: confronto roda depois e a tela atualiza.
       void supabase.rpc("calcular_km_gps_jornada", { _jornada_id: jornadaId }).then(({ error }) => {
         if (error) {
           toast.error("A jornada fechou, mas o confronto de GPS falhou agora. O administrador pode recalcular.");
         }
         qc.invalidateQueries({ queryKey: ["km-jornada-hoje"] });
+      qc.invalidateQueries({ queryKey: ["km-jornada-historico"] });
       });
     },
     onError: (e: Error) => toast.error(e.message.includes("KM") ? e.message : "Não deu para fechar a jornada. Os dados ficaram aqui para tentar de novo."),
@@ -353,6 +360,128 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
             <RefreshCw className="h-4 w-4" /> Atualizar conferência
           </button>
         </div>
+      )}
+    </section>
+  );
+}
+
+
+function formatarDataJornada(data: string, hoje: string): string {
+  const formatada = data.split("-").reverse().join("/");
+  if (data === hoje) return `Hoje · ${formatada}`;
+  const ontem = inicioHistoricoKm(hoje, 2);
+  if (data === ontem) return `Ontem · ${formatada}`;
+  return formatada;
+}
+
+/**
+ * Histórico próprio, somente leitura. A consulta busca só as colunas
+ * exibidas: nenhum valor em dinheiro chega ao navegador do motorista.
+ */
+export function HistoricoJornadaKmMotorista({ motoristaId }: { motoristaId: string | null }) {
+  const hoje = dataHojeSaoPaulo();
+  const inicio = inicioHistoricoKm(hoje, 30);
+  const consulta = useQuery({
+    queryKey: ["km-jornada-historico", motoristaId, inicio, hoje],
+    enabled: Boolean(motoristaId),
+    queryFn: async (): Promise<JornadaKmHistoricoMotorista[]> => {
+      const { data, error } = await supabase
+        .from("km_jornadas")
+        .select(KM_HISTORICO_MOTORISTA_SELECT)
+        .eq("motorista_id", motoristaId!)
+        .gte("data", inicio)
+        .lte("data", hoje)
+        .order("data", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as JornadaKmHistoricoMotorista[];
+    },
+  });
+
+  if (!motoristaId) return null;
+
+  return (
+    <section className="painel space-y-4 p-5" aria-label="Histórico de jornadas de KM">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="micro-label">Últimos 30 dias</p>
+          <h2 className="mt-1 text-lg font-semibold">Histórico de jornadas</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Somente leitura. Correção de jornada fechada é com o administrador.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={consulta.isFetching}
+          onClick={() => void consulta.refetch()}
+          className="nao-selecionavel flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold disabled:opacity-60"
+        >
+          <RefreshCw className={`h-4 w-4 ${consulta.isFetching ? "animate-spin" : ""}`} />
+          Atualizar
+        </button>
+      </div>
+
+      {consulta.isLoading && (
+        <p className="text-sm text-muted-foreground" aria-busy="true">Carregando histórico...</p>
+      )}
+
+      {consulta.isError && !consulta.data && (
+        <EstadoErro
+          titulo="Não foi possível carregar o histórico de KM"
+          descricao="Nenhum valor foi zerado. Tente de novo quando a internet voltar."
+          onTentarNovamente={() => void consulta.refetch()}
+          tentando={consulta.isFetching}
+        />
+      )}
+
+      {consulta.isError && consulta.data && (
+        <p className="rounded-md border border-warning/50 bg-warning/10 p-3 text-sm" role="alert">
+          A atualização falhou. Mostrando o histórico já carregado nesta tela.
+        </p>
+      )}
+
+      {consulta.data && consulta.data.length === 0 && (
+        <p className="rounded-md border border-dashed border-input bg-muted/25 p-4 text-sm text-muted-foreground">
+          Nenhuma jornada de KM nos últimos 30 dias. Ao abrir a jornada de hoje, ela aparece aqui.
+        </p>
+      )}
+
+      {consulta.data && consulta.data.length > 0 && (
+        <ul className="space-y-3">
+          {consulta.data.map((jornada) => (
+            <li key={jornada.id} className="rounded-md border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold tabular-nums">{formatarDataJornada(jornada.data, hoje)}</h3>
+                <span className="rounded-full border px-3 py-1 text-xs font-semibold">
+                  {rotuloStatusJornadaKm(jornada.status)}
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+                <div>
+                  <dt className="micro-label">KM inicial</dt>
+                  <dd className="mt-1 tabular-nums">{formatarKm(jornada.km_inicial)}</dd>
+                </div>
+                <div>
+                  <dt className="micro-label">KM final</dt>
+                  <dd className="mt-1 tabular-nums">
+                    {jornada.km_final == null ? "Aguardando fechamento" : formatarKm(jornada.km_final)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="micro-label">KM declarado</dt>
+                  <dd className="mt-1 font-semibold tabular-nums">
+                    {jornada.km_declarado == null ? "Aguardando fechamento" : formatarKm(jornada.km_declarado)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="micro-label">KM GPS</dt>
+                  <dd className="mt-1 tabular-nums">
+                    {jornada.km_gps_estimado == null ? "Sem dados de GPS" : formatarKm(jornada.km_gps_estimado)}
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

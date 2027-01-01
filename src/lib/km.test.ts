@@ -7,6 +7,10 @@ import {
   farolKm,
   gerarCsvFechamentoKm,
   haversineKm,
+  inicioHistoricoKm,
+  KM_HISTORICO_MOTORISTA_SELECT,
+  KM_JORNADA_MOTORISTA_SELECT,
+  rotuloStatusJornadaKm,
   parseKm,
   validarFechamentoKm,
   type JornadaKm,
@@ -29,6 +33,17 @@ describe("KM", () => {
     expect(acaoPendenteJornadaKm(jornada({ data: "2027-01-02", status: "aberto" }), "2027-01-02")).toBeNull();
     expect(acaoPendenteJornadaKm(jornada({ data: "2027-01-02", status: "pendente" }), "2027-01-02")).toBeNull();
     expect(acaoPendenteJornadaKm(jornada({ data: "2027-01-02", status: "pago" }), "2027-01-02")).toBeNull();
+  });
+
+  test("histórico do motorista cobre 30 dias e não busca valores", () => {
+    expect(inicioHistoricoKm("2027-01-01")).toBe("2026-12-03");
+    expect(inicioHistoricoKm("2027-03-01")).toBe("2027-01-31");
+    expect(KM_HISTORICO_MOTORISTA_SELECT).not.toContain("valor");
+    expect(KM_JORNADA_MOTORISTA_SELECT).not.toContain("valor");
+    expect(rotuloStatusJornadaKm("aberto")).toBe("Aberto");
+    expect(rotuloStatusJornadaKm("pendente")).toBe("Pendente");
+    expect(rotuloStatusJornadaKm("aprovado")).toBe("Aprovado");
+    expect(rotuloStatusJornadaKm("pago")).toBe("Pago");
   });
 
   test("haversine São Paulo a Campinas aproxima 83 km", () => {

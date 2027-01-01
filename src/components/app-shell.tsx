@@ -178,7 +178,6 @@ export function AppShell({ role, userEmail, lojaId, motoristaId, children }: {
             <span className="block truncate text-sm font-medium xl:hidden">{portalTitle}</span>
             <span className="hidden truncate text-sm font-medium xl:block">{items.find((it) => it.to === activeTo)?.label ?? "Operação"}</span>
           </div>
-          <div className="hidden max-w-56 truncate text-xs text-muted-foreground xl:block" title={userEmail}>{userEmail}</div>
         </header>
         <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", role === "motorista" && "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>{children}</main>
       </div>

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
-import { JornadaKmMotorista } from "@/components/jornada-km-motorista";
+import { HistoricoJornadaKmMotorista, JornadaKmMotorista } from "@/components/jornada-km-motorista";
 
 export const Route = createFileRoute("/app/jornada-km")({
   component: JornadaKmPage,
@@ -38,6 +38,7 @@ function JornadaKmPage() {
         </p>
       </div>
       <JornadaKmMotorista motoristaId={motoristaId} />
+      <HistoricoJornadaKmMotorista motoristaId={motoristaId} />
     </div>
   );
 }
