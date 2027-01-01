@@ -38,7 +38,7 @@ jobs:
       - name: Configurar Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       # Capacitor 9 e os arquivos Gradle do projeto compilam com Java 21.
       - name: Configurar Java 21
@@ -51,7 +51,7 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-37 build-tools;37.0.0"
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
 
       - name: Instalar dependências
         run: bun install --frozen-lockfile
