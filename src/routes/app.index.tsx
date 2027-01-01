@@ -181,21 +181,27 @@ function Dashboard() {
         <div className="min-w-0">
           <p className="micro-label hidden sm:block">{hoje}</p>
           <h1 className="font-serif text-[22px] font-medium leading-tight sm:mt-1 sm:text-3xl">{title}</h1>
-          {/* No celular do motorista o subtítulo some: a tela é para a
-              rota. Erro continua visível; atualizar vira o ícone ao lado. */}
-          <p className={`mt-0.5 truncate text-[13px] text-muted-foreground sm:mt-1 sm:text-sm ${role === "motorista" && !semDadosPorErro ? "hidden sm:block" : ""}`}>
-            {carregando
-              ? "Carregando registros..."
-              : semDadosPorErro
-                ? "Os dados da operação não foram carregados."
-                : role === "motorista"
-                  ? "Entregas abertas e movimentadas hoje"
-                  : list.length === 200
-                    ? "Últimas 200 entregas do seu alcance"
-                    : `${list.length} ${list.length === 1 ? "entrega no seu alcance" : "entregas no seu alcance"}`}
+          {/* No celular do motorista o subtítulo fica abreviado em uma
+              linha só. Na tela maior volta o texto completo. */}
+          <p className="mt-0.5 truncate whitespace-nowrap text-[11px] leading-4 text-muted-foreground sm:mt-1 sm:text-sm">
+            {carregando ? (
+              "Carregando registros..."
+            ) : semDadosPorErro ? (
+              "Os dados da operação não foram carregados."
+            ) : role === "motorista" ? (
+              <>
+                <span className="sm:hidden">Abertas + hoje</span>
+                <span className="hidden sm:inline">Entregas abertas e movimentadas hoje</span>
+              </>
+            ) : list.length === 200 ? (
+              "Últimas 200 entregas do seu alcance"
+            ) : (
+              `${list.length} ${list.length === 1 ? "entrega no seu alcance" : "entregas no seu alcance"}`
+            )}
             {!carregando && !semDadosPorErro && dataUpdatedAt > 0 && (
               <span className="tabular-nums">
-                {" · atualizado às "}
+                <span className="sm:hidden">{" · "}</span>
+                <span className="hidden sm:inline">{" · atualizado às "}</span>
                 {new Date(dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
               </span>
             )}

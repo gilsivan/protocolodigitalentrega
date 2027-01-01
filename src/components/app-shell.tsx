@@ -223,11 +223,11 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
         </header>
         <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-3 py-3 sm:px-4 sm:py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", "pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>
           {children}
-          {/* Conta e links legais só no fim do Histórico: nas outras
+          {/* Conta e links legais só no fim da Jornada KM: nas outras
               telas do motorista o rodapé roubava altura do trabalho. */}
-          {role === "motorista" && pathname === "/app/historico" && (
-            <footer className="mt-6 border-t pt-3 text-xs text-muted-foreground md:hidden">
-              <div className="flex min-w-0 items-center justify-between gap-3">
+          {role === "motorista" && pathname === "/app/jornada-km" && (
+            <footer className="mt-6 border-t pt-3 text-[11px] leading-4 text-muted-foreground md:hidden">
+              <div className="flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0 truncate" title={userEmail}>{userEmail}</span>
                 <span className="shrink-0 whitespace-nowrap"><LinksLegais /></span>
               </div>
