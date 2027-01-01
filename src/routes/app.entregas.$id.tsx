@@ -247,7 +247,7 @@ function EntregaDetalhe() {
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div className="min-w-0 flex-1 basis-40">
-          <div className="texto-copiavel truncate font-mono text-xs text-muted-foreground">{entrega.protocolo}</div>
+          <div className="texto-copiavel hidden truncate font-mono text-xs text-muted-foreground sm:block">{entrega.protocolo}</div>
           <h1 className="truncate font-serif text-3xl font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
         </div>
         <BotaoImprimir />
@@ -447,21 +447,21 @@ function DriverView({
 
   return (
     <>
-    <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-28 print:hidden">
+    <div className="mx-auto flex max-w-2xl flex-col gap-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:gap-5 md:pb-28 print:hidden">
       {/* Header */}
-      <div className="order-1 flex items-center gap-3">
+      <div className="order-1 flex items-center gap-2 sm:gap-3">
         <button onClick={onBack} aria-label="Voltar" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1 min-w-0">
           <div className="texto-copiavel truncate font-mono text-xs text-muted-foreground">{entrega.protocolo}</div>
-          <h1 className="truncate font-serif text-2xl font-medium leading-tight">Pedido {entrega.numero_pedido}</h1>
+          <h1 className="truncate font-serif text-[22px] font-medium leading-tight sm:text-2xl">Pedido {entrega.numero_pedido}</h1>
         </div>
         <StatusBadge status={entrega.status} />
       </div>
 
       {rotaInfo && rotaInfo.total > 1 && (
-        <div className="order-2 border bg-card px-4 py-3 text-sm" role="status">
+        <div className="order-2 border bg-card px-3 py-2 text-sm sm:px-4 sm:py-3" role="status">
           <strong>Parada {rotaInfo.parada} de {rotaInfo.total}</strong>
           {rotaInfo.antes > 0
             ? <span className="text-muted-foreground">. Antes desta, {rotaInfo.antes} {rotaInfo.antes === 1 ? "entrega" : "entregas"} na sua rota.</span>
@@ -472,7 +472,7 @@ function DriverView({
 
       {/* Passos da entrega: onde estou, o que faço agora e o que vem depois */}
       {!done && entrega.status !== "cancelada" && (
-        <div className="painel order-5 p-4" aria-label={`Passo ${step} de 5`}>
+        <div className="painel order-5 p-3 sm:p-4" aria-label={`Passo ${step} de 5`}>
           <ol className="flex items-start">
             {[
               { n: 1, label: "Iniciar" },
@@ -487,7 +487,7 @@ function DriverView({
                 )}
                 <span
                   aria-hidden="true"
-                  className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+                  className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-[13px] sm:h-8 sm:w-8 sm:text-sm font-semibold tabular-nums ${
                     step > item.n
                       ? "bg-success text-success-foreground"
                       : step === item.n
@@ -497,15 +497,15 @@ function DriverView({
                 >
                   {step > item.n ? <Check className="h-4 w-4" /> : item.n}
                 </span>
-                <span className={`mt-1.5 px-0.5 text-xs leading-tight ${step === item.n ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                <span className={`mt-1 px-0.5 text-[11px] leading-tight sm:mt-1.5 sm:text-xs ${step === item.n ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
                   {item.label}
                 </span>
               </li>
             ))}
           </ol>
-          <div className="mt-4 border-t pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-bronze">Passo {step} de 5</p>
-            <h2 className="mt-0.5 text-base font-semibold leading-snug">
+          <div className="mt-2.5 border-t pt-2 sm:mt-4 sm:pt-3">
+            <p className="hidden text-xs font-semibold uppercase tracking-wide text-bronze sm:block">Passo {step} de 5</p>
+            <h2 className="text-[15px] font-semibold leading-snug sm:mt-0.5 sm:text-base">
               {step === 1 && "Confira o endereço e saia para a entrega"}
               {step === 2 && "Você está em rota"}
               {step === 3 && "Você chegou no endereço"}
@@ -526,7 +526,7 @@ function DriverView({
         </div>
       )}
       {entrega.status === "cancelada" && (
-        <div className="painel order-2 p-4 text-sm">
+        <div className="painel order-2 p-3 text-sm sm:p-4">
           <p className="font-semibold">Entrega cancelada</p>
           <p className="mt-1 text-muted-foreground">Não precisa ir até o endereço. Se tiver dúvida, fale com a loja.</p>
         </div>
@@ -555,7 +555,7 @@ function DriverView({
 
 
       {canFinish && (
-        <div className="order-[15] flex flex-wrap items-center gap-2 border bg-card px-4 py-3 text-sm" role="status">
+        <div className="order-[15] flex flex-wrap items-center gap-2 border bg-card px-3 py-2 text-sm sm:px-4 sm:py-3" role="status">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${gps.status === "ao-vivo" ? "bg-success" : gps.status === "negado" || gps.status === "indisponivel" ? "bg-destructive" : "bg-warning"}`} />
           {gps.status === "ao-vivo" ? (
             <span>GPS ao vivo · posição enviada ao cliente <span className="tabular-nums text-muted-foreground">{formatHa(gps.atualizadoEm, agora)}</span></span>
@@ -575,7 +575,7 @@ function DriverView({
                 : ""}
             </span>
           )}
-          <span className="w-full text-xs text-muted-foreground">
+          <span className="hidden w-full text-xs text-muted-foreground sm:block">
             {telaAcesa === "ativo"
               ? "Tela acesa durante a rota. Se fechar o app, a posição congela na última enviada."
               : "Mantenha esta tela aberta durante a rota. Se fechar o app, a posição congela na última enviada."}
@@ -585,7 +585,7 @@ function DriverView({
             <button
               type="button"
               onClick={gps.tentarNovamente}
-              className="ml-auto flex h-9 shrink-0 items-center campo px-3 text-sm font-medium hover:bg-muted/60"
+              className="ml-auto flex h-11 shrink-0 items-center campo px-3 text-sm font-medium hover:bg-muted/60"
             >
               Tentar novamente
             </button>
@@ -595,9 +595,9 @@ function DriverView({
 
       {/* Address card - primary focus */}
       <div className="painel order-3 overflow-hidden">
-        <div className="p-5">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze">
+        <div className="p-3 sm:p-5">
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze sm:h-11 sm:w-11">
               <IconLocal className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -611,18 +611,18 @@ function DriverView({
         </div>
         <div className="grid grid-cols-2 border-t">
           <a href={mapsUrl} target="_blank" rel="noreferrer"
-            className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted border-r">
+            className="h-11 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted border-r sm:h-12">
             <IconRota className="w-4 h-4" /> Google Maps
           </a>
           <a href={wazeUrl} target="_blank" rel="noreferrer"
-            className="h-12 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted">
+            className="h-11 flex items-center justify-center gap-2 text-sm font-medium hover:bg-muted sm:h-12">
             <IconRota className="w-4 h-4" /> Waze
           </a>
         </div>
       </div>
 
       {canFinish && (
-        <div className="order-4 flex min-h-11 items-center gap-2 border bg-card px-4 py-2 text-sm" role="status">
+        <div className="order-4 flex min-h-11 items-center gap-2 border bg-card px-3 py-1.5 text-sm sm:px-4 sm:py-2" role="status">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${gps.status === "ao-vivo" ? "bg-success" : gps.status === "negado" || gps.status === "indisponivel" ? "bg-destructive" : "bg-warning"}`} />
           <span className="min-w-0 truncate">
             {gps.status === "ao-vivo"
@@ -638,9 +638,9 @@ function DriverView({
 
       {/* Customer card */}
       <div className="painel order-6 overflow-hidden">
-        <div className="p-5">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze">
+        <div className="p-3 sm:p-5">
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bronze/12 text-bronze sm:h-11 sm:w-11">
               <IconCliente className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -649,14 +649,14 @@ function DriverView({
             </div>
           </div>
         </div>
-        <div className="border-t px-5 py-3 text-sm text-muted-foreground">
+        <div className="hidden border-t px-5 py-3 text-sm text-muted-foreground sm:block">
           Precisa falar com o cliente? Fale com a loja. O contato do cliente fica com a loja.
         </div>
       </div>
 
       {/* Products */}
-      <div className="painel order-7 p-5">
-        <div className="flex items-center gap-2 mb-3">
+      <div className="painel order-7 p-3 sm:p-5">
+        <div className="flex items-center gap-2 mb-2 sm:mb-3">
           <IconProtocolo className="w-4 h-4 text-muted-foreground" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Produtos</h2>
           {entrega.quantidade != null && (
@@ -665,7 +665,7 @@ function DriverView({
         </div>
         <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{entrega.produtos || "-"}</p>
         {entrega.observacoes && (
-          <div className="mt-4 pt-4 border-t flex gap-2">
+          <div className="mt-3 pt-3 border-t flex gap-2 sm:mt-4 sm:pt-4">
             <IconDocumento className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
             <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground [overflow-wrap:anywhere]">{entrega.observacoes}</p>
           </div>
@@ -682,11 +682,11 @@ function DriverView({
 
       {/* Finish form */}
       {canFinish && etapa === "assinatura" && (
-        <div ref={blocoConfirmacaoRef} className="painel order-9 scroll-mt-4 space-y-3 p-5">
+        <div ref={blocoConfirmacaoRef} className="painel order-9 scroll-mt-4 space-y-3 p-3 sm:p-5">
           <h2 className="font-semibold flex items-center gap-2">
             <IconConfirmado className="w-5 h-5 text-success" /> Quem recebeu a entrega?
           </h2>
-          <p className="text-sm text-muted-foreground">Informe o nome e pegue a assinatura logo abaixo. O resto é opcional.</p>
+          <p className="hidden text-sm text-muted-foreground sm:block">Informe o nome e pegue a assinatura logo abaixo. O resto é opcional.</p>
           <div>
             <label htmlFor="recebedor-nome" className="text-xs font-medium text-muted-foreground">Nome do recebedor *</label>
             <input
@@ -775,7 +775,7 @@ function DriverView({
       )}
 
       {canFinish && etapa === "assinatura" && (
-        <div className="painel order-12 space-y-3 p-5" aria-label="Resumo antes de concluir">
+        <div className="painel order-12 space-y-2 p-3 sm:space-y-3 sm:p-5" aria-label="Resumo antes de concluir">
           <h2 className="font-semibold flex items-center gap-2">
             <IconConfirmado className="w-5 h-5 text-success" /> Confira antes de concluir
           </h2>
@@ -795,7 +795,7 @@ function DriverView({
 
       {/* Confirmation summary */}
       {done && entrega.entregue_at && (
-        <div className="order-11 rounded-md border border-success/40 bg-success/5 p-5">
+        <div className="order-11 rounded-md border border-success/40 bg-success/5 p-3 sm:p-5">
           <div className="flex items-center gap-2 text-success font-semibold mb-3">
             <IconConfirmado className="w-5 h-5" /> Entrega concluída
           </div>
@@ -813,24 +813,24 @@ function DriverView({
 
       {/* Sticky action bar */}
       {(canStart || canFinish) && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 order-[16] transform-gpu border-t border-border/70 bg-background/95 px-3 py-3 backdrop-blur-sm md:left-20 md:bottom-4 md:border-t-0 md:bg-transparent md:backdrop-blur-none xl:left-60">
+        <div className="fixed inset-x-0 bottom-[calc(3rem+env(safe-area-inset-bottom))] z-40 order-[16] transform-gpu border-t border-border/70 bg-background/95 px-3 py-2 sm:py-3 backdrop-blur-sm md:left-20 md:bottom-4 md:border-t-0 md:bg-transparent md:backdrop-blur-none xl:left-60">
           <div className="mx-auto w-full min-w-0 max-w-2xl">
             {canStart && (
               <button onClick={onIniciar} disabled={pending}
-                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
+                className="flex h-12 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary sm:h-14 text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
                 {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconRota className="w-5 h-5" />}
                 {pending ? "Iniciando rota..." : "Iniciar rota"}
               </button>
             )}
             {canFinish && etapa === "rota" && (
               <button onClick={() => setEtapa("cheguei")} disabled={pending}
-                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
+                className="flex h-12 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary sm:h-14 text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
                 <IconLocal className="w-5 h-5" /> Cheguei
               </button>
             )}
             {canFinish && etapa === "cheguei" && (
               <button onClick={() => setEtapa("assinatura")} disabled={pending}
-                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
+                className="flex h-12 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-primary sm:h-14 text-primary-foreground text-base font-semibold hover:bg-primary-hover disabled:opacity-60">
                 <IconDocumento className="w-5 h-5" /> Pegar assinatura
               </button>
             )}
@@ -838,7 +838,7 @@ function DriverView({
               <button
                 onClick={() => setConfirmando(true)}
                 disabled={pending || !receiver.nome.trim() || estadoProva.pendente || ocorrenciaPendente}
-                className="flex h-14 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-success px-3 text-center text-base font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50"
+                className="flex h-12 w-full min-w-0 items-center justify-center gap-2 rounded-md bg-success sm:h-14 px-3 text-center text-base font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50"
               >
                 <IconConfirmado className="w-5 h-5 shrink-0" />
                 {!receiver.nome.trim()
@@ -860,7 +860,7 @@ function DriverView({
                 <button
                   onClick={() => onConcluir(avisoConclusao)}
                   disabled={pending}
-                  className="flex h-14 w-full items-center justify-center gap-2 rounded-md bg-success text-base font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-success sm:h-14 text-base font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <IconConfirmado className="w-5 h-5" />}
                   {pending ? "Concluindo entrega..." : "Confirmar conclusão"}

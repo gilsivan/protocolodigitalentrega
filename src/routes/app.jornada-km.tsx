@@ -29,11 +29,11 @@ function JornadaKmPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div className="pb-1">
-        <p className="micro-label">Motorista</p>
-        <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">Jornada de KM</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="mx-auto max-w-2xl space-y-3 sm:space-y-5">
+      <div>
+        <p className="micro-label hidden sm:block">Motorista</p>
+        <h1 className="font-serif text-[22px] sm:mt-1 sm:text-3xl font-medium leading-tight">Jornada de KM</h1>
+        <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
           Hodômetro de entrada e saída do dia, com foto do painel quando quiser. Não trava a rota.
         </p>
       </div>

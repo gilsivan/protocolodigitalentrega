@@ -51,8 +51,8 @@ function FotoPainel({
       />
       {previa ? (
         <div className="overflow-hidden rounded-md border bg-card">
-          <img src={previa} alt={`Prévia: ${rotulo}`} className="max-h-44 w-full object-contain bg-muted/40" />
-          <div className="flex flex-wrap gap-2 p-3">
+          <img src={previa} alt={`Prévia: ${rotulo}`} className="max-h-32 w-full object-contain sm:max-h-44 bg-muted/40" />
+          <div className="flex flex-wrap gap-2 p-2 sm:p-3">
             <button type="button" className="min-h-11 flex-1 rounded-md border px-3 text-sm font-semibold" onClick={async () => { if (ehAppNativo() && onFotoNativa) { const f = await tirarFotoNativa().catch(() => null); if (f) { onFotoNativa(f); return; } } inputRef.current?.click(); }}>
               Trocar foto
             </button>
@@ -66,7 +66,7 @@ function FotoPainel({
           type="button"
           disabled={preparando}
           onClick={async () => { if (ehAppNativo() && onFotoNativa) { const f = await tirarFotoNativa().catch(() => null); if (f) { onFotoNativa(f); return; } } inputRef.current?.click(); }}
-          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-md border border-dashed border-input bg-muted/25 px-4 text-sm font-semibold disabled:opacity-60"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-dashed border-input bg-muted/25 px-3 text-sm sm:min-h-14 sm:px-4 font-semibold disabled:opacity-60"
         >
           {preparando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5 text-bronze" />}
           {preparando ? "Preparando foto..." : rotulo}
@@ -243,7 +243,7 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
 
   if (!motoristaId) return null;
   if (consulta.isLoading) {
-    return <section className="painel p-5 text-sm text-muted-foreground" aria-busy="true">Carregando jornada de KM...</section>;
+    return <section className="painel p-3 text-sm text-muted-foreground sm:p-5" aria-busy="true">Carregando jornada de KM...</section>;
   }
   if (consulta.isError && !jornada) {
     return (
@@ -259,11 +259,11 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
   const validacao = jornada ? validarFechamentoKm(Number(jornada.km_inicial), parseKm(kmFinal)) : null;
 
   return (
-    <section className="painel space-y-4 p-5" aria-label="Jornada de KM">
+    <section className="painel space-y-3 p-3 sm:space-y-4 sm:p-5" aria-label="Jornada de KM">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="micro-label">Controle de KM</p>
-          <h2 className="mt-1 text-lg font-semibold">{jornada && jornada.data !== hoje ? `Jornada de ${jornada.data.split("-").reverse().join("/")}` : "Jornada de hoje"}</h2>
+          <p className="micro-label hidden sm:block">Controle de KM</p>
+          <h2 className="text-base font-semibold sm:mt-1 sm:text-lg">{jornada && jornada.data !== hoje ? `Jornada de ${jornada.data.split("-").reverse().join("/")}` : "Jornada de hoje"}</h2>
         </div>
         {jornada && (
           <span className="rounded-full border px-3 py-1 text-xs font-semibold capitalize">
@@ -274,9 +274,7 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
 
       {!jornada && (
         <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Antes de sair, registre o hodômetro. Isso não trava a rota.
-          </p>
+          <p className="hidden text-sm text-muted-foreground sm:block">Antes de sair, registre o hodômetro. Isso não trava a rota.</p>
           <label className="block">
             <span className="text-sm font-semibold">KM inicial do hodômetro</span>
             <input
@@ -433,12 +431,12 @@ export function HistoricoJornadaKmMotorista({ motoristaId }: { motoristaId: stri
   if (!motoristaId) return null;
 
   return (
-    <section className="painel space-y-4 p-5" aria-label="Histórico de jornadas de KM">
+    <section className="painel space-y-3 p-3 sm:space-y-4 sm:p-5" aria-label="Histórico de jornadas de KM">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="micro-label">Últimos 30 dias</p>
-          <h2 className="mt-1 text-lg font-semibold">Histórico de jornadas</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="micro-label hidden sm:block">Últimos 30 dias</p>
+          <h2 className="text-base font-semibold sm:mt-1 sm:text-lg">Histórico de jornadas</h2>
+          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
             Somente leitura. Correção de jornada fechada é com o administrador.
           </p>
         </div>
@@ -479,16 +477,16 @@ export function HistoricoJornadaKmMotorista({ motoristaId }: { motoristaId: stri
       )}
 
       {consulta.data && consulta.data.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="space-y-2 sm:space-y-3">
           {consulta.data.map((jornada) => (
-            <li key={jornada.id} className="rounded-md border bg-card p-4">
+            <li key={jornada.id} className="rounded-md border bg-card p-3 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold tabular-nums">{formatarDataJornada(jornada.data, hoje)}</h3>
                 <span className="rounded-full border px-3 py-1 text-xs font-semibold">
                   {rotuloStatusJornadaKm(jornada.status)}
                 </span>
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:mt-3 sm:gap-y-3">
                 <div>
                   <dt className="micro-label">KM inicial</dt>
                   <dd className="mt-1 tabular-nums">{formatarKm(jornada.km_inicial)}</dd>

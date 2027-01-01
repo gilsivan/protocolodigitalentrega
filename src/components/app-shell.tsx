@@ -197,9 +197,9 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="print:hidden sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-sm md:px-6 xl:px-8">
+        <header className="print:hidden sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-background/85 px-3 sm:h-14 sm:gap-3 sm:px-4 backdrop-blur-sm md:px-6 xl:px-8">
           <span className="flex shrink-0 items-center gap-2 md:hidden">
-            <LogoNuvilla className="h-9 w-9" />
+            <LogoNuvilla className="h-8 w-8" />
             <span className="text-sm font-bold tracking-[0.18em]">PDE</span>
           </span>
           <div className="min-w-0 flex-1">
@@ -221,7 +221,7 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
             <IconSair className="h-4 w-4" /> Sair
           </button>
         </header>
-        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", "pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>
+        <main className={cn("mx-auto w-full max-w-[1440px] flex-1 overflow-x-hidden px-3 py-3 sm:px-4 sm:py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 print:max-w-none print:overflow-visible print:p-0", "pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6 xl:pb-7")}>
           {children}
           {role === "motorista" && (
             <footer className="mt-8 border-t pt-4 text-xs text-muted-foreground md:hidden">
@@ -245,9 +245,9 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
             const Icon = role === "motorista" && it.to === "/app" ? IconPendentes : ICONE_POR_ROTA[it.to] ?? IconOperacao;
             return (
               <Link key={it.to} to={it.to} aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight", active ? "text-foreground" : "text-muted-foreground")}>
-                <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-bronze/15 text-bronze")}>
-                  <Icon className="h-5 w-5" />
+                className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0 px-1 py-1 text-[11px] font-medium leading-tight", active ? "text-foreground" : "text-muted-foreground")}>
+                <span className={cn("flex h-6 w-11 items-center justify-center rounded-full transition-colors", active && "bg-bronze/15 text-bronze")}>
+                  <Icon className="h-[18px] w-[18px]" />
                 </span>
                 <span className="max-w-full truncate">{it.label}</span>
               </Link>
@@ -255,8 +255,8 @@ export function AppShell({ role, userId, userEmail, lojaId, motoristaId, childre
           })}
           {role !== "motorista" && <button ref={maisButtonRef} type="button" onClick={() => setMaisAberto(true)}
             aria-expanded={maisAberto} aria-controls="folha-mais" aria-current={maisAtivo ? "page" : undefined}
-            className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight", maisAtivo ? "text-foreground" : "text-muted-foreground")}>
-            <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", maisAtivo && "bg-bronze/15 text-bronze")}>
+            className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0 px-1 py-1 text-[11px] font-medium leading-tight", maisAtivo ? "text-foreground" : "text-muted-foreground")}>
+            <span className={cn("flex h-6 w-11 items-center justify-center rounded-full transition-colors", maisAtivo && "bg-bronze/15 text-bronze")}>
               <IconMais className="h-5 w-5" />
             </span>
             Mais

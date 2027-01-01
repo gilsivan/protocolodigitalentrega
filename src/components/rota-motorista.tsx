@@ -126,12 +126,12 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
 
   return (
     <section className="painel overflow-hidden" aria-label="Minha rota">
-      <div className="border-b px-4 py-4 sm:px-5">
-        <p className="micro-label flex items-center gap-2"><IconRota className="h-4 w-4 text-bronze" /> Minha rota</p>
-        <h2 className="mt-1 font-serif text-[26px] font-medium leading-tight sm:text-3xl">
-          {emRota.length > 0 ? `Rota em andamento com ${emRota.length} ${emRota.length === 1 ? "entrega" : "entregas"}` : "Monte a ordem das entregas"}
+      <div className="border-b px-3 py-2.5 sm:px-5 sm:py-4">
+        <p className="micro-label hidden items-center gap-2 sm:flex"><IconRota className="h-4 w-4 text-bronze" /> Minha rota</p>
+        <h2 className="font-serif text-xl font-medium leading-tight sm:mt-1 sm:text-3xl">
+          {emRota.length > 0 ? `Rota em andamento · ${emRota.length}` : "Ordem das entregas"}
         </h2>
-        <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
+        <p className="mt-1.5 hidden text-[15px] leading-snug text-muted-foreground sm:block">
           Use as setas para dizer qual entrega vai primeiro. Pode misturar lojas na mesma rota.
         </p>
       </div>
@@ -139,54 +139,54 @@ export function RotaMotorista({ entregas }: { entregas: EntregaPlano[] }) {
         {ordem.map((e, i) => {
           const ativa = e.status === "em_rota";
           return (
-            <li key={e.id} className={`flex items-start gap-2.5 px-3 py-3 sm:items-center sm:gap-3 sm:px-5 sm:py-4 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-base font-bold tabular-nums text-primary-foreground sm:mt-0">{i + 1}</span>
+            <li key={e.id} className={`flex items-center gap-1.5 px-2 py-2 sm:gap-3 sm:px-5 sm:py-4 ${proxima?.id === e.id ? "bg-bronze/8" : ""}`}>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold tabular-nums text-primary-foreground sm:h-9 sm:w-9 sm:text-base">{i + 1}</span>
               {!ativa && (
-                <label className="flex h-10 w-8 shrink-0 cursor-pointer items-center justify-center sm:w-10" aria-label={`Incluir ${e.cliente_nome} nesta rota`}>
+                <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:w-10" aria-label={`Incluir ${e.cliente_nome} nesta rota`}>
                   <input
                     type="checkbox"
                     checked={selecionadas.has(e.id)}
                     onChange={(ev) => setSelecionadas((s) => { const n = new Set(s); if (ev.target.checked) n.add(e.id); else n.delete(e.id); return n; })}
-                    className="h-[22px] w-[22px] shrink-0 accent-[#6f5836]"
+                    className="h-5 w-5 shrink-0 accent-[#6f5836] sm:h-[22px] sm:w-[22px]"
                   />
                 </label>
               )}
-              <Link to="/app/entregas/$id" params={{ id: e.id }} className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                  <strong className="text-[17px] font-semibold leading-tight sm:text-lg">{e.cliente_nome}</strong>
-                  {proxima?.id === e.id && <span className="whitespace-nowrap rounded-full bg-bronze/15 px-2 py-0.5 text-xs font-semibold leading-5 text-bronze">Próxima parada</span>}
-                  <StatusBadge status={e.status} className="px-2 py-0.5 text-xs" />
+              <Link to="/app/entregas/$id" params={{ id: e.id }} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <strong className="min-w-0 truncate text-[15px] font-semibold leading-tight sm:text-lg">{e.cliente_nome}</strong>
+                  {proxima?.id === e.id && <span className="whitespace-nowrap rounded-full bg-bronze/15 px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-bronze">Próxima</span>}
+                  <StatusBadge status={e.status} className="hidden px-2 py-0.5 text-xs min-[380px]:inline-flex" />
                 </span>
-                <span className="mt-1 block text-[15px] font-medium leading-snug">
+                <span className="mt-0.5 block truncate text-[13px] font-medium leading-tight sm:mt-1 sm:text-[15px] sm:leading-snug">
                   {e.lojas?.nome_fantasia ? `Loja ${e.lojas.nome_fantasia} · ` : ""}Pedido {e.numero_pedido}
                 </span>
-                <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
+                <span className="block truncate text-[13px] leading-tight text-muted-foreground sm:mt-0.5 sm:text-sm sm:leading-snug">
                   {[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}
                 </span>
               </Link>
-              <span className="flex shrink-0 flex-col gap-1.5">
-                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-10 w-10 items-center justify-center campo disabled:opacity-35"><ArrowUp className="h-[18px] w-[18px]" /></button>
-                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-10 w-10 items-center justify-center campo disabled:opacity-35"><ArrowDown className="h-[18px] w-[18px]" /></button>
+              <span className="flex shrink-0 flex-col gap-1 sm:gap-1.5">
+                <button type="button" aria-label={`Subir ${e.cliente_nome} na rota`} disabled={i === 0 || salvarOrdem.isPending} onClick={() => mover(e.id, -1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35 sm:w-10"><ArrowUp className="h-[18px] w-[18px]" /></button>
+                <button type="button" aria-label={`Descer ${e.cliente_nome} na rota`} disabled={i === ordem.length - 1 || salvarOrdem.isPending} onClick={() => mover(e.id, 1)} className="flex h-11 w-11 items-center justify-center campo disabled:opacity-35 sm:w-10"><ArrowDown className="h-[18px] w-[18px]" /></button>
               </span>
             </li>
           );
         })}
       </ol>
-      <div className="flex flex-col gap-3 border-t px-4 py-4 sm:flex-row sm:items-center sm:px-5">
-        <p className="flex-1 text-[15px] font-medium text-muted-foreground" role="status">
+      <div className="sticky bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 border-t bg-card/95 px-3 py-2 backdrop-blur-sm sm:static sm:gap-3 sm:bg-transparent sm:px-5 sm:py-4 sm:backdrop-blur-none">
+        <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted-foreground sm:text-[15px]" role="status">
           {aguardando.length === 0
-            ? "Todas as entregas desta rota já saíram."
+            ? "Rota iniciada."
             : escolhidas.length === 0
-              ? "Marque pelo menos uma entrega para iniciar."
-              : `${escolhidas.length} ${escolhidas.length === 1 ? "entrega marcada" : "entregas marcadas"} para sair agora.`}
+              ? "Marque uma entrega."
+              : `${escolhidas.length} selecionada${escolhidas.length === 1 ? "" : "s"}.`}
         </p>
         {proxima && emRota.length > 0 && (
-          <Link to="/app/entregas/$id" params={{ id: proxima.id }} className="flex min-h-12 items-center justify-center rounded-md border px-5 text-[15px] font-semibold hover:bg-muted/60">Abrir próxima parada</Link>
+          <Link to="/app/entregas/$id" params={{ id: proxima.id }} className="flex min-h-11 shrink-0 items-center justify-center rounded-md border px-3 text-sm font-semibold hover:bg-muted/60 sm:min-h-12 sm:px-5 sm:text-[15px]">Próxima parada</Link>
         )}
         {aguardando.length > 0 && (
-          <button type="button" disabled={iniciando || escolhidas.length === 0} onClick={iniciarRota} className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
+          <button type="button" disabled={iniciando || escolhidas.length === 0} onClick={iniciarRota} className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 sm:min-h-12 sm:px-5 sm:text-[15px]">
             {iniciando ? <Loader2 className="h-5 w-5 animate-spin" /> : <IconRota className="h-5 w-5" />}
-            {iniciando ? "Iniciando..." : escolhidas.length > 1 ? `Iniciar rota com ${escolhidas.length} entregas` : "Iniciar rota"}
+            {iniciando ? "Iniciando..." : escolhidas.length > 1 ? `Iniciar rota (${escolhidas.length})` : "Iniciar rota"}
           </button>
         )}
       </div>

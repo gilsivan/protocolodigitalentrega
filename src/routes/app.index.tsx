@@ -45,15 +45,15 @@ function KPI({
   marca?: string;
 }) {
   return (
-    <div className={`min-w-0 px-4 py-4 sm:px-5 ${alert ? "bg-destructive/5" : ""}`}>
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+    <div className={`min-w-0 px-2.5 py-2.5 sm:px-5 sm:py-4 ${alert ? "bg-destructive/5" : ""}`}>
+      <div className="flex items-center gap-1 truncate text-[11px] font-semibold leading-tight text-muted-foreground sm:gap-1.5 sm:text-xs">
         {marca && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${marca}`} />}
         {label}
       </div>
-      <div className={`mt-1.5 text-3xl font-semibold leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
-        {loading ? <Skeleton className="h-8 w-12" /> : value}
+      <div className={`mt-1 text-[22px] font-semibold leading-none tabular-nums sm:mt-1.5 sm:text-3xl ${alert ? "text-destructive" : ""}`}>
+        {loading ? <Skeleton className="h-6 w-10 sm:h-8 sm:w-12" /> : value}
       </div>
-      <p className="mt-1.5 truncate text-xs text-muted-foreground" title={hint}>{hint}</p>
+      <p className="mt-1.5 hidden truncate text-xs text-muted-foreground sm:block" title={hint}>{hint}</p>
     </div>
   );
 }
@@ -175,12 +175,12 @@ function Dashboard() {
   const abertasAnteriores = role === "motorista" ? contarAbertasAnteriores(list, agora) : 0;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
+    <div className="space-y-3 sm:space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-3 sm:pb-1">
         <div>
-          <p className="micro-label">{hoje}</p>
-          <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="micro-label hidden sm:block">{hoje}</p>
+          <h1 className="font-serif text-[22px] font-medium leading-tight sm:mt-1 sm:text-3xl">{title}</h1>
+          <p className="mt-0.5 truncate text-[13px] text-muted-foreground sm:mt-1 sm:text-sm">
             {carregando
               ? "Carregando registros..."
               : semDadosPorErro
@@ -230,7 +230,7 @@ function Dashboard() {
 
           <section
             aria-label="Indicadores da operação"
-            className="painel nao-selecionavel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0"
+            className={`painel nao-selecionavel grid divide-x overflow-hidden ${role === "motorista" ? "grid-cols-4" : "grid-cols-2 divide-y md:grid-cols-4 md:divide-y-0"}`}
           >
             <KPI
               marca="bg-bronze"
@@ -241,7 +241,7 @@ function Dashboard() {
             />
             <KPI
               marca="bg-muted-foreground/50"
-              label="Aguardando saída"
+              label={role === "motorista" ? "Aguardando" : "Aguardando saída"}
               value={resumo.aguardandoSaida}
               hint="Pendentes, preparando ou atribuídas"
               loading={carregando}
@@ -255,7 +255,7 @@ function Dashboard() {
             />
             <KPI
               marca="bg-destructive"
-              label="Precisam de atenção"
+              label={role === "motorista" ? "Atenção" : "Precisam de atenção"}
               value={excecoes.length}
               hint={excecoes.length ? detalheExcecoes : "Nenhuma exceção agora"}
               alert={excecoes.length > 0}
@@ -328,27 +328,27 @@ function Dashboard() {
 
           {role === "motorista" && <InstalarApp />}
 
-          <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
-            <div ref={mapaRef} className="min-w-0 scroll-mt-20">
+          <div className="grid grid-cols-1 items-start gap-3 sm:gap-5 md:grid-cols-2">
+            <div ref={mapaRef} className="order-2 min-w-0 scroll-mt-16 md:order-1 md:scroll-mt-20">
               <MapaOperacao entregas={list} selecionadaId={rotaMapaId} />
             </div>
 
             <section
-              className="painel flex min-w-0 flex-col overflow-hidden"
+              className="painel order-1 flex min-w-0 flex-col overflow-hidden md:order-2"
               aria-label={role === "motorista" ? "Movimento de hoje" : "Entregas recentes"}
             >
-              <div className="border-b px-4 py-3">
+              <div className="border-b px-3 py-2.5 sm:px-4 sm:py-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold">
+                    <h2 className="text-[15px] font-semibold sm:text-base">
                       {role === "motorista" ? "Movimento de hoje" : "Entregas recentes"}
                     </h2>
                     {role === "motorista" && (
-                      <p className="mt-0.5 text-sm text-muted-foreground">Não concluídas primeiro · mais recentes por status</p>
+                      <p className="mt-0.5 hidden text-sm text-muted-foreground sm:block">Não concluídas primeiro · mais recentes por status</p>
                     )}
                   </div>
                   {role === "motorista" ? (
-                    <Link to="/app/historico" className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
+                    <Link to="/app/historico" className="flex min-h-11 items-center text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2 sm:min-h-0">
                       Histórico
                     </Link>
                   ) : (
@@ -358,12 +358,12 @@ function Dashboard() {
                   )}
                 </div>
                 {role === "motorista" && abertasAnteriores > 0 && (
-                  <p className="mt-1 text-sm leading-snug text-muted-foreground">
+                  <p className="mt-0.5 truncate text-[13px] leading-tight text-muted-foreground sm:mt-1 sm:text-sm sm:leading-snug">
                     {abertasAnteriores} {abertasAnteriores === 1 ? "aberta de dia anterior continua" : "abertas de dias anteriores continuam"} em Minha rota.
                   </p>
                 )}
               </div>
-              <div className={role === "motorista" ? "max-h-[32rem] space-y-3 overflow-y-auto bg-muted/25 p-3" : "max-h-[26rem] divide-y overflow-y-auto"}>
+              <div className={role === "motorista" ? "space-y-2 bg-muted/25 p-2 sm:max-h-[32rem] sm:space-y-3 sm:overflow-y-auto sm:p-3" : "max-h-[26rem] divide-y overflow-y-auto"}>
                 {carregando && <CardSkeletonGrid count={4} />}
                 {!carregando && recentes.map((e) => {
                   const emRota = e.status === "em_rota";
@@ -371,35 +371,35 @@ function Dashboard() {
                   if (role === "motorista") {
                     const hora = new Date(instanteRelevanteHoje(e, agora) ?? e.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO_PDE });
                     return (
-                      <article key={e.id} className={`overflow-hidden rounded-2xl border bg-card shadow-sm ${noMapa ? "border-bronze/60 ring-1 ring-bronze/30" : "border-border"}`}>
-                        <Link to="/app/entregas/$id" params={{ id: e.id }} className="block min-h-28 px-4 py-4 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze/60" aria-label={`Abrir pedido ${e.numero_pedido} de ${e.cliente_nome}`}>
+                      <article key={e.id} className={`overflow-hidden rounded-xl border bg-card shadow-sm sm:rounded-2xl ${noMapa ? "border-bronze/60 ring-1 ring-bronze/30" : "border-border"}`}>
+                        <Link to="/app/entregas/$id" params={{ id: e.id }} className="block px-3 py-2.5 transition-colors sm:min-h-28 sm:px-4 sm:py-4 hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze/60" aria-label={`Abrir pedido ${e.numero_pedido} de ${e.cliente_nome}`}>
                           <div className="flex items-start justify-between gap-3">
-                            <span className="inline-flex max-w-[72%] items-center gap-1.5 rounded-full bg-bronze/12 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-bronze">
+                            <span className="inline-flex max-w-[72%] items-center gap-1 rounded-full bg-bronze/12 px-2 py-0.5 text-[11px] sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs font-bold uppercase tracking-wide text-bronze">
                               <IconLoja className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{e.lojas?.nome_fantasia ?? "Loja não informada"}</span>
                             </span>
-                            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums text-muted-foreground">
+                            <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums sm:text-sm text-muted-foreground">
                               <IconTempo className="h-4 w-4" /> {hora}
                             </span>
                           </div>
-                          <h3 className="mt-3 text-xl font-bold leading-tight">{e.cliente_nome}</h3>
-                          <div className="mt-2 flex min-w-0 flex-col items-start gap-2 min-[430px]:flex-row min-[430px]:flex-wrap min-[430px]:items-center">
-                            <div className="flex max-w-full flex-wrap items-center gap-2">
-                              <span className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-sm font-bold tabular-nums">
+                          <h3 className="mt-1.5 truncate text-[17px] font-bold leading-tight sm:mt-3 sm:text-xl">{e.cliente_nome}</h3>
+                          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 sm:mt-2 sm:gap-2">
+                            <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:gap-2">
+                              <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[13px] sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-sm font-bold tabular-nums">
                                 <IconProtocolo className="h-4 w-4 shrink-0 text-muted-foreground" />
                                 <span className="truncate">Pedido {e.numero_pedido}</span>
                               </span>
-                              {e.ordem_rota ? <span className="shrink-0 whitespace-nowrap rounded-md border border-bronze/35 px-2.5 py-1 text-sm font-bold text-bronze">Parada {e.ordem_rota}</span> : null}
+                              {e.ordem_rota ? <span className="shrink-0 whitespace-nowrap rounded-md border border-bronze/35 px-2 py-0.5 text-[13px] sm:px-2.5 sm:py-1 sm:text-sm font-bold text-bronze">Parada {e.ordem_rota}</span> : null}
                             </div>
-                            <StatusBadge status={e.status} className="max-w-full shrink-0 whitespace-nowrap px-3 py-1 text-sm" />
+                            <StatusBadge status={e.status} className="max-w-full shrink-0 whitespace-nowrap px-2 py-0.5 text-[13px] sm:px-3 sm:py-1 sm:text-sm" />
                           </div>
-                          <p className="mt-3 flex items-start gap-2 border-t pt-3 text-base leading-snug text-muted-foreground">
-                            <IconLocal className="mt-0.5 h-5 w-5 shrink-0 text-bronze" />
-                            <span>{[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}</span>
+                          <p className="mt-2 flex items-start gap-1.5 border-t pt-2 text-sm leading-tight text-muted-foreground sm:mt-3 sm:gap-2 sm:pt-3 sm:text-base sm:leading-snug">
+                            <IconLocal className="mt-0.5 h-4 w-4 shrink-0 text-bronze sm:h-5 sm:w-5" />
+                            <span className="min-w-0 truncate">{[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}</span>
                           </p>
                         </Link>
                         {emRota && (
-                          <div className="border-t bg-muted/25 px-4 py-2.5">
+                          <div className="border-t bg-muted/25 px-3 py-1.5 sm:px-4 sm:py-2.5">
                             <button type="button" aria-pressed={noMapa} onClick={() => verNoMapa(e.id)} className={`flex min-h-11 w-full items-center justify-center rounded-lg border px-3 text-sm font-bold transition-colors ${noMapa ? "border-bronze/50 bg-bronze/15 text-bronze" : "border-border bg-card hover:bg-muted/50"}`}>
                               {noMapa ? "Mostrando no mapa" : "Ver no mapa"}
                             </button>
@@ -436,7 +436,7 @@ function Dashboard() {
                   );
                 })}
                 {!carregando && recentes.length === 0 && (
-                  <div className={role === "motorista" ? "rounded-2xl border bg-card px-4 py-10 text-center" : "px-4 py-10 text-center"}>
+                  <div className={role === "motorista" ? "rounded-xl border bg-card px-4 py-6 text-center sm:rounded-2xl sm:py-10" : "px-4 py-10 text-center"}>
                     <p className="text-base font-semibold">
                       {role === "motorista" ? "Nenhum movimento hoje." : "Nenhuma entrega registrada."}
                     </p>

@@ -63,19 +63,19 @@ function RotaAtiva() {
   const aguardando = lista.length - emRota;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <div>
-        <p className="micro-label">Rota</p>
-        <h1 className="mt-1 font-serif text-3xl font-medium leading-tight">
+        <p className="micro-label hidden sm:block">Rota</p>
+        <h1 className="font-serif text-[22px] font-medium leading-tight sm:mt-1 sm:text-3xl">
           {emRota > 0 ? "Rota em andamento" : "Iniciar rota"}
         </h1>
-        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+        <p className="mt-0.5 truncate text-sm text-muted-foreground sm:mt-2 sm:text-base sm:leading-relaxed">
           {lista.length === 0
-            ? "Entregas atribuídas a você aparecem aqui como paradas para iniciar a rota."
+            ? "Nenhuma entrega atribuída."
             : aguardando > 0 && emRota > 0
               ? `${emRota} ${emRota === 1 ? "entrega em rota" : "entregas em rota"} e ${aguardando} aguardando saída.`
               : aguardando > 0
-                ? `${aguardando} ${aguardando === 1 ? "entrega atribuída aguardando" : "entregas atribuídas aguardando"} você iniciar a rota.`
+                ? `${aguardando} aguardando saída.`
                 : `${emRota} ${emRota === 1 ? "entrega em rota" : "entregas em rota"}.`}
         </p>
       </div>
@@ -83,12 +83,12 @@ function RotaAtiva() {
       {lista.length > 0 ? (
         <RotaMotorista entregas={lista} />
       ) : (
-        <div className="painel px-5 py-10 text-center">
-          <h2 className="font-serif text-2xl font-medium">Nenhuma entrega para iniciar</h2>
-          <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-muted-foreground">
-            Quando a loja atribuir uma entrega a você, ela aparece nesta tela como parada, mesmo antes de a rota começar.
+        <div className="painel px-4 py-6 text-center sm:px-5 sm:py-10">
+          <h2 className="font-serif text-xl font-medium sm:text-2xl">Nenhuma entrega para iniciar</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-snug text-muted-foreground sm:mt-2 sm:text-base sm:leading-relaxed">
+            Entregas atribuídas aparecem aqui.
           </p>
-          <Link to="/app" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary-hover">
+          <Link to="/app" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold sm:mt-6 sm:min-h-12 sm:px-5 sm:text-base text-primary-foreground hover:bg-primary-hover">
             <IconPendentes className="w-5 h-5" /> Ver minhas entregas
           </Link>
         </div>

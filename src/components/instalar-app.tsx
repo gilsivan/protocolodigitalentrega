@@ -4,10 +4,10 @@ export function InstalarApp() {
   const { instalado, ehIos, podeInstalar, instalar } = useInstalarApp();
   const online = useOnline();
   return (
-    <section className="painel p-4 sm:p-5" aria-label="App do motorista">
-      <h2 className="font-serif text-2xl font-medium leading-tight">App do motorista</h2>
+    <section className="painel p-3 sm:p-5" aria-label="App do motorista">
+      <h2 className="font-serif text-lg font-medium leading-tight sm:text-2xl">App do motorista</h2>
       {!online && (
-        <p className="mt-2 border-l-2 border-warning bg-warning/10 px-3 py-2 text-sm" role="status">
+        <p className="mt-1.5 border-l-2 sm:mt-2 border-warning bg-warning/10 px-3 py-2 text-sm" role="status">
           Sem conexão agora. As entregas e o GPS voltam a atualizar quando a internet voltar.
         </p>
       )}
@@ -16,7 +16,7 @@ export function InstalarApp() {
       ) : podeInstalar ? (
         <>
           <p className="mt-1 text-sm text-muted-foreground">Instale o PDE na tela inicial para abrir como app, sem procurar o endereço no navegador.</p>
-          <button type="button" onClick={() => void instalar()} className="mt-3 flex h-12 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover">
+          <button type="button" onClick={() => void instalar()} className="mt-2 flex h-11 items-center rounded-md bg-primary px-4 sm:mt-3 sm:h-12 sm:px-5 font-semibold text-primary-foreground hover:bg-primary-hover">
             Instalar o app
           </button>
         </>
@@ -25,7 +25,7 @@ export function InstalarApp() {
       ) : (
         <p className="mt-1 text-sm text-muted-foreground">No menu do navegador, toque em Instalar aplicativo ou Adicionar à tela inicial. O PDE passa a abrir como app.</p>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">Limite honesto: navegador e app instalável não garantem GPS com a tela fechada. Em rota, a tela fica acesa quando o aparelho permite.</p>
+      <p className="mt-2 hidden text-xs text-muted-foreground sm:block">Limite honesto: navegador e app instalável não garantem GPS com a tela fechada. Em rota, a tela fica acesa quando o aparelho permite.</p>
     </section>
   );
 }
