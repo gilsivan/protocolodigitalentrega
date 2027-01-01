@@ -1,3 +1,5 @@
+import { limitesDiaSaoPaulo } from "./entregas-hoje";
+
 export interface EntregaOperacao {
   id: string;
   status: string;
@@ -99,8 +101,9 @@ export function resumoOperacao<T extends EntregaOperacao>(
   entregas: readonly T[],
   agora = new Date(),
 ) {
-  const inicioHoje = inicioDoDiaLocal(agora);
-  const fimHoje = inicioHoje + 24 * 60 * 60_000;
+  const { inicio, fim } = limitesDiaSaoPaulo(agora);
+  const inicioHoje = inicio.getTime();
+  const fimHoje = fim.getTime();
   const excecoes = listarExcecoes(entregas, agora);
 
   return {

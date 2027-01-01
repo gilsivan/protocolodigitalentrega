@@ -17,6 +17,14 @@ import { ordenarPorRota } from "@/lib/rota";
 import { ordenarRecentesOperacao, selecionarRotaMapa } from "@/lib/mapa-recentes";
 import { ROTULO_EXCECAO, resumoOperacao, type MotivoExcecao } from "@/lib/operacao-excecoes";
 import { formatHa } from "@/lib/gps-ao-vivo";
+import {
+  FUSO_PDE,
+  contarAbertasAnteriores,
+  entregasDeHojeMotorista,
+  instanteRelevanteHoje,
+  limitesDiaSaoPaulo,
+} from "@/lib/entregas-hoje";
+import { STATUS_DA_ROTA } from "@/lib/rota";
 
 export const Route = createFileRoute("/app/")({
   component: Dashboard,
@@ -68,9 +76,46 @@ function Dashboard() {
     refetchInterval: (query) =>
       (query.state.data ?? []).some((e) => e.status === "em_rota") ? 15_000 : false,
     queryFn: async () => {
-      let q = supabase.from("entregas").select(ENTREGAS_SELECT_LISTA).order("created_at", { ascending: false });
-      if (role === "motorista" && motoristaId) q = q.eq("motorista_id", motoristaId);
-      const { data, error } = await q.limit(200);
+      if (role === "motorista" && motoristaId) {
+        // Duas buscas para a lista do dia não esconder trabalho aberto:
+        // abertas de qualquer dia (Minha rota) + movimentadas hoje em
+        // São Paulo (criadas, entregues, confirmadas ou contestadas).
+        const { inicio, fim } = limitesDiaSaoPaulo();
+        const inicioIso = inicio.toISOString();
+        const fimIso = fim.toISOString();
+        const filtroHoje = ["created_at", "entregue_at", "confirmado_at", "contestado_at"]
+          .map((campo) => `and(${campo}.gte.${inicioIso},${campo}.lt.${fimIso})`)
+          .join(",");
+        const [abertas, deHoje] = await Promise.all([
+          supabase
+            .from("entregas")
+            .select(ENTREGAS_SELECT_LISTA)
+            .eq("motorista_id", motoristaId)
+            .in("status", [...STATUS_DA_ROTA])
+            .order("created_at", { ascending: false })
+            .limit(200),
+          supabase
+            .from("entregas")
+            .select(ENTREGAS_SELECT_LISTA)
+            .eq("motorista_id", motoristaId)
+            .or(filtroHoje)
+            .order("created_at", { ascending: false })
+            .limit(200),
+        ]);
+        if (abertas.error) throw abertas.error;
+        if (deHoje.error) throw deHoje.error;
+        const porId = new Map<string, NonNullable<typeof abertas.data>[number]>();
+        for (const entrega of [...(abertas.data ?? []), ...(deHoje.data ?? [])]) {
+          porId.set(entrega.id, entrega);
+        }
+        return [...porId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      }
+
+      const { data, error } = await supabase
+        .from("entregas")
+        .select(ENTREGAS_SELECT_LISTA)
+        .order("created_at", { ascending: false })
+        .limit(200);
       if (error) throw error;
       return data ?? [];
     },
@@ -124,9 +169,11 @@ function Dashboard() {
   });
   const carregando = isLoading || authLoading;
   const semDadosPorErro = isError && !entregas;
+  const agora = new Date();
   const recentes = role === "motorista"
-    ? ordenarPorRota(list).slice(0, 8)
+    ? ordenarPorRota(entregasDeHojeMotorista(list, agora)).slice(0, 8)
     : ordenarRecentesOperacao(list).slice(0, 20);
+  const abertasAnteriores = role === "motorista" ? contarAbertasAnteriores(list, agora) : 0;
 
   return (
     <div className="space-y-5">
@@ -139,9 +186,11 @@ function Dashboard() {
               ? "Carregando registros..."
               : semDadosPorErro
                 ? "Os dados da operação não foram carregados."
-                : list.length === 200
-                  ? "Últimas 200 entregas do seu alcance"
-                  : `${list.length} ${list.length === 1 ? "entrega no seu alcance" : "entregas no seu alcance"}`}
+                : role === "motorista"
+                  ? "Entregas abertas e movimentadas hoje"
+                  : list.length === 200
+                    ? "Últimas 200 entregas do seu alcance"
+                    : `${list.length} ${list.length === 1 ? "entrega no seu alcance" : "entregas no seu alcance"}`}
             {!carregando && !semDadosPorErro && dataUpdatedAt > 0 && (
               <span className="tabular-nums">
                 {" · atualizado às "}
@@ -163,7 +212,7 @@ function Dashboard() {
       {semDadosPorErro ? (
         <EstadoErro
           titulo="Não foi possível carregar a operação"
-          descricao="Os indicadores, exceções, mapa e entregas recentes foram ocultados para não mostrar números incompletos como se fossem reais."
+          descricao="Os indicadores, exceções, mapa e entregas foram ocultados para não mostrar números incompletos como se fossem reais."
           onTentarNovamente={() => void refetch()}
           tentando={isFetching}
         />
@@ -285,12 +334,30 @@ function Dashboard() {
               <MapaOperacao entregas={list} selecionadaId={rotaMapaId} />
             </div>
 
-            <section className="painel flex min-w-0 flex-col overflow-hidden" aria-label="Entregas recentes">
-              <div className="flex items-center justify-between border-b px-4 py-3">
-                <h2 className="text-base font-semibold">Entregas recentes</h2>
-                <Link to="/app/entregas" className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
-                  Ver todas
-                </Link>
+            <section
+              className="painel flex min-w-0 flex-col overflow-hidden"
+              aria-label={role === "motorista" ? "Entregas de hoje" : "Entregas recentes"}
+            >
+              <div className="border-b px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold">
+                    {role === "motorista" ? "Entregas de hoje" : "Entregas recentes"}
+                  </h2>
+                  {role === "motorista" ? (
+                    <Link to="/app/historico" className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
+                      Histórico
+                    </Link>
+                  ) : (
+                    <Link to="/app/entregas" className="text-sm font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
+                      Ver todas
+                    </Link>
+                  )}
+                </div>
+                {role === "motorista" && abertasAnteriores > 0 && (
+                  <p className="mt-1 text-sm leading-snug text-muted-foreground">
+                    {abertasAnteriores} {abertasAnteriores === 1 ? "aberta de dia anterior continua" : "abertas de dias anteriores continuam"} em Minha rota.
+                  </p>
+                )}
               </div>
               <div className="max-h-[26rem] divide-y overflow-y-auto">
                 {carregando && <CardSkeletonGrid count={4} />}
@@ -318,7 +385,9 @@ function Dashboard() {
                         <div className="flex shrink-0 flex-col items-end gap-1.5">
                           <StatusBadge status={e.status} className={role === "motorista" ? "px-3 py-1 text-sm" : ""} />
                           <span className={role === "motorista" ? "text-sm tabular-nums text-muted-foreground" : "text-xs tabular-nums text-muted-foreground"}>
-                            {new Date(e.created_at).toLocaleDateString("pt-BR")}
+                            {role === "motorista"
+                              ? `Hoje às ${new Date(instanteRelevanteHoje(e, agora) ?? e.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO_PDE })}`
+                              : new Date(e.created_at).toLocaleDateString("pt-BR")}
                           </span>
                           {emRota && (
                             <button
@@ -339,14 +408,26 @@ function Dashboard() {
                     </div>
                   );
                 })}
-                {!carregando && list.length === 0 && (
+                {!carregando && recentes.length === 0 && (
                   <div className="px-4 py-10 text-center">
-                    <p className="text-base font-semibold">Nenhuma entrega registrada.</p>
-                    <p className="mt-1 text-base text-muted-foreground">
-                      {role === "loja"
-                        ? "Crie a primeira entrega para ela aparecer aqui."
-                        : "Quando uma entrega entrar no seu alcance, ela aparece aqui."}
+                    <p className="text-base font-semibold">
+                      {role === "motorista" ? "Nenhuma entrega de hoje." : "Nenhuma entrega registrada."}
                     </p>
+                    <p className="mt-1 text-base text-muted-foreground">
+                      {role === "motorista"
+                        ? "As concluídas de dias anteriores ficam no Histórico."
+                        : role === "loja"
+                          ? "Crie a primeira entrega para ela aparecer aqui."
+                          : "Quando uma entrega entrar no seu alcance, ela aparece aqui."}
+                    </p>
+                    {role === "motorista" && (
+                      <Link
+                        to="/app/historico"
+                        className="mt-4 inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-semibold hover:bg-muted/60"
+                      >
+                        Abrir Histórico
+                      </Link>
+                    )}
                     {role === "loja" && (
                       <Link
                         to="/app/entregas/nova"
