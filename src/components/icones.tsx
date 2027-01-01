@@ -238,3 +238,12 @@ export const IconImprimir = base(
     <path d="M9.5 17h5" />
   </>,
 );
+
+/** Sino de aviso com ponto de registro: notificações do motorista. */
+export const IconNotificacao = base(
+  <>
+    <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Z" />
+    <path d="M10 21a2.2 2.2 0 0 0 4 0" />
+    <circle cx="18" cy="5" r="2" fill="currentColor" stroke="none" />
+  </>,
+);

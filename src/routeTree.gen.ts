@@ -21,6 +21,7 @@ import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as ProtocoloTokenRouteImport } from './routes/protocolo.$token'
 import { Route as AppUsuariosRouteImport } from './routes/app.usuarios'
 import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
+import { Route as AppNotificacoesRouteImport } from './routes/app.notificacoes'
 import { Route as AppMotoristasRouteImport } from './routes/app.motoristas'
 import { Route as AppMapaRouteImport } from './routes/app.mapa'
 import { Route as AppLojasRouteImport } from './routes/app.lojas'
@@ -91,6 +92,11 @@ const AppUsuariosRoute = AppUsuariosRouteImport.update({
 const AppRelatoriosRoute = AppRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificacoesRoute = AppNotificacoesRouteImport.update({
+  id: '/notificacoes',
+  path: '/notificacoes',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMotoristasRoute = AppMotoristasRouteImport.update({
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/app/notificacoes': typeof AppNotificacoesRoute
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/usuarios': typeof AppUsuariosRoute
   '/protocolo/$token': typeof ProtocoloTokenRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/app/notificacoes': typeof AppNotificacoesRoute
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/usuarios': typeof AppUsuariosRoute
   '/protocolo/$token': typeof ProtocoloTokenRoute
@@ -215,6 +223,7 @@ export interface FileRoutesById {
   '/app/lojas': typeof AppLojasRoute
   '/app/mapa': typeof AppMapaRoute
   '/app/motoristas': typeof AppMotoristasRoute
+  '/app/notificacoes': typeof AppNotificacoesRoute
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/usuarios': typeof AppUsuariosRoute
   '/protocolo/$token': typeof ProtocoloTokenRoute
@@ -242,6 +251,7 @@ export interface FileRouteTypes {
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
+    | '/app/notificacoes'
     | '/app/relatorios'
     | '/app/usuarios'
     | '/protocolo/$token'
@@ -265,6 +275,7 @@ export interface FileRouteTypes {
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
+    | '/app/notificacoes'
     | '/app/relatorios'
     | '/app/usuarios'
     | '/protocolo/$token'
@@ -290,6 +301,7 @@ export interface FileRouteTypes {
     | '/app/lojas'
     | '/app/mapa'
     | '/app/motoristas'
+    | '/app/notificacoes'
     | '/app/relatorios'
     | '/app/usuarios'
     | '/protocolo/$token'
@@ -397,6 +409,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRelatoriosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/notificacoes': {
+      id: '/app/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/app/notificacoes'
+      preLoaderRoute: typeof AppNotificacoesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/motoristas': {
       id: '/app/motoristas'
       path: '/motoristas'
@@ -502,6 +521,7 @@ interface AppRouteChildren {
   AppLojasRoute: typeof AppLojasRoute
   AppMapaRoute: typeof AppMapaRoute
   AppMotoristasRoute: typeof AppMotoristasRoute
+  AppNotificacoesRoute: typeof AppNotificacoesRoute
   AppRelatoriosRoute: typeof AppRelatoriosRoute
   AppUsuariosRoute: typeof AppUsuariosRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -516,6 +536,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLojasRoute: AppLojasRoute,
   AppMapaRoute: AppMapaRoute,
   AppMotoristasRoute: AppMotoristasRoute,
+  AppNotificacoesRoute: AppNotificacoesRoute,
   AppRelatoriosRoute: AppRelatoriosRoute,
   AppUsuariosRoute: AppUsuariosRoute,
   AppIndexRoute: AppIndexRoute,

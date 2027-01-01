@@ -10,6 +10,8 @@ import {
   prepararFotoEvidencia,
   type FotoPreparada,
 } from "@/lib/foto-evidencia";
+import { enfileirarOffline, lerRascunhoOffline, novoIdOffline, salvarRascunhoOffline } from "@/lib/fila-offline";
+import { ehAppNativo, posicaoNativa, tirarFotoNativa, vibrarConfirmacao, vibrarErro } from "@/lib/nativo";
 
 type EstadoEnvio = "idle" | "preparando" | "enviando" | "salva" | "erro";
 
@@ -89,6 +91,9 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
   const [secundariosAbertos, setSecundariosAbertos] = useState(false);
   const ocorrenciaRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const fotoDispensadaRef = useRef(false);
+  const assinaturaClientId = useRef(novoIdOffline());
+  const fotoClientId = useRef(novoIdOffline());
+  const ocorrenciaClientId = useRef(novoIdOffline());
   useEffect(() => { fotoDispensadaRef.current = fotoDispensada; }, [fotoDispensada]);
 
   useEffect(() => {
@@ -142,6 +147,10 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
   useEffect(() => () => {
     if (fotoPrevia) URL.revokeObjectURL(fotoPrevia);
   }, [fotoPrevia]);
+  useEffect(() => {
+    void lerRascunhoOffline<string>(`ocorrencia-${entregaId}`).then((texto) => { if (texto) setOcorrencia(texto); });
+  }, [entregaId]);
+  useEffect(() => { void salvarRascunhoOffline(`ocorrencia-${entregaId}`, ocorrencia || null); }, [entregaId, ocorrencia]);
 
   useEffect(() => {
     const assinaturaPendente = desenhado && estadoAssinatura !== "salva" && !assinaturaDispensada;
@@ -196,11 +205,10 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
     setEstadoAssinatura("enviando");
     setErroAssinatura("");
     setAssinaturaDispensada(false);
-    const envio = supabase.from("evidencias").insert({
-      entrega_id: entregaId,
-      tipo: "assinatura",
-      url: canvasRef.current!.toDataURL("image/png"),
-    });
+    const urlAssinatura = canvasRef.current!.toDataURL("image/png");
+    const envio = supabase.from("evidencias").upsert({
+      entrega_id: entregaId, tipo: "assinatura", url: urlAssinatura, client_id: assinaturaClientId.current,
+    } as never, { onConflict: "client_id", ignoreDuplicates: true });
     // Se passar do timeout, o envio pode ainda chegar ao banco. Nesse
     // caso o estado corrige para registrada, sem fingir que falhou.
     void Promise.resolve(envio).then(({ error }) => {
@@ -214,6 +222,8 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
       const { error } = await comTimeout(envio, "O envio da assinatura");
       if (error) throw error;
     } catch (erro) {
+      await enfileirarOffline({ id: assinaturaClientId.current, tipo: "evidencia", criadoEm: new Date().toISOString(), entregaId, evidenciaTipo: "assinatura", url: urlAssinatura });
+      void vibrarErro();
       setEstadoAssinatura("erro");
       setErroAssinatura(
         erro instanceof Error && erro.message.includes("12 segundos")
@@ -225,18 +235,16 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
     setEstadoAssinatura("salva");
     setAssinaturaRegistrada(true);
     onAssinaturaSalva?.();
-    toast.success("Assinatura salva");
+    void vibrarConfirmacao(); toast.success("Assinatura salva");
   };
 
   const enviarFoto = async (preparada: FotoPreparada) => {
     setEstadoFoto("enviando");
     setErroFoto("");
     if (!fotoDispensadaRef.current) setFotoDispensada(false);
-    const envio = supabase.from("evidencias").insert({
-      entrega_id: entregaId,
-      tipo: "foto",
-      url: preparada.dataUrl,
-    });
+    const envio = supabase.from("evidencias").upsert({
+      entrega_id: entregaId, tipo: "foto", url: preparada.dataUrl, client_id: fotoClientId.current,
+    } as never, { onConflict: "client_id", ignoreDuplicates: true });
     void Promise.resolve(envio).then(({ error }) => {
       if (!error) {
         setFotoRegistrada(true);
@@ -248,6 +256,8 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
       const { error } = await comTimeout(envio, "O envio da foto");
       if (error) throw error;
     } catch (erro) {
+      await enfileirarOffline({ id: fotoClientId.current, tipo: "evidencia", criadoEm: new Date().toISOString(), entregaId, evidenciaTipo: "foto", url: preparada.dataUrl });
+      void vibrarErro();
       setEstadoFoto("erro");
       setErroFoto(
         erro instanceof Error && erro.message.includes("12 segundos")
@@ -259,9 +269,21 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
     setEstadoFoto("salva");
     setFotoRegistrada(true);
     onFotoSalva?.();
-    toast.success("Foto salva");
+    void vibrarConfirmacao(); toast.success("Foto salva");
   };
 
+  const tirarFoto = async () => {
+    if (ehAppNativo()) {
+      const dataUrl = await tirarFotoNativa().catch(() => null);
+      if (dataUrl) {
+        fotoClientId.current = novoIdOffline();
+        setFotoOriginal(null); setFotoPrevia(dataUrl); setFotoDispensada(false);
+        const preparada = { dataUrl, bytes: Math.round(dataUrl.length * 0.75) } as FotoPreparada;
+        setFotoPreparada(preparada); await enviarFoto(preparada); return;
+      }
+    }
+    inputFotoRef.current?.click();
+  };
   const selecionarFoto = async (arquivo: File | undefined) => {
     if (!arquivo) return;
     if (fotoPrevia) URL.revokeObjectURL(fotoPrevia);
@@ -276,6 +298,7 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
       setFotoPreparada(preparada);
       await enviarFoto(preparada);
     } catch (erro) {
+      void vibrarErro();
       setEstadoFoto("erro");
       setErroFoto(erro instanceof Error ? `${erro.message} Tente de novo ou continue sem salvar esta prova.` : "Não foi possível preparar esta foto. Escolha outra imagem ou continue sem salvar esta prova.");
     }
@@ -296,7 +319,7 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
     const texto = ocorrencia.trim();
     if (!texto) return true;
     setEstadoOcorrencia("enviando");
-    const envio = supabase.from("ocorrencias").insert({ entrega_id: entregaId, motivo: texto });
+    const envio = supabase.from("ocorrencias").upsert({ entrega_id: entregaId, motivo: texto, client_id: ocorrenciaClientId.current } as never, { onConflict: "client_id", ignoreDuplicates: true });
     void Promise.resolve(envio).then(({ error }) => {
       if (!error) {
         setEstadoOcorrencia((atual) => (atual === "erro" ? "salva" : atual));
@@ -307,13 +330,15 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
       const { error } = await comTimeout(envio, "O registro da ocorrência");
       if (error) throw error;
     } catch {
+      await enfileirarOffline({ id: ocorrenciaClientId.current, tipo: "ocorrencia", criadoEm: new Date().toISOString(), entregaId, motivo: texto });
+      void vibrarErro();
       setEstadoOcorrencia("erro");
       toast.error("Não deu para registrar a ocorrência. O texto ficou aqui para tentar de novo.");
       return false;
     }
     setEstadoOcorrencia("salva");
     setOcorrencia("");
-    toast.success("Ocorrência registrada");
+    void vibrarConfirmacao(); toast.success("Ocorrência registrada"); ocorrenciaClientId.current = novoIdOffline();
     return true;
   };
 
@@ -328,8 +353,14 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
     },
   }));
 
-  const capturarGps = () => {
+  const capturarGps = async () => {
     setGps("Capturando GPS...");
+    const nativa = await posicaoNativa();
+    if (nativa) {
+      const { error } = await supabase.from("localizacoes").insert({ entrega_id: entregaId, lat: nativa.lat, lng: nativa.lng });
+      setGps(error ? "Posição capturada, mas não foi enviada. A entrega pode continuar." : "Posição registrada agora.");
+      return;
+    }
     navigator.geolocation?.getCurrentPosition(
       async (posicao) => {
         const { error } = await supabase.from("localizacoes").insert({
@@ -504,7 +535,7 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
                   variant="outline"
                   className="min-h-12 w-full"
                   disabled={estadoFoto === "preparando" || estadoFoto === "enviando"}
-                  onClick={() => inputFotoRef.current?.click()}
+                  onClick={() => void tirarFoto()}
                 >
                   <Camera className="h-4 w-4" /> {fotoRegistrada ? "Adicionar outra foto" : "Trocar foto da tela"}
                 </Button>
@@ -524,7 +555,7 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
         ) : (
           <button
             type="button"
-            onClick={() => inputFotoRef.current?.click()}
+            onClick={() => void tirarFoto()}
             className="mt-3 flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-muted/25 px-4 py-4 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <Camera className="h-6 w-6 text-bronze" />
@@ -583,7 +614,7 @@ export const ConfirmacaoEntrega = forwardRef<ConfirmacaoEntregaHandle, {
       </section>
 
       <section>
-        <Button type="button" variant="outline" className="min-h-11 w-full" onClick={capturarGps}>
+        <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => void capturarGps()}>
           Capturar GPS agora (opcional)
         </Button>
         {gps && <p className="mt-2 text-sm text-muted-foreground" role="status">{gps}</p>}

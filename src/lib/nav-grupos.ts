@@ -38,7 +38,10 @@ export const NAV_GRUPOS: Record<AppRole, NavGrupo[]> = {
     },
     {
       label: "Sistema",
-      items: [{ to: "/app/configuracoes", label: "Configurações" }],
+      items: [
+          { to: "/app/notificacoes", label: "Notificações" },
+          { to: "/app/configuracoes", label: "Configurações" },
+        ],
     },
   ],
   loja: [

@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { Loader2 } from "lucide-react";
+import { FilaOfflineStatus } from "@/components/fila-offline-status";
+import { iniciarPushMotorista, iniciarSincronizacaoNativa } from "@/lib/nativo";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
@@ -11,6 +13,13 @@ export const Route = createFileRoute("/app")({
 function AppLayout() {
   const router = useRouter();
   const { loading, session, role, user, lojaId, motoristaId } = useAuth();
+
+  useEffect(() => {
+    if (role === "motorista" && user) {
+      void iniciarSincronizacaoNativa();
+      void iniciarPushMotorista(user.id, motoristaId);
+    }
+  }, [role, user, motoristaId]);
 
   useEffect(() => {
     if (loading) return;
@@ -28,7 +37,7 @@ function AppLayout() {
 
   return (
     <AppShell role={role} userEmail={user?.email ?? ""} lojaId={lojaId} motoristaId={motoristaId}>
-      <Outlet />
+      <>{role === "motorista" && <FilaOfflineStatus />}<Outlet /></>
     </AppShell>
   );
 }

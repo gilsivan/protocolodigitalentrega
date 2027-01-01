@@ -1,5 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { IconHistorico, IconHodometro, IconLoja, IconMotorista, IconNovaEntrega, IconDocumento, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
+import { IconHistorico, IconHodometro, IconLoja, IconMotorista, IconNovaEntrega, IconNotificacao, IconDocumento, IconOperacao, IconPendentes, IconProtocolo, IconRelatorio, IconRota, IconSair, IconSeloPde, IconUsuarios } from "@/components/icones";
 import type { ComponentType, SVGProps } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { signOut as authSignOut, type AppRole } from "@/lib/auth";
@@ -13,11 +13,12 @@ import { gruposDoPapel, itensDoPapel } from "@/lib/nav-grupos";
 const ICONE_POR_ROTA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   "/app": IconOperacao,
   "/app/entregas": IconProtocolo,
-  "/app/entregas/nova": IconNovaEntrega,
+  "/app/entregas/nova": IconNovaEntrega, IconNotificacao,
   "/app/lojas": IconLoja,
   "/app/motoristas": IconMotorista,
   "/app/usuarios": IconUsuarios,
   "/app/relatorios": IconRelatorio,
+  "/app/notificacoes": IconNotificacao,
   "/app/configuracoes": IconDocumento,
   "/app/mapa": IconRota,
   "/app/historico": IconHistorico,

@@ -345,6 +345,18 @@ export type Database = {
           },
         ]
       }
+      device_tokens: {
+        Row: { id: string; user_id: string; motorista_id: string | null; token: string; plataforma: string; ativo: boolean; criado_em: string; atualizado_em: string }
+        Insert: { id?: string; user_id: string; motorista_id?: string | null; token: string; plataforma?: string; ativo?: boolean; criado_em?: string; atualizado_em?: string }
+        Update: { id?: string; user_id?: string; motorista_id?: string | null; token?: string; plataforma?: string; ativo?: boolean; criado_em?: string; atualizado_em?: string }
+        Relationships: []
+      }
+      notificacoes_enviadas: {
+        Row: { id: string; enviado_por: string | null; publico: string; motorista_id: string | null; titulo: string; mensagem: string; tokens_alvo: number; enviados: number; falhas: number; status: string; erro: string | null; criado_em: string }
+        Insert: { id?: string; enviado_por?: string | null; publico: string; motorista_id?: string | null; titulo: string; mensagem: string; tokens_alvo?: number; enviados?: number; falhas?: number; status?: string; erro?: string | null; criado_em?: string }
+        Update: { id?: string; enviado_por?: string | null; publico?: string; motorista_id?: string | null; titulo?: string; mensagem?: string; tokens_alvo?: number; enviados?: number; falhas?: number; status?: string; erro?: string | null; criado_em?: string }
+        Relationships: []
+      }
       km_jornadas: {
         Row: {
           abertura_at: string

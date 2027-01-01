@@ -17,6 +17,7 @@ describe("menu lateral por categoria", () => {
       "/app/lojas",
       "/app/motoristas",
       "/app/usuarios",
+      "/app/notificacoes",
       "/app/configuracoes",
     ]);
   });

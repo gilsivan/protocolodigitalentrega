@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Camera, Check, Loader2, RefreshCw, Trash2 } from "lucide-react";
@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { EstadoErro } from "@/components/estado-erro";
 import { prepararFotoEvidencia } from "@/lib/foto-evidencia";
+import { enfileirarOffline, lerRascunhoOffline, novoIdOffline, salvarRascunhoOffline } from "@/lib/fila-offline";
+import { agendarLembreteJornadaAberta, cancelarLembreteJornada, ehAppNativo, tirarFotoNativa, vibrarConfirmacao, vibrarErro } from "@/lib/nativo";
 import {
   acaoPendenteJornadaKm,
   dataHojeSaoPaulo,
@@ -26,12 +28,14 @@ function FotoPainel({
   onSelecionar,
   onRemover,
   preparando,
+  onFotoNativa,
 }: {
   rotulo: string;
   previa: string | null;
   onSelecionar: (arquivo: File | undefined) => void;
   onRemover: () => void;
   preparando: boolean;
+  onFotoNativa?: (dataUrl: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -49,7 +53,7 @@ function FotoPainel({
         <div className="overflow-hidden rounded-md border bg-card">
           <img src={previa} alt={`Prévia: ${rotulo}`} className="max-h-44 w-full object-contain bg-muted/40" />
           <div className="flex flex-wrap gap-2 p-3">
-            <button type="button" className="min-h-11 flex-1 rounded-md border px-3 text-sm font-semibold" onClick={() => inputRef.current?.click()}>
+            <button type="button" className="min-h-11 flex-1 rounded-md border px-3 text-sm font-semibold" onClick={async () => { if (ehAppNativo() && onFotoNativa) { const f = await tirarFotoNativa().catch(() => null); if (f) { onFotoNativa(f); return; } } inputRef.current?.click(); }}>
               Trocar foto
             </button>
             <button type="button" className="min-h-11 rounded-md px-3 text-sm font-semibold text-muted-foreground" onClick={onRemover}>
@@ -61,7 +65,7 @@ function FotoPainel({
         <button
           type="button"
           disabled={preparando}
-          onClick={() => inputRef.current?.click()}
+          onClick={async () => { if (ehAppNativo() && onFotoNativa) { const f = await tirarFotoNativa().catch(() => null); if (f) { onFotoNativa(f); return; } } inputRef.current?.click(); }}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-md border border-dashed border-input bg-muted/25 px-4 text-sm font-semibold disabled:opacity-60"
         >
           {preparando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5 text-bronze" />}
@@ -138,6 +142,28 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
 
   const consulta = useJornadaKmAtual(motoristaId, hoje);
   const jornada = consulta.data;
+  const chaveRascunho = `km-${motoristaId}-${jornada?.id ?? hoje}`;
+  useEffect(() => {
+    if (!motoristaId) return;
+    void lerRascunhoOffline<{kmInicial?:string;kmFinal?:string;observacao?:string;fotoInicial?:string|null;fotoFinal?:string|null}>(chaveRascunho).then((r) => {
+      if (!r) return;
+      if (r.kmInicial) setKmInicial(r.kmInicial);
+      if (r.kmFinal) setKmFinal(r.kmFinal);
+      if (r.observacao) setObservacao(r.observacao);
+      if (r.fotoInicial) setFotoInicial(r.fotoInicial);
+      if (r.fotoFinal) setFotoFinal(r.fotoFinal);
+    });
+    // Restaura uma vez por jornada/dia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveRascunho]);
+  useEffect(() => {
+    if (!motoristaId) return;
+    void salvarRascunhoOffline(chaveRascunho, { kmInicial, kmFinal, observacao, fotoInicial, fotoFinal });
+  }, [chaveRascunho, motoristaId, kmInicial, kmFinal, observacao, fotoInicial, fotoFinal]);
+  useEffect(() => {
+    if (jornada?.status === "aberto") void agendarLembreteJornadaAberta();
+    else if (jornada) void cancelarLembreteJornada();
+  }, [jornada?.id, jornada?.status]);
 
   const selecionarFoto = async (qual: "inicial" | "final", arquivo: File | undefined) => {
     if (!arquivo) return;
@@ -165,14 +191,18 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
         foto_inicial_url: fotoInicial,
         status: "aberto",
       });
-      if (error) throw error;
+      if (error) {
+        await enfileirarOffline({ id: novoIdOffline(), tipo: "km-abrir", criadoEm: new Date().toISOString(), motoristaId: motoristaId!, data: hoje, kmInicial: inicial, fotoInicial });
+        throw new Error("OFFLINE_FILA");
+      }
     },
     onSuccess: () => {
+      void vibrarConfirmacao();
       toast.success("Jornada de KM aberta");
       qc.invalidateQueries({ queryKey: ["km-jornada-hoje"] });
       qc.invalidateQueries({ queryKey: ["km-jornada-historico"] });
     },
-    onError: () => toast.error("Não deu para abrir a jornada. Os dados ficaram aqui para tentar de novo."),
+    onError: (e: Error) => { void vibrarErro(); toast.error(e.message === "OFFLINE_FILA" ? "Sem conexão agora. A abertura da jornada ficou guardada neste aparelho e será enviada automaticamente." : "Não deu para abrir a jornada. Os dados ficaram aqui para tentar de novo."); },
   });
 
   const fechar = useMutation({
@@ -189,11 +219,14 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
           status: "pendente",
         })
         .eq("id", jornada.id);
-      if (error) throw error;
+      if (error) {
+        await enfileirarOffline({ id: novoIdOffline(), tipo: "km-fechar", criadoEm: new Date().toISOString(), jornadaId: jornada.id, kmFinal: parseKm(kmFinal)!, fotoFinal, observacao: observacao.trim() || null });
+        throw new Error("OFFLINE_FILA");
+      }
       return jornada.id;
     },
     onSuccess: (jornadaId) => {
-      toast.success("Jornada fechada. O GPS será conferido em segundo plano.");
+      void vibrarConfirmacao(); toast.success("Jornada fechada. O GPS será conferido em segundo plano.");
       qc.invalidateQueries({ queryKey: ["km-jornada-hoje"] });
       qc.invalidateQueries({ queryKey: ["km-jornada-historico"] });
       // Não bloqueia o motorista: confronto roda depois e a tela atualiza.
@@ -205,7 +238,7 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
       qc.invalidateQueries({ queryKey: ["km-jornada-historico"] });
       });
     },
-    onError: (e: Error) => toast.error(e.message.includes("KM") ? e.message : "Não deu para fechar a jornada. Os dados ficaram aqui para tentar de novo."),
+    onError: (e: Error) => { void vibrarErro(); toast.error(e.message === "OFFLINE_FILA" ? "Sem conexão agora. O fechamento ficou guardado neste aparelho e será enviado automaticamente." : e.message.includes("KM") ? e.message : "Não deu para fechar a jornada. Os dados ficaram aqui para tentar de novo."); },
   });
 
   if (!motoristaId) return null;
@@ -259,7 +292,7 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
             rotulo="Foto do painel (opcional)"
             previa={fotoInicial}
             preparando={preparando === "inicial"}
-            onSelecionar={(f) => void selecionarFoto("inicial", f)}
+            onSelecionar={(f) => void selecionarFoto("inicial", f)} onFotoNativa={setFotoInicial}
             onRemover={() => setFotoInicial(null)}
           />
           {erroFoto && <p className="text-sm font-medium text-destructive" role="alert">{erroFoto}</p>}
@@ -313,7 +346,7 @@ export function JornadaKmMotorista({ motoristaId }: { motoristaId: string | null
             rotulo="Foto final do painel (opcional)"
             previa={fotoFinal}
             preparando={preparando === "final"}
-            onSelecionar={(f) => void selecionarFoto("final", f)}
+            onSelecionar={(f) => void selecionarFoto("final", f)} onFotoNativa={setFotoFinal}
             onRemover={() => setFotoFinal(null)}
           />
           <label className="block">
