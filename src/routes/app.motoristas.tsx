@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
 import { Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmarAcao } from "@/components/confirmar-acao";
+import { EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/motoristas")({
   component: MotoristasPage,
@@ -24,8 +26,19 @@ function MotoristasPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<MForm>(empty);
+  const [statusPendente, setStatusPendente] = useState<{
+    id: string;
+    nome: string;
+    status: "inativo" | "afastado";
+  } | null>(null);
 
-  const { data: list, isLoading } = useQuery({
+  const {
+    data: list,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["motoristas"],
     enabled: role === "admin",
     queryFn: async () => {
@@ -51,6 +64,7 @@ function MotoristasPage() {
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Status atualizado"); qc.invalidateQueries({ queryKey: ["motoristas"] }); },
+    onError: () => toast.error("Não foi possível alterar o status do motorista. Nada foi alterado; tente novamente."),
   });
 
   if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
@@ -69,6 +83,14 @@ function MotoristasPage() {
         </button>
       </div>
 
+      {isError && !list ? (
+        <EstadoErro
+          titulo="Não foi possível carregar os motoristas"
+          descricao="A lista foi ocultada para não parecer que nenhum motorista está cadastrado ou disponível."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      ) : (
       <div className="painel overflow-hidden">
         <div className="@container overflow-x-hidden">
           <table className="w-full table-fixed text-sm">
@@ -96,9 +118,17 @@ function MotoristasPage() {
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={m.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
                     <select
+                      aria-label={`Status de ${m.nome}`}
                       value={m.status}
-                      onChange={(e) => updateStatus.mutate({ id: m.id, status: e.target.value as never })}
-                      className="max-w-[7.5rem] rounded border bg-background px-2 py-1 text-xs"
+                      onChange={(e) => {
+                        const status = e.target.value as "ativo" | "inativo" | "ferias" | "afastado";
+                        if (status === "inativo" || status === "afastado") {
+                          setStatusPendente({ id: m.id, nome: m.nome, status });
+                        } else {
+                          updateStatus.mutate({ id: m.id, status });
+                        }
+                      }}
+                      className="min-h-11 max-w-[7.5rem] rounded-[9px] border bg-background px-2 py-1 text-xs"
                     >
                       <option value="ativo">Ativo</option>
                       <option value="inativo">Inativo</option>
@@ -115,6 +145,25 @@ function MotoristasPage() {
           </table>
         </div>
       </div>
+      )}
+
+      <ConfirmarAcao
+        aberto={statusPendente != null}
+        onAbertoChange={(aberto) => { if (!aberto) setStatusPendente(null); }}
+        titulo={statusPendente?.status === "inativo" ? "Inativar este motorista?" : "Afastar este motorista?"}
+        descricao={statusPendente
+          ? `${statusPendente.nome} sai da lista de motoristas disponíveis para novas entregas. Entregas já atribuídas e o histórico continuam no sistema.`
+          : ""}
+        rotuloConfirmar={statusPendente?.status === "inativo" ? "Sim, inativar motorista" : "Sim, afastar motorista"}
+        pendente={updateStatus.isPending}
+        onConfirmar={() => {
+          if (!statusPendente) return;
+          updateStatus.mutate(
+            { id: statusPendente.id, status: statusPendente.status },
+            { onSettled: () => setStatusPendente(null) },
+          );
+        }}
+      />
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>

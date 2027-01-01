@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cnpjValido, formatarCnpj, type EmpresaPublica } from "@/lib/empresa";
+import { EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/configuracoes")({
   component: ConfiguracoesPage,
@@ -28,7 +29,13 @@ function ConfiguracoesPage() {
     if (!loading && role !== "admin") router.navigate({ to: "/app", replace: true });
   }, [loading, role, router]);
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["empresa-config"],
     enabled: role === "admin",
     queryFn: async () => {
@@ -113,6 +120,14 @@ function ConfiguracoesPage() {
         </p>
       </header>
 
+      {isError && !data ? (
+        <EstadoErro
+          titulo="Não foi possível carregar os dados da empresa"
+          descricao="O formulário foi bloqueado para você não salvar campos vazios por cima dos dados reais."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      ) : (
       <form
         className="painel space-y-6 p-5 md:p-6"
         onSubmit={(e) => { e.preventDefault(); salvar.mutate(); }}
@@ -147,6 +162,7 @@ function ConfiguracoesPage() {
           {salvar.isPending ? "Salvando..." : "Salvar dados da empresa"}
         </button>
       </form>
+      )}
     </div>
   );
 }

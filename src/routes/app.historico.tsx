@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { IconLoja, IconLocal, IconTempo } from "@/components/icones";
 import { StatusBadge } from "@/components/status-badge";
+import { AvisoDadosDesatualizados, EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/historico")({
   component: HistoricoMotorista,
@@ -25,7 +26,14 @@ function HistoricoMotorista() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetching,
+    dataUpdatedAt,
+    refetch,
+  } = useQuery({
     queryKey: ["historico-motorista", motoristaId],
     enabled: !!motoristaId,
     queryFn: async () => {
@@ -43,6 +51,22 @@ function HistoricoMotorista() {
 
   if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
   if (role !== "motorista") return <div className="text-muted-foreground">Apenas motoristas.</div>;
+  if (isError && !data) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="pb-1">
+          <p className="micro-label">Motorista</p>
+          <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Histórico</h1>
+        </div>
+        <EstadoErro
+          titulo="Não foi possível carregar seu histórico"
+          descricao="Os totais foram ocultados para não mostrar zero como se você não tivesse entregas concluídas."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      </div>
+    );
+  }
 
   type Linha = NonNullable<typeof data>[number] & { lojas?: { nome_fantasia: string } | null };
   const linhas = (data ?? []) as Linha[];
@@ -64,6 +88,14 @@ function HistoricoMotorista() {
         <p className="micro-label">Motorista</p>
         <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Histórico</h1>
       </div>
+
+      {isError && (
+        <AvisoDadosDesatualizados
+          atualizadoEm={dataUpdatedAt}
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      )}
 
       <section aria-label="Resumo do histórico" className="painel grid grid-cols-2 divide-x overflow-hidden">
         <div className="px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">

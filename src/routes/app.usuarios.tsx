@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { listUsers, createUserAsAdmin, deleteUserAsAdmin } from "@/lib/admin-users.functions";
 import { Plus, X, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmarAcao } from "@/components/confirmar-acao";
+import { EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/usuarios")({
   component: UsuariosPage,
@@ -38,7 +40,13 @@ function UsuariosPage() {
     if (!loading && role !== "admin") router.navigate({ to: "/app", replace: true });
   }, [loading, role, router]);
 
-  const { data: users, isLoading } = useQuery({
+  const {
+    data: users,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["admin-users"],
     queryFn: () => list({}),
     enabled: role === "admin",
@@ -89,7 +97,7 @@ function UsuariosPage() {
       toast.success("Usuário excluído");
       qc.invalidateQueries({ queryKey: ["admin-users"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("Não foi possível excluir o usuário. O acesso continua como estava; tente novamente."),
   });
 
   if (loading || role !== "admin") {
@@ -112,6 +120,14 @@ function UsuariosPage() {
         </button>
       </div>
 
+      {isError && !users ? (
+        <EstadoErro
+          titulo="Não foi possível carregar os usuários"
+          descricao="A lista foi ocultada para não parecer que nenhum usuário tem acesso ao PDE."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      ) : (
       <div className="painel overflow-hidden">
         <div className="@container overflow-x-hidden">
           <table className="w-full table-fixed text-sm">
@@ -144,15 +160,22 @@ function UsuariosPage() {
                     </td>
                     <td className="hidden truncate px-4 py-3 text-muted-foreground @[860px]:table-cell">{vinc ?? "-"}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
-                      <button
-                        onClick={() => {
-                          if (confirm(`Excluir usuário ${u.email}?`)) remove.mutate(u.user_id);
-                        }}
-                        className="p-2 rounded hover:bg-destructive/10 text-destructive"
-                        title="Excluir"
+                      <ConfirmarAcao
+                        titulo="Excluir este usuário?"
+                        descricao={`${u.nome ?? "Usuário"} (${u.email ?? "sem e-mail"}) perde o acesso ao PDE. Lojas, motoristas e entregas já registrados não são apagados.`}
+                        rotuloConfirmar="Sim, excluir usuário"
+                        pendente={remove.isPending}
+                        onConfirmar={() => remove.mutate(u.user_id)}
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        <button
+                          type="button"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-destructive hover:bg-destructive/10"
+                          title="Excluir"
+                          aria-label={`Excluir usuário ${u.email ?? u.nome ?? ""}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </ConfirmarAcao>
                     </td>
                   </tr>
                 );
@@ -164,6 +187,7 @@ function UsuariosPage() {
           </table>
         </div>
       </div>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setOpen(false)}>

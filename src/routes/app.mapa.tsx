@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { IconPendentes } from "@/components/icones";
+import { EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/mapa")({
   component: RotaAtiva,
@@ -14,7 +15,13 @@ function RotaAtiva() {
   const { role, motoristaId, loading: authLoading } = useAuth();
   const router = useRouter();
 
-  const { data: ativa, isLoading } = useQuery({
+  const {
+    data: ativa,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["rota-ativa", motoristaId],
     enabled: !!motoristaId,
     refetchInterval: 15000,
@@ -43,6 +50,18 @@ function RotaAtiva() {
   }
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
+  if (isError && !ativa) {
+    return (
+      <div className="mx-auto max-w-md">
+        <EstadoErro
+          titulo="Não foi possível verificar sua rota"
+          descricao="Isso não confirma que você está sem rota ativa. A consulta falhou; tente novamente antes de iniciar outra entrega."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md border-t-2 border-foreground py-10">

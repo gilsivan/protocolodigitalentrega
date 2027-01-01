@@ -10,6 +10,7 @@ import { BotoesNotaFiscal, ResumoNotaFiscal } from "@/components/nota-fiscal";
 import { useState } from "react";
 import { toast } from "sonner";
 import { LinksLegais } from "@/components/pagina-legal";
+import { EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/protocolo/$token")({
   head: () => ({
@@ -28,7 +29,13 @@ function ProtocoloPublico() {
   const [contestOpen, setContestOpen] = useState(false);
   const [motivo, setMotivo] = useState("");
 
-  const { data: entrega, isLoading } = useQuery({
+  const {
+    data: entrega,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["protocolo", token],
     // Cliente acompanha ao vivo: atualiza sozinho enquanto a entrega não
     // resolve (saída do motorista, posição em rota, entrega concluída).
@@ -105,6 +112,21 @@ function ProtocoloPublico() {
 
   if (isLoading) {
     return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
+  }
+
+  if (isError && !entrega) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-md">
+          <EstadoErro
+            titulo="Não foi possível carregar sua entrega"
+            descricao="O link não foi considerado inválido. A consulta falhou agora; tente novamente antes de falar com a loja."
+            onTentarNovamente={() => void refetch()}
+            tentando={isFetching}
+          />
+        </div>
+      </div>
+    );
   }
 
   if (!entrega) {

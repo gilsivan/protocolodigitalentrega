@@ -103,7 +103,7 @@ export function MapaEntrega({
     <section className={`painel flex min-w-0 max-w-full flex-col overflow-hidden ${className}`} aria-label={titulo}>
       {cabecalho}
       {!temPonto || !src ? (
-        <div className="flex min-h-36 flex-1 flex-col items-center justify-center gap-1.5 bg-[radial-gradient(oklch(0.42_0.03_72/7%)_1px,transparent_1.1px)] bg-[size:18px_18px] p-4 text-center text-muted-foreground sm:min-h-48 lg:min-h-64 lg:gap-2 lg:p-6">
+        <div className="flex min-h-52 flex-1 flex-col items-center justify-center gap-1.5 bg-[radial-gradient(oklch(0.42_0.03_72/7%)_1px,transparent_1.1px)] bg-[size:18px_18px] p-4 text-center text-muted-foreground sm:min-h-72 lg:min-h-[26rem] lg:gap-2 lg:p-6">
           <IconRota className="h-7 w-7 text-bronze/70" />
           <p className="text-sm font-medium text-foreground">{vazioTitulo}</p>
           <p className="text-xs">{vazioTexto}</p>
@@ -113,7 +113,7 @@ export function MapaEntrega({
           key={chaveIframe}
           title={titulo}
           src={src}
-          className="h-64 w-full min-w-0 max-w-full shrink-0 border-0"
+          className="h-60 w-full min-w-0 max-w-full shrink-0 border-0 sm:h-80 lg:h-[26rem]"
           loading="eager"
           referrerPolicy="no-referrer-when-downgrade"
         />

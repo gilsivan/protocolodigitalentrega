@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { agrupar, filtrarPeriodo, gerarCsv, resumoRelatorio, type PeriodoRelatorio } from "@/lib/relatorios";
+import { AvisoDadosDesatualizados, EstadoErro } from "@/components/estado-erro";
 
 
 export const Route = createFileRoute("/app/relatorios")({
@@ -33,7 +34,7 @@ function Relatorios() {
   }, [authLoading, role, permitido, router]);
   const [periodo, setPeriodo] = useState<PeriodoRelatorio>("30d");
 
-  const { data: entregas, isLoading } = useQuery({
+  const consultaEntregas = useQuery({
     queryKey: ["relatorios", role, lojaId],
     enabled: !authLoading && permitido,
     queryFn: async () => {
@@ -45,7 +46,7 @@ function Relatorios() {
     },
   });
 
-  const { data: ocorrencias } = useQuery({
+  const consultaOcorrencias = useQuery({
     queryKey: ["relatorios-ocorrencias", role, lojaId],
     enabled: !authLoading && permitido,
     queryFn: async () => {
@@ -54,6 +55,22 @@ function Relatorios() {
       return data ?? [];
     },
   });
+
+  const {
+    data: entregas,
+    isLoading,
+    isError: erroEntregas,
+    isFetching: buscandoEntregas,
+    dataUpdatedAt,
+    refetch: recarregarEntregas,
+  } = consultaEntregas;
+  const {
+    data: ocorrencias,
+    isLoading: carregandoOcorrencias,
+    isError: erroOcorrencias,
+    isFetching: buscandoOcorrencias,
+    refetch: recarregarOcorrencias,
+  } = consultaOcorrencias;
 
   const todas = entregas ?? [];
   const list = useMemo(() => filtrarPeriodo(todas, periodo), [todas, periodo]);
@@ -102,7 +119,29 @@ function Relatorios() {
   });
   const maxDia = Math.max(1, ...dias.map(d => d.value));
 
-  if (authLoading || !permitido || isLoading) return <div className="text-sm text-muted-foreground">Carregando relatórios…</div>;
+  if (authLoading || !permitido || isLoading || carregandoOcorrencias) {
+    return <div className="text-sm text-muted-foreground" aria-busy="true">Carregando relatórios...</div>;
+  }
+
+  if ((erroEntregas && !entregas) || (erroOcorrencias && !ocorrencias)) {
+    return (
+      <div className="space-y-5">
+        <div className="pb-1">
+          <p className="micro-label">Indicadores</p>
+          <h1 className="font-serif text-[30px] font-medium leading-tight">Relatórios</h1>
+        </div>
+        <EstadoErro
+          titulo="Não foi possível carregar os relatórios"
+          descricao="Os indicadores foram ocultados porque uma das consultas falhou. Mostrar zeros aqui passaria uma informação falsa sobre a operação."
+          onTentarNovamente={() => {
+            void recarregarEntregas();
+            void recarregarOcorrencias();
+          }}
+          tentando={buscandoEntregas || buscandoOcorrencias}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -111,6 +150,17 @@ function Relatorios() {
         <h1 className="font-serif text-[30px] font-medium leading-tight">Relatórios</h1>
         <p className="mt-1 text-sm text-muted-foreground">Estatísticas operacionais {role === "loja" ? "da sua loja" : "gerais"}, pela data em que a entrega foi criada.</p>
       </div>
+
+      {(erroEntregas || erroOcorrencias) && (
+        <AvisoDadosDesatualizados
+          atualizadoEm={dataUpdatedAt}
+          onTentarNovamente={() => {
+            void recarregarEntregas();
+            void recarregarOcorrencias();
+          }}
+          tentando={buscandoEntregas || buscandoOcorrencias}
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {([["hoje", "Hoje"], ["7d", "7 dias"], ["30d", "30 dias"], ["tudo", "Tudo"]] as const).map(([valor, rotulo]) => (

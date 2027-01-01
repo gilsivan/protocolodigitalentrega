@@ -88,14 +88,17 @@ export function MapaOperacao({
             </span>
           </div>
           {selecionada && (
-            <p className="border-b bg-muted/40 px-4 py-2 text-xs tabular-nums text-muted-foreground" aria-live="polite">
+            <p
+              className="truncate border-b bg-muted/40 px-4 py-2 text-xs tabular-nums text-muted-foreground"
+              aria-live="polite"
+              title={destino ? `Destino: ${destino}` : undefined}
+            >
               Mostrando agora:{" "}
               <span className="font-medium text-foreground">
                 {[selecionada.cliente_nome, selecionada.numero_pedido ? `Pedido ${selecionada.numero_pedido}` : null]
                   .filter(Boolean)
                   .join(" · ") || "entrega em rota"}
               </span>
-              {destino ? ` · destino ${destino}` : ""}
               {emRota.length > 1 ? " · troque em Entregas recentes" : ""}
             </p>
           )}

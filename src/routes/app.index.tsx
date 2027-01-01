@@ -1,47 +1,69 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { IconNovaEntrega } from "@/components/icones";
+import { IconAlerta, IconNovaEntrega } from "@/components/icones";
 import { StatusBadge } from "@/components/status-badge";
 import { CardSkeletonGrid } from "@/components/loading";
 import { MapaOperacao } from "@/components/mapa-operacao";
+import { AvisoDadosDesatualizados, EstadoErro } from "@/components/estado-erro";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
 import { RotaMotorista } from "@/components/rota-motorista";
 import { InstalarApp } from "@/components/instalar-app";
 import { ordenarPorRota } from "@/lib/rota";
 import { ordenarRecentesOperacao, selecionarRotaMapa } from "@/lib/mapa-recentes";
+import { ROTULO_EXCECAO, resumoOperacao, type MotivoExcecao } from "@/lib/operacao-excecoes";
+import { formatHa } from "@/lib/gps-ao-vivo";
 
 export const Route = createFileRoute("/app/")({
   component: Dashboard,
 });
 
-function KPI({ label, value, loading, alert, marca }: { label: string; value: string | number; loading?: boolean; alert?: boolean; marca?: string }) {
+function KPI({
+  label,
+  value,
+  hint,
+  loading,
+  alert,
+  marca,
+}: {
+  label: string;
+  value: string | number;
+  hint: string;
+  loading?: boolean;
+  alert?: boolean;
+  marca?: string;
+}) {
   return (
-    <div className="group min-w-0 px-4 py-4 transition-colors hover:bg-muted/35 sm:px-5">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+    <div className={`min-w-0 px-4 py-4 sm:px-5 ${alert ? "bg-destructive/5" : ""}`}>
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
         {marca && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${marca}`} />}
         {label}
       </div>
-      <div className={`mt-1.5 font-serif text-[30px] font-medium leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
-        {loading ? <Skeleton className="h-7 w-12" /> : value}
+      <div className={`mt-1.5 text-[32px] font-semibold leading-none tabular-nums ${alert ? "text-destructive" : ""}`}>
+        {loading ? <Skeleton className="h-8 w-12" /> : value}
       </div>
+      <p className="mt-1.5 truncate text-xs text-muted-foreground" title={hint}>{hint}</p>
     </div>
   );
 }
 
+function formatarDataPrevista(valor?: string | null): string | null {
+  if (!valor) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+    const [ano, mes, dia] = valor.split("-").map(Number);
+    return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR");
+  }
+  return new Date(valor).toLocaleDateString("pt-BR");
+}
 
 function Dashboard() {
   const { role, lojaId, motoristaId, loading: authLoading } = useAuth();
-
-  const { data: entregas, isLoading } = useQuery({
+  const consulta = useQuery({
     queryKey: ["entregas-dash", role, lojaId, motoristaId],
     enabled: !authLoading,
-    // Realtime invalida na hora; polling curto é só rede de segurança
-    // enquanto há rota ativa (posição do motorista mexendo no mapa).
     refetchInterval: (query) =>
       (query.state.data ?? []).some((e) => e.status === "em_rota") ? 15_000 : false,
     queryFn: async () => {
@@ -52,6 +74,14 @@ function Dashboard() {
       return data ?? [];
     },
   });
+  const {
+    data: entregas,
+    isLoading,
+    isError,
+    isFetching,
+    dataUpdatedAt,
+    refetch,
+  } = consulta;
 
   const qc = useQueryClient();
   useEffect(() => {
@@ -63,12 +93,6 @@ function Dashboard() {
   }, [qc]);
 
   const list = entregas ?? [];
-
-  // Rota exibida no mapa da operação: escolhida pelo botão
-  // "Ver no mapa" nas Entregas recentes. Sem escolha, vale a
-  // primeira em rota; se a escolhida sair de rota, cai para a
-  // próxima (selecionarRotaMapa). No celular, onde o mapa fica
-  // acima das recentes, a tela rola até ele ao trocar.
   const [rotaMapaId, setRotaMapaId] = useState<string | null>(null);
   const mapaRef = useRef<HTMLDivElement>(null);
   const rotaNoMapa = selecionarRotaMapa(list, rotaMapaId);
@@ -78,19 +102,30 @@ function Dashboard() {
       mapaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
-  const kpis = {
-    total: list.length,
-    pendentes: list.filter((e) => e.status === "pendente").length,
-    em_rota: list.filter((e) => e.status === "em_rota").length,
-    entregues: list.filter((e) => ["entregue", "confirmada"].includes(e.status)).length,
-    confirmadas: list.filter((e) => e.status === "confirmada").length,
-    contestadas: list.filter((e) => e.status === "contestada").length,
-    km: list.reduce((s, e) => s + (Number(e.km_total) || 0), 0),
-  };
-  const taxa = kpis.entregues > 0 ? Math.round((kpis.confirmadas / kpis.entregues) * 100) : 0;
+
+  const resumo = resumoOperacao(list);
+  const excecoes = resumo.excecoes;
+  const contagemMotivos = excecoes.reduce<Record<MotivoExcecao, number>>((acc, item) => {
+    for (const motivo of item.motivos) acc[motivo] += 1;
+    return acc;
+  }, { contestada: 0, atrasada: 0, sem_motorista: 0, gps_antigo: 0 });
+  const detalheExcecoes = (Object.entries(contagemMotivos) as Array<[MotivoExcecao, number]>)
+    .filter(([, total]) => total > 0)
+    .map(([motivo, total]) => `${total} ${ROTULO_EXCECAO[motivo].toLowerCase()}`)
+    .join(" · ");
 
   const title = role === "motorista" ? "Minhas entregas" : "Operação";
-  const hoje = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  const hoje = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+  const carregando = isLoading || authLoading;
+  const semDadosPorErro = isError && !entregas;
+  const recentes = role === "motorista"
+    ? ordenarPorRota(list).slice(0, 8)
+    : ordenarRecentesOperacao(list).slice(0, 20);
 
   return (
     <div className="space-y-5">
@@ -99,90 +134,231 @@ function Dashboard() {
           <p className="micro-label">{hoje}</p>
           <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isLoading || authLoading ? "Carregando registros…" : `${list.length} ${list.length === 1 ? "entrega no recorte atual" : "entregas no recorte atual"}`}
+            {carregando
+              ? "Carregando registros..."
+              : semDadosPorErro
+                ? "Os dados da operação não foram carregados."
+                : list.length === 200
+                  ? "Últimas 200 entregas do seu alcance"
+                  : `${list.length} ${list.length === 1 ? "entrega no seu alcance" : "entregas no seu alcance"}`}
+            {!carregando && !semDadosPorErro && dataUpdatedAt > 0 && (
+              <span className="tabular-nums">
+                {" · atualizado às "}
+                {new Date(dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+              </span>
+            )}
           </p>
         </div>
         {role === "loja" && (
-          <Link to="/app/entregas/nova" className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md">
-            <IconNovaEntrega className="w-4 h-4" /> Nova Entrega
+          <Link
+            to="/app/entregas/nova"
+            className="flex h-11 items-center gap-2 rounded-[11px] bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:-translate-y-px hover:bg-primary-hover hover:shadow-md"
+          >
+            <IconNovaEntrega className="h-4 w-4" /> Nova Entrega
           </Link>
         )}
       </div>
 
-      <section aria-label="Indicadores da operação" className="painel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0 [&>*:nth-child(n+5)]:md:border-t">
-        <KPI label="Total" value={kpis.total} loading={isLoading || authLoading} />
-        <KPI marca="bg-muted-foreground/50" label="Pendentes" value={kpis.pendentes} loading={isLoading || authLoading} />
-        <KPI marca="bg-bronze" label="Em rota" value={kpis.em_rota} loading={isLoading || authLoading} />
-        <KPI marca="bg-success" label="Entregues" value={kpis.entregues} loading={isLoading || authLoading} />
-        <KPI marca="bg-success" label="Confirmadas" value={kpis.confirmadas} loading={isLoading || authLoading} />
-        <KPI marca="bg-destructive" label="Contestadas" value={kpis.contestadas} alert={kpis.contestadas > 0} loading={isLoading || authLoading} />
-        <KPI label="Taxa de confirmação" value={`${taxa}%`} loading={isLoading || authLoading} />
-        <KPI label="Km registrados" value={kpis.km.toFixed(1)} loading={isLoading || authLoading} />
-      </section>
+      {semDadosPorErro ? (
+        <EstadoErro
+          titulo="Não foi possível carregar a operação"
+          descricao="Os indicadores, exceções, mapa e entregas recentes foram ocultados para não mostrar números incompletos como se fossem reais."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      ) : (
+        <>
+          {isError && (
+            <AvisoDadosDesatualizados
+              atualizadoEm={dataUpdatedAt}
+              onTentarNovamente={() => void refetch()}
+              tentando={isFetching}
+            />
+          )}
 
-      {role === "motorista" && <RotaMotorista entregas={list} />}
-      {role === "motorista" && <InstalarApp />}
+          <section
+            aria-label="Indicadores da operação"
+            className="painel grid grid-cols-2 divide-x divide-y overflow-hidden md:grid-cols-4 md:divide-y-0"
+          >
+            <KPI
+              marca="bg-bronze"
+              label="Em rota"
+              value={resumo.emRota}
+              hint="Motoristas a caminho agora"
+              loading={carregando}
+            />
+            <KPI
+              marca="bg-muted-foreground/50"
+              label="Aguardando saída"
+              value={resumo.aguardandoSaida}
+              hint="Pendentes, preparando ou atribuídas"
+              loading={carregando}
+            />
+            <KPI
+              marca="bg-success"
+              label="Entregues hoje"
+              value={resumo.entreguesHoje}
+              hint="Concluídas desde a meia-noite"
+              loading={carregando}
+            />
+            <KPI
+              marca="bg-destructive"
+              label="Precisam de atenção"
+              value={excecoes.length}
+              hint={excecoes.length ? detalheExcecoes : "Nenhuma exceção agora"}
+              alert={excecoes.length > 0}
+              loading={carregando}
+            />
+          </section>
 
-      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div ref={mapaRef} className="min-w-0 scroll-mt-4 [&>section]:h-full">
-          <MapaOperacao entregas={list} selecionadaId={rotaMapaId} />
-        </div>
-
-        <section className="painel flex min-w-0 flex-col overflow-hidden" aria-label="Entregas recentes">
-          <div className="flex items-center justify-between border-b px-4 py-3">
-            <h2 className="text-sm font-semibold">Entregas recentes</h2>
-            <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">Ver todas</Link>
-          </div>
-          <div className="max-h-[32rem] divide-y overflow-y-auto">
-            {(isLoading || authLoading) && <CardSkeletonGrid count={4} />}
-            {!isLoading && !authLoading && (role === "motorista" ? ordenarPorRota(list).slice(0, 8) : ordenarRecentesOperacao(list)).map((e) => {
-              const emRota = e.status === "em_rota";
-              const noMapa = emRota && rotaNoMapa?.id === e.id;
-              return (
-                <div
-                  key={e.id}
-                  className={`px-4 py-3.5 transition-colors ${noMapa ? "bg-bronze/8 shadow-[inset_3px_0_0_var(--bronze)]" : "hover:bg-muted/40"}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5 truncate">
-                        {e.ordem_rota ? `Parada ${e.ordem_rota} · ` : ""}Pedido {e.numero_pedido} • <span className="font-mono">{e.protocolo}</span>
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5 truncate">
-                        {[e.endereco, e.cidade].filter(Boolean).join(", ") || "-"}
-                      </div>
+          {!carregando && excecoes.length > 0 && (
+            <section className="painel overflow-hidden border-l-4 border-l-destructive" aria-label="Entregas que precisam de atenção">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <IconAlerta className="h-4 w-4 text-destructive" />
+                  Precisam de atenção
+                  <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-destructive">
+                    {excecoes.length}
+                  </span>
+                </h2>
+                <p className="text-xs text-muted-foreground">Ordem: contestadas, atrasadas, sem motorista e GPS antigo</p>
+              </div>
+              <div className="divide-y">
+                {excecoes.slice(0, 5).map(({ entrega: e, motivos }) => {
+                  const prevista = formatarDataPrevista(e.data_prevista);
+                  const gpsHa = e.gps_atualizado_em
+                    ? formatHa(e.gps_atualizado_em, Date.now())
+                    : null;
+                  return (
+                    <Link
+                      key={e.id}
+                      to="/app/entregas/$id"
+                      params={{ id: e.id }}
+                      className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40"
+                    >
+                      <span className="flex flex-wrap gap-1.5">
+                        {motivos.map((motivo) => (
+                          <span
+                            key={motivo}
+                            className="rounded-full border border-destructive/25 bg-destructive/8 px-2 py-0.5 text-[11px] font-semibold text-destructive"
+                          >
+                            {ROTULO_EXCECAO[motivo]}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="min-w-48 flex-1">
+                        <span className="block truncate text-sm font-medium">{e.cliente_nome}</span>
+                        <span className="block truncate text-xs tabular-nums text-muted-foreground">
+                          Pedido {e.numero_pedido}
+                          {e.lojas?.nome_fantasia ? ` · ${e.lojas.nome_fantasia}` : ""}
+                          {e.motoristas?.nome ? ` · ${e.motoristas.nome}` : " · sem motorista"}
+                        </span>
+                      </span>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {motivos.includes("gps_antigo")
+                          ? gpsHa ? `Posição ${gpsHa}` : "Sem posição recebida"
+                          : prevista ? `Prevista em ${prevista}` : e.protocolo}
+                      </span>
+                      <span className="text-sm font-semibold underline decoration-bronze underline-offset-4">Abrir</span>
                     </Link>
-                    <div className="text-right shrink-0 space-y-1">
-                      <StatusBadge status={e.status} />
-                      <div className="text-[11px] text-muted-foreground">
-                        {new Date(e.created_at).toLocaleDateString("pt-BR")}
+                  );
+                })}
+              </div>
+              {excecoes.length > 5 && (
+                <div className="border-t px-4 py-2.5 text-right">
+                  <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4">
+                    Ver todas as {excecoes.length} exceções em Entregas
+                  </Link>
+                </div>
+              )}
+            </section>
+          )}
+
+          {role === "motorista" && <RotaMotorista entregas={list} />}
+          {role === "motorista" && <InstalarApp />}
+
+          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div ref={mapaRef} className="min-w-0 scroll-mt-20 [&>section]:h-full">
+              <MapaOperacao entregas={list} selecionadaId={rotaMapaId} />
+            </div>
+
+            <section className="painel flex min-w-0 flex-col overflow-hidden" aria-label="Entregas recentes">
+              <div className="flex items-center justify-between border-b px-4 py-3">
+                <h2 className="text-sm font-semibold">Entregas recentes</h2>
+                <Link to="/app/entregas" className="text-[13px] font-medium underline decoration-bronze underline-offset-4 hover:decoration-2">
+                  Ver todas
+                </Link>
+              </div>
+              <div className="max-h-[30rem] divide-y overflow-y-auto lg:max-h-none lg:flex-1">
+                {carregando && <CardSkeletonGrid count={4} />}
+                {!carregando && recentes.map((e) => {
+                  const emRota = e.status === "em_rota";
+                  const noMapa = emRota && rotaNoMapa?.id === e.id;
+                  return (
+                    <div
+                      key={e.id}
+                      className={`px-4 py-3 transition-colors ${noMapa ? "bg-bronze/8 shadow-[inset_3px_0_0_var(--bronze)]" : "hover:bg-muted/40"}`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <Link to="/app/entregas/$id" params={{ id: e.id }} className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-medium">{e.cliente_nome}</div>
+                          <div className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground">
+                            {e.ordem_rota ? `Parada ${e.ordem_rota} · ` : ""}
+                            Pedido {e.numero_pedido}
+                            {e.lojas?.nome_fantasia ? ` · ${e.lojas.nome_fantasia}` : ""}
+                            {e.motoristas?.nome ? ` · ${e.motoristas.nome}` : ""}
+                          </div>
+                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {[e.endereco, e.cidade].filter(Boolean).join(", ") || "Endereço não informado"}
+                          </div>
+                        </Link>
+                        <div className="flex shrink-0 flex-col items-end gap-1.5">
+                          <StatusBadge status={e.status} />
+                          <span className="text-[11px] tabular-nums text-muted-foreground">
+                            {new Date(e.created_at).toLocaleDateString("pt-BR")}
+                          </span>
+                          {emRota && (
+                            <button
+                              type="button"
+                              aria-pressed={noMapa}
+                              onClick={() => verNoMapa(e.id)}
+                              className={`flex min-h-9 items-center justify-center rounded-[9px] border px-2.5 text-xs font-semibold transition-colors ${
+                                noMapa
+                                  ? "border-bronze/50 bg-bronze/15 text-bronze"
+                                  : "border-border bg-card hover:bg-muted/50"
+                              }`}
+                            >
+                              {noMapa ? "No mapa" : "Ver no mapa"}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
+                  );
+                })}
+                {!carregando && list.length === 0 && (
+                  <div className="px-4 py-10 text-center">
+                    <p className="text-sm font-medium">Nenhuma entrega registrada.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {role === "loja"
+                        ? "Crie a primeira entrega para ela aparecer aqui."
+                        : "Quando uma entrega entrar no seu alcance, ela aparece aqui."}
+                    </p>
+                    {role === "loja" && (
+                      <Link
+                        to="/app/entregas/nova"
+                        className="mt-4 inline-flex min-h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+                      >
+                        Nova Entrega
+                      </Link>
+                    )}
                   </div>
-                  {emRota && (
-                    <button
-                      type="button"
-                      aria-pressed={noMapa}
-                      onClick={() => verNoMapa(e.id)}
-                      className={`mt-2.5 flex min-h-11 w-full items-center justify-center rounded-[11px] border px-3 text-[13px] font-medium transition-colors ${
-                        noMapa
-                          ? "border-bronze/50 bg-bronze/15 text-bronze"
-                          : "border-border bg-card hover:bg-muted/50"
-                      }`}
-                    >
-                      {noMapa ? "No mapa" : "Ver no mapa"}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-            {!isLoading && !authLoading && list.length === 0 && (
-              <div className="px-4 py-10 text-center text-sm text-muted-foreground">Nenhuma entrega registrada.</div>
-            )}
+                )}
+              </div>
+            </section>
           </div>
-        </section>
-      </div>
+        </>
+      )}
     </div>
   );
 }

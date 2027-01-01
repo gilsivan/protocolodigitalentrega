@@ -8,6 +8,7 @@ import { IconEnviar } from "@/components/icones";
 import { toast } from "sonner";
 import { CampoChaveNfe } from "@/components/nota-fiscal";
 import { validarChaveNfe } from "@/lib/nfe";
+import { EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/entregas/nova")({
   component: NovaEntrega,
@@ -34,7 +35,13 @@ function NovaEntrega() {
   const [form, setForm] = useState<Form>(empty);
   const [cepLoading, setCepLoading] = useState(false);
 
-  const { data: motoristas, isLoading: motoristasLoading } = useQuery({
+  const {
+    data: motoristas,
+    isLoading: motoristasLoading,
+    isError: erroMotoristas,
+    isFetching: buscandoMotoristas,
+    refetch: recarregarMotoristas,
+  } = useQuery({
     queryKey: ["motoristas-ativos"],
     enabled: role === "loja",
     queryFn: async () => {
@@ -196,6 +203,15 @@ function NovaEntrega() {
             <h2 className="font-semibold">Motorista responsável</h2>
             <span className="text-xs text-muted-foreground ml-auto">Opcional</span>
           </div>
+          {erroMotoristas && !motoristas ? (
+            <EstadoErro
+              compacto
+              titulo="Não foi possível carregar os motoristas"
+              descricao="Isso não significa que não há motorista ativo. Você pode criar a entrega sem atribuir agora ou tentar carregar a lista de novo."
+              onTentarNovamente={() => void recarregarMotoristas()}
+              tentando={buscandoMotoristas}
+            />
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {(motoristas ?? []).map((m) => {
               const selected = form.motorista_id === m.id;
@@ -218,6 +234,7 @@ function NovaEntrega() {
               <div className="text-sm text-muted-foreground col-span-full">Nenhum motorista ativo cadastrado.</div>
             )}
           </div>
+          )}
         </section>
 
         {/* Sticky action bar */}

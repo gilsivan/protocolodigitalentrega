@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
 import { Plus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmarAcao } from "@/components/confirmar-acao";
+import { EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/lojas")({
   component: LojasPage,
@@ -29,7 +31,13 @@ function LojasPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<LojaForm>(empty);
 
-  const { data: lojas, isLoading } = useQuery({
+  const {
+    data: lojas,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["lojas"],
     enabled: role === "admin",
     queryFn: async () => {
@@ -54,6 +62,7 @@ function LojasPage() {
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Status atualizado"); qc.invalidateQueries({ queryKey: ["lojas"] }); },
+    onError: () => toast.error("Não foi possível alterar o status da loja. Nada foi alterado; tente novamente."),
   });
 
   if (authLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
@@ -77,6 +86,14 @@ function LojasPage() {
         </button>
       </div>
 
+      {isError && !lojas ? (
+        <EstadoErro
+          titulo="Não foi possível carregar as lojas"
+          descricao="A lista foi ocultada para não parecer que nenhuma loja está cadastrada."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      ) : (
       <div className="painel overflow-hidden">
         <div className="@container overflow-x-hidden">
           <table className="w-full table-fixed text-sm">
@@ -101,12 +118,27 @@ function LojasPage() {
                   <td className="hidden truncate px-4 py-3 @[760px]:table-cell">{l.cidade ? `${l.cidade}/${l.estado}` : "-"}</td>
                   <td className="whitespace-nowrap px-3 py-3 sm:px-4"><StatusBadge status={l.status} /></td>
                   <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
-                    <button
-                      onClick={() => toggleStatus.mutate({ id: l.id, status: l.status === "ativa" ? "inativa" : "ativa" })}
-                      className="text-xs text-primary hover:underline"
-                    >
-                      {l.status === "ativa" ? "Inativar" : "Ativar"}
-                    </button>
+                    {l.status === "ativa" ? (
+                      <ConfirmarAcao
+                        titulo="Inativar esta loja?"
+                        descricao={`${l.nome_fantasia} sai da operação ativa. Entregas e registros existentes continuam no sistema, mas confirme se nenhuma rota depende dela agora.`}
+                        rotuloConfirmar="Sim, inativar loja"
+                        pendente={toggleStatus.isPending}
+                        onConfirmar={() => toggleStatus.mutate({ id: l.id, status: "inativa" })}
+                      >
+                        <button type="button" className="min-h-11 px-2 text-xs font-semibold text-destructive hover:underline">
+                          Inativar
+                        </button>
+                      </ConfirmarAcao>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => toggleStatus.mutate({ id: l.id, status: "ativa" })}
+                        className="min-h-11 px-2 text-xs font-semibold text-primary hover:underline"
+                      >
+                        Ativar
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -117,6 +149,7 @@ function LojasPage() {
           </table>
         </div>
       </div>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>

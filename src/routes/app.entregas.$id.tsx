@@ -19,6 +19,8 @@ import { ENTREGAS_SELECT_DETALHE, ENTREGAS_SELECT_DETALHE_MOTORISTA, type Entreg
 import { posicaoNaRota, proximaDaRota } from "@/lib/rota";
 import { useWakeLock } from "@/lib/pwa";
 import { ProvaEntregaCard } from "@/components/prova-entrega";
+import { ConfirmarAcao } from "@/components/confirmar-acao";
+import { EstadoErro } from "@/components/estado-erro";
 
 type EntregaUpdate = Database["public"]["Tables"]["entregas"]["Update"];
 
@@ -34,7 +36,13 @@ function EntregaDetalhe() {
   const [receiver, setReceiver] = useState({ nome: "", documento: "", observacoes: "" });
   const [acaoBusy, setAcaoBusy] = useState(false);
 
-  const { data: entrega, isLoading } = useQuery({
+  const {
+    data: entrega,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["entrega", id],
     queryFn: async () => {
       // LGPD: nunca trazer cliente_telefone nesta query: o motorista não
@@ -105,7 +113,7 @@ function EntregaDetalhe() {
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["entrega", id] }); qc.invalidateQueries({ queryKey: ["entregas-list"] }); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("Não foi possível salvar a alteração. Confira a conexão e tente novamente."),
   });
 
   async function getPos() {
@@ -178,6 +186,16 @@ function EntregaDetalhe() {
         <Skeleton className="h-32 w-full rounded-md" />
         <Skeleton className="h-14 w-full rounded-md" />
       </div>
+    );
+  }
+  if (isError && !entrega) {
+    return (
+      <EstadoErro
+        titulo="Não foi possível carregar esta entrega"
+        descricao="Isso não significa que ela foi apagada ou cancelada. A consulta falhou, então nenhuma ação foi liberada nesta tela."
+        onTentarNovamente={() => void refetch()}
+        tentando={isFetching}
+      />
     );
   }
   if (!entrega) return <div className="text-muted-foreground">Entrega não encontrada.</div>;
@@ -278,12 +296,20 @@ function EntregaDetalhe() {
           <EnviarLinkCliente entrega={entrega} lojaNome={loja?.nome_fantasia} publicLink={publicLink} clienteTelefone={clienteTelefone} />
 
           {entrega.status !== "cancelada" && entrega.status !== "confirmada" && (
-            <button
-              onClick={() => update.mutate({ status: "cancelada" })}
-              className="w-full h-10 rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10 text-sm flex items-center justify-center gap-2"
+            <ConfirmarAcao
+              titulo="Cancelar esta entrega?"
+              descricao={`Pedido ${entrega.numero_pedido}, protocolo ${entrega.protocolo}, para ${entrega.cliente_nome}. O motorista deixa de ver esta entrega como ativa e o cliente verá o cancelamento no link. Esta ação não apaga o registro, mas não deve ser usada para corrigir um clique errado.`}
+              rotuloConfirmar="Sim, cancelar entrega"
+              pendente={update.isPending}
+              onConfirmar={() => update.mutate({ status: "cancelada" })}
             >
-              Cancelar entrega
-            </button>
+              <button
+                type="button"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-destructive/40 text-sm font-semibold text-destructive hover:bg-destructive/10"
+              >
+                Cancelar entrega
+              </button>
+            </ConfirmarAcao>
           )}
         </aside>
       </div>
@@ -725,25 +751,37 @@ function DriverView({
  * atual em rota e entrega: sem precisar imprimir para ver.
  */
 function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
-  const { data: evidencias } = useQuery({
+  const {
+    data: evidencias,
+    isError: erroEvidencias,
+    isFetching: buscandoEvidencias,
+    refetch: recarregarEvidencias,
+  } = useQuery({
     queryKey: ["evidencias", e.id],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("evidencias")
         .select("tipo, url, created_at")
         .eq("entrega_id", e.id)
         .order("created_at", { ascending: false });
+      if (error) throw error;
       return data ?? [];
     },
   });
-  const { data: ocorrencias } = useQuery({
+  const {
+    data: ocorrencias,
+    isError: erroOcorrencias,
+    isFetching: buscandoOcorrencias,
+    refetch: recarregarOcorrencias,
+  } = useQuery({
     queryKey: ["ocorrencias", e.id],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("ocorrencias")
         .select("numero, motivo, observacoes, status, created_at")
         .eq("entrega_id", e.id)
         .order("created_at", { ascending: true });
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -764,6 +802,21 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
     <div className="painel p-5">
       <h2 className="font-semibold mb-4">Evidências e GPS</h2>
 
+      {(erroEvidencias || erroOcorrencias) && (
+        <div className="mb-4">
+          <EstadoErro
+            compacto
+            titulo="Parte das evidências não carregou"
+            descricao="Assinatura, foto ou ocorrências podem existir, mas a consulta falhou. Não conclua que estão ausentes sem tentar novamente."
+            onTentarNovamente={() => {
+              void recarregarEvidencias();
+              void recarregarOcorrencias();
+            }}
+            tentando={buscandoEvidencias || buscandoOcorrencias}
+          />
+        </div>
+      )}
+
       {assinatura || foto ? (
         <div className="flex flex-wrap gap-5">
           {assinatura && (
@@ -781,7 +834,9 @@ function EvidenciasEGps({ entrega: e }: { entrega: EntregaRow }) {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Assinatura e foto ainda não registradas. Elas aparecem aqui quando o motorista concluir a entrega.
+          {erroEvidencias
+            ? "Não foi possível confirmar se há assinatura e foto registradas."
+            : "Assinatura e foto ainda não registradas. Elas aparecem aqui quando o motorista concluir a entrega."}
         </p>
       )}
 
@@ -893,12 +948,29 @@ function NotaFiscalCard({
         <div className="space-y-3">
           <CampoChaveNfe id="chave-nfe-detalhe" value={valor} onChange={setValor} />
           <div className="flex gap-2">
-            <button
-              type="button" onClick={salvar} disabled={salvando}
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
-            >
-              {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Salvar chave
-            </button>
+            {chaveAtual && !valor.trim() ? (
+              <ConfirmarAcao
+                titulo="Remover a chave da NF-e?"
+                descricao="A loja, o administrador e o cliente deixam de abrir esta nota pelo PDE. A entrega e o protocolo continuam existindo."
+                rotuloConfirmar="Sim, remover chave"
+                pendente={salvando}
+                onConfirmar={() => void salvar()}
+              >
+                <button
+                  type="button" disabled={salvando}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+                >
+                  {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Remover chave
+                </button>
+              </ConfirmarAcao>
+            ) : (
+              <button
+                type="button" onClick={salvar} disabled={salvando}
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+              >
+                {salvando && <Loader2 className="h-4 w-4 animate-spin" />} Salvar chave
+              </button>
+            )}
             <button
               type="button" onClick={() => setEditando(false)} disabled={salvando}
               className="h-11 campo px-4 text-sm font-medium hover:bg-muted/60 disabled:opacity-60"

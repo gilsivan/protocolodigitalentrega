@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { TableSkeletonRows } from "@/components/loading";
 import { Plus, Search, X } from "lucide-react";
 import { ENTREGAS_SELECT_LISTA } from "@/lib/entrega-select";
+import { AvisoDadosDesatualizados, EstadoErro } from "@/components/estado-erro";
 
 export const Route = createFileRoute("/app/entregas/")({
   component: EntregasPage,
@@ -34,7 +35,14 @@ function EntregasPage() {
   const [motoristaFilter, setMotoristaFilter] = useState<string>("");
   const [periodo, setPeriodo] = useState<Periodo>("");
 
-  const { data: entregas, isLoading } = useQuery({
+  const {
+    data: entregas,
+    isLoading,
+    isError,
+    isFetching,
+    dataUpdatedAt,
+    refetch,
+  } = useQuery({
     queryKey: ["entregas-list", role, motoristaId],
     enabled: !authLoading,
     queryFn: async () => {
@@ -117,7 +125,11 @@ function EntregasPage() {
           <p className="micro-label">{role === "motorista" ? "Atribuídas a você" : "Registro operacional"}</p>
           <h1 className="mt-1 font-serif text-[30px] font-medium leading-tight">Entregas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isLoading || authLoading ? "Carregando registros…" : `${filtered.length} de ${linhas.length} registros`}
+            {isLoading || authLoading
+              ? "Carregando registros..."
+              : isError && !entregas
+                ? "Os registros não foram carregados."
+                : `${filtered.length} de ${linhas.length} registros`}
           </p>
         </div>
         {role === "loja" && (
@@ -127,6 +139,22 @@ function EntregasPage() {
         )}
       </div>
 
+      {isError && !entregas ? (
+        <EstadoErro
+          titulo="Não foi possível carregar as entregas"
+          descricao="A lista foi ocultada para não parecer que não existe nenhuma entrega. Tente novamente antes de criar, cancelar ou atribuir qualquer registro."
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      ) : (
+      <>
+      {isError && (
+        <AvisoDadosDesatualizados
+          atualizadoEm={dataUpdatedAt}
+          onTentarNovamente={() => void refetch()}
+          tentando={isFetching}
+        />
+      )}
       <div className="painel overflow-hidden">
         <div className="flex flex-col gap-3 border-b bg-muted/30 p-3">
           <div className="relative">
@@ -230,6 +258,8 @@ function EntregasPage() {
           </table>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
